@@ -10,7 +10,7 @@ type RouteStop = { order_id: string; order_number: string; kind: string; address
 type Route = { stops: RouteStop[]; distance_km: number | null; estimated_travel_minutes: number | null; provider_status?: string; method?: string; warnings?: string[] };
 type Assignment = { vehicle_id: string; vehicle: string; driver_id: string; driver: string; order_ids: string[]; score: number; route: Route; warnings: string[] };
 type Option = { option_id: string; vehicle_id: string; vehicle: string; driver_id: string; driver: string; score: number; score_components: Record<string, number>; optimization_status?: string; route: Route & { distance_kind: string; method: string; warnings: string[] }; assignments?: Assignment[]; unserved_orders?: { order_id: string; order_number: string; quantity: string; reasons: string[] }[]; warnings: string[] };
-type Plan = { plan_id: string; fingerprint: string; expires_at: string; options: Option[]; limitations: string[]; status: string };
+type Plan = { plan_id: string; fingerprint: string; expires_at: string; options: Option[]; limitations: string[]; status: string; maintenance_conflicts?: { vehicle_id: string; truck: string; reason: string }[] };
 type Schedule = { id: string; driver_id: string; driver: string; kind: string; starts_at: string; ends_at: string; note: string };
 type Driver = { id: string; name: string };
 const field = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-forest";
@@ -189,6 +189,10 @@ export default function DispatchPlannerPage() {
 
     <UiSection className="rounded-xl border border-line bg-white p-4 sm:p-5">
       <UiH2 className="text-lg font-bold">2. Review the route</UiH2>
+      {Boolean(plan?.maintenance_conflicts?.length) && <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="font-semibold">Trucks booked for maintenance</p>
+        {plan?.maintenance_conflicts?.map(conflict => <p key={conflict.vehicle_id} className="mt-1 text-xs">{conflict.truck} · {conflict.reason}</p>)}
+      </div>}
       {!plan?.options.length ? <UiText className="mt-2 text-sm text-slate-600">{plan ? "No routes are available for this selection. Adjust the shipments or dispatch window." : "Find options above to see the suggested pickup and delivery stops."}</UiText> : <>
         <div role="group" aria-label="Trip options" className="mt-4 grid gap-2 sm:grid-cols-2">
           {plan.options.map((option, index) => <label key={option.option_id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${selected === option.option_id ? "border-forest bg-emerald-50" : "border-line"}`}>

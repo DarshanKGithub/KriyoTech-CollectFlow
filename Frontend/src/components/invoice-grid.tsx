@@ -10,7 +10,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useGridPreferences } from "@/components/grid-preferences";
 import { ProcessingStatus } from "@/components/processing-status";
 
-type InvoiceRow = {id:string;invoice_number:string;vendor_name?:string;supplier_name?:string;invoice_date?:string;invoice_total:string;status:string;extraction_error?:string;automation?:{status?:string;message?:string}};
+type InvoiceRow = {id:string;invoice_number:string;vendor_name?:string;supplier_name?:string;branch_name?:string|null;branch_code?:string|null;invoice_date?:string;invoice_total:string;status:string;extraction_error?:string;automation?:{status?:string;message?:string}};
 export const invoiceStatusLabels: Record<string, string> = {
   UPLOADED: "Uploaded", EXTRACTING: "Reading invoice", EXTRACTION_FAILED: "Could not read invoice",
   REVIEW_REQUIRED: "Needs review", MATCHED: "Matched", EXCEPTION: "Issue found",
@@ -41,6 +41,7 @@ export function InvoiceGrid<T extends InvoiceRow>({rows,total,page,pageSize,acti
     {field:"status",headerName:"Status",minWidth:185,flex:1.2,sortable:false,renderCell:({row})=><InvoiceState row={row}/>},
     {field:"invoice_total",headerName:"Amount",type:"number",minWidth:125,sortable:true,valueGetter:value=>Number(value),valueFormatter:money},
     {field:"invoice_date",headerName:"Date",minWidth:105,sortable:true},
+    {field:"branch_name",headerName:"Branch",minWidth:125,sortable:false,valueGetter:(_,row)=>row.branch_name||"Unassigned"},
     {field:"actions",headerName:"Next actions",minWidth:185,flex:1.2,sortable:false,filterable:false,renderCell:({row})=><Box aria-busy={busy===row.id} sx={{display:"flex",flexWrap:"wrap",gap:.5,py:1}}>{actionRef.current(row)}</Box>},
   ],[busy]);
   if (mobile) return <Box sx={{ "& > article + article": { borderTop: 1, borderColor: "divider" } }}>
@@ -48,7 +49,7 @@ export function InvoiceGrid<T extends InvoiceRow>({rows,total,page,pageSize,acti
       <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 1 }}>
         <Box>
           <Typography component="h3" variant="subtitle2">{row.vendor_name || row.supplier_name || "Supplier to review"}</Typography>
-          <Typography variant="caption" color="text.secondary">{row.invoice_number || "Invoice number not recorded"}{row.invoice_date && ` · ${row.invoice_date}`}</Typography>
+          <Typography variant="caption" color="text.secondary">{row.invoice_number || "Invoice number not recorded"}{row.invoice_date && ` · ${row.invoice_date}`}{` · ${row.branch_name || "Unassigned branch"}`}</Typography>
         </Box>
         <Typography variant="subtitle2" sx={{ fontVariantNumeric: "tabular-nums" }}>{money(row.invoice_total)}</Typography>
       </Box>

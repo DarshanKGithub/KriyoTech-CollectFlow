@@ -9,10 +9,26 @@ from .gps_providers import FleetGpsDeviceDetail, FleetGpsDevices, FleetGpsProvid
 from .dispatch import FleetDispatchRecommendations
 from .dispatch_planning import FleetDispatchPlanOptimize, FleetDispatchPlanConfirm, FleetDriverSchedules, FleetDriverScheduleDetail, FleetTripStopAction
 from .lrs import LorryReceiptCancel, LorryReceipts
+from .pod import TripPodDownload
+from .ar_automation import BillingReadiness, Contracts, ContractRates, RetryOrderDraft, TripServices
+from .closeout import ReadyToBill, CloseoutCorrection, PrepareTripDrafts
+from .fuel_explanations import FuelCostExplanations
+from .maintenance_work_orders import MaintenanceWorkOrders, MaintenanceWorkOrderAction, ScanMaintenanceReminders
 
-from .views import DockAppointmentAction, DockAppointments, DriverAdvances, DriverAdvanceRecoveries, DriverLedgerExport, DriverPayPolicies, DriverPayPolicyDetail, DriverSalaryAdjustments, DriverSalaryAdjustmentReview, DriverSalaries, DriverSalaryDetail, DriverSalaryPayments, DriverSalaryReview, DriverTripEarnings, DriverTripLocation, FleetAlerts, FleetCustomers, FleetCustomerDetail, FleetDashboard, FleetDirectory, FleetDirectoryDetail, FleetDocumentUpload, FleetDocks, FleetFollowUps, FleetLiveLocations, FleetTripLocationHistory, FleetLogisticsDocuments, FleetMaintenance, FleetOperationalReports, FleetRevenueLeakage, FleetVehicleDocumentDownload, FleetVehicleDocuments, FreightImportRowAction, FreightImports, FleetReminderSettings, FleetTripReport, MyDriverTrips, ReturnLoadOfferAction, ReturnLoadSuggestions, TransportInvoices, TransportInvoiceIssue, TransportInvoiceCollections, TransportOrders, TripAction, TripCollection, TripDetail, TripLines
+from .views import DockAppointmentAction, DockAppointments, DriverAdvances, DriverAdvanceRecoveries, DriverLedgerExport, DriverPayPolicies, DriverPayPolicyDetail, DriverSalaryAdjustments, DriverSalaryAdjustmentReview, DriverSalaries, DriverSalaryDetail, DriverSalaryPayments, DriverSalaryReview, DriverTripEarnings, DriverTripLocation, FleetAlerts, FleetCustomers, FleetCustomerDetail, FleetDashboard, FleetDirectory, FleetDirectoryDetail, FleetDocumentUpload, FleetDocks, FleetFollowUps, FleetLiveLocations, FleetTripLocationHistory, FleetLogisticsDocuments, FleetMaintenance, FleetOperationalReports, FleetRevenueLeakage, FleetVehicleDocumentDownload, FleetVehicleDocuments, FreightImportRowAction, FreightImports, FleetReminderSettings, FleetTripReport, MyDriverTrips, ReturnLoadOfferAction, ReturnLoadSuggestions, TransportCollectionAccounts, TransportInvoices, TransportInvoiceIssue, TransportInvoiceCollections, TransportOrders, TripAction, TripCollection, TripDetail, TripLines
 
 urlpatterns = [
+    path("maintenance/work-orders", MaintenanceWorkOrders.as_view()),
+    path("maintenance/work-orders/scan", ScanMaintenanceReminders.as_view()),
+    path("maintenance/work-orders/<uuid:order_id>/<str:action>", MaintenanceWorkOrderAction.as_view()),
+    path("ready-to-bill", ReadyToBill.as_view()),
+    path("ready-to-bill/<uuid:trip_id>/prepare", PrepareTripDrafts.as_view()),
+    path("ready-to-bill/<uuid:trip_id>/correction", CloseoutCorrection.as_view()),
+    path("ar/contracts", Contracts.as_view()),
+    path("ar/billing-readiness", BillingReadiness.as_view()),
+    path("ar/contracts/<int:contract_id>/rates", ContractRates.as_view()),
+    path("ar/trips/<uuid:trip_id>/services", TripServices.as_view()),
+    path("ar/orders/<uuid:order_id>/draft", RetryOrderDraft.as_view()),
     path("public/whatsapp-status", WhatsAppDeliveryWebhook.as_view()),
     path("customer-notifications", CustomerNotificationStatus.as_view()),
     path("route-integration", RouteIntegration.as_view()),
@@ -32,6 +48,7 @@ urlpatterns = [
     path("public/shipment/<str:token>/<str:download>", PublicShipment.as_view()),
     path("reliability", MaintenanceReliability.as_view()),
     path("fuel", FuelManagement.as_view()),
+    path("fuel/explanations", FuelCostExplanations.as_view()),
     path("maintenance/<uuid:record_id>/return-to-service", MaintenanceReturnToService.as_view()),
     path("detention/<uuid:appointment_id>/<str:action>", DockDetentionAction.as_view()),
     path("booking-history", ReturnLoadHistory.as_view()),
@@ -59,6 +76,7 @@ urlpatterns = [
     path("dock-appointments", DockAppointments.as_view()),
     path("dock-appointments/<uuid:appointment_id>/<str:action>", DockAppointmentAction.as_view()),
     path("customer-invoices", TransportInvoices.as_view()),
+    path("customer-invoices/collection-accounts", TransportCollectionAccounts.as_view()),
     path("lorry-receipts", LorryReceipts.as_view()),
     path("lorry-receipts/<uuid:receipt_id>/cancel", LorryReceiptCancel.as_view()),
     path("revenue-leakage", FleetRevenueLeakage.as_view()),
@@ -69,6 +87,7 @@ urlpatterns = [
     path("trips/report", FleetTripReport.as_view()),
     path("live-locations", FleetLiveLocations.as_view()),
     path("trips/<uuid:trip_id>", TripDetail.as_view()),
+    path("trips/<uuid:trip_id>/pod", TripPodDownload.as_view()),
     path("trips/<uuid:trip_id>/location", DriverTripLocation.as_view()),
     path("trips/<uuid:trip_id>/location-history", FleetTripLocationHistory.as_view()),
     path("geofences", FleetGeofences.as_view()),

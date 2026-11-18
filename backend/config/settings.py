@@ -51,13 +51,14 @@ USE_I18N = True
 USE_TZ = True
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
+    "fleet-maintenance-work-orders": {"task": "fleet.tasks.prepare_maintenance_work_orders", "schedule": 900.0},
+    "fleet-invoice-draft-recovery": {"task": "fleet.tasks.prepare_pending_transport_drafts", "schedule": 300.0},
     "invoice-workflow-maintenance": {"task": "invoices.tasks.maintain_invoice_workflows", "schedule": 60.0},
+    "invoice-exception-sla-escalation": {"task": "invoices.tasks.escalate_overdue_invoice_exceptions", "schedule": 300.0},
     "gmail-invoice-intake-poll": {"task": "phase3.tasks.sync_gmail_mailboxes", "schedule": 300.0},
     "daily-operations-digest": {"task": "phase3.tasks.send_daily_operations_digest", "schedule": crontab(hour=8, minute=0)},
     "billing-webhook-recovery": {"task": "admin_console.tasks.maintain_billing_webhooks", "schedule": 60.0},
     "invitation-delivery-recovery": {"task": "admin_console.tasks.maintain_invitation_deliveries", "schedule": 60.0},
-    "erp-stalled-job-maintenance": {"task": "erp.tasks.recover_stalled_jobs", "schedule": 60.0},
-    "erp-scheduled-imports": {"task": "erp.tasks.schedule_imports", "schedule": 60.0},
     "extraction-queue-maintenance": {
         "task": "invoices.tasks.maintain_extraction_queue",
         "schedule": 60.0,

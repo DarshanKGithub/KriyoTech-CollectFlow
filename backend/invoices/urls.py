@@ -1,13 +1,12 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from .views import InvoiceViewSet, Me, MyWorkspaces, Branches, BranchAssignments, TenantSettings, Summary, ExceptionList, ExceptionResolve, ExceptionAssign, MatchRun, TallyExport, POs, PORevisions, GRNs, AuditRecords, InviteUser, AcceptInvitation, UserList
+from .views import InvoiceViewSet, Me, MyWorkspaces, Branches, BranchAssignments, TenantSettings, Summary, ExceptionList, ExceptionResolve, ExceptionAssign, MatchRun, POs, PODetail, POPrintView, PORevisions, GRNs, GRNDetail, GRNPrintView, AuditRecords, InviteUser, AcceptInvitation, UserList
 from vendors.views import VendorCollection, VendorDetail
 from procurement.imports import PurchaseOrderImport, GRNImport
 from .phase2 import DuplicateReview, MatchingControls, VendorAliasCollection, PaymentRegister, CreditDebitNoteCollection, CreditDebitNoteDecision
 from .phase2_extended import IntakeToken, EmailIngestionWebhook, EmailLogs, ApprovalRules, ApprovalDelegations, ApprovalStepHistory, PendingApprovalQueue, AutoApprovalRules, ExceptionSLASettings, GRNServiceAcceptance, OverdueExceptions, FollowUps, FollowUpDetail, CustomFields, InvoiceCustomValues, Notifications, NotificationPreferences, Reports, BulkJobs
 from communications.views import WhatsAppWebhook, WhatsAppMessages, WhatsAppDrafts, WhatsAppDraftSend, WhatsAppDraftReconcile, WhatsAppEndpoints, WhatsAppMessageInvoiceLink, WhatsAppConsents
 from phase3.views import TaxCompliance, MonthEndChecklistAPI, GmailIntegrationAPI, GmailOAuthCallback, GmailSync, GoogleSignInStart, GoogleSignInCallback, BankReconciliation, VendorPortalInvitations, VendorPortalAccess, VendorPortalMessages, AIReviewSettings, AIInvoiceReview, APIKeyManagement, ExternalInvoiceAPI, WebhookSubscriptions, WebhookDeliveryRetry
-from exports_app.views import TallyMappings
 from admin_console.views import TenantBillingSummary, RazorpayCreateOrder, RazorpayVerifyPayment, RazorpayWebhook
 from payments.views import PayoutInstructionCollection, PayoutInstructionDecision
 
@@ -24,13 +23,12 @@ urlpatterns = [
     path("auth/me", Me.as_view()), path("auth/workspaces", MyWorkspaces.as_view()),
     path("branches", Branches.as_view()), path("branches/<uuid:branch_id>", Branches.as_view()), path("branch-assignments", BranchAssignments.as_view()),
     path("settings", TenantSettings.as_view()),
-    path("tally-mappings", TallyMappings.as_view()), path("tally-mappings/<uuid:mapping_id>", TallyMappings.as_view()),
     path("auth/accept-invitation", AcceptInvitation.as_view()), path("users/invite", InviteUser.as_view()),
     path("users", UserList.as_view()), path("users/<uuid:user_id>/role", UserList.as_view()),
     path("dashboard/summary", Summary.as_view()), path("exceptions", ExceptionList.as_view()),
     path("exceptions/<uuid:exception_id>/assign", ExceptionAssign.as_view()), path("exceptions/<uuid:exception_id>/resolve", ExceptionResolve.as_view()),
-    path("matching/run", MatchRun.as_view()), path("exports/tally-csv", TallyExport.as_view()), path("vendors", VendorCollection.as_view()), path("vendors/<uuid:vendor_id>", VendorDetail.as_view()),
-    path("purchase-orders/import", PurchaseOrderImport.as_view()), path("purchase-orders", POs.as_view()), path("purchase-orders/<uuid:purchase_order_id>/revisions", PORevisions.as_view()), path("grns/import", GRNImport.as_view()), path("grns", GRNs.as_view()), path("audit-logs", AuditRecords.as_view()),
+    path("matching/run", MatchRun.as_view()), path("vendors", VendorCollection.as_view()), path("vendors/<uuid:vendor_id>", VendorDetail.as_view()),
+    path("purchase-orders/import", PurchaseOrderImport.as_view()), path("purchase-orders", POs.as_view()), path("purchase-orders/<uuid:purchase_order_id>", PODetail.as_view()), path("purchase-orders/<uuid:purchase_order_id>/print", POPrintView.as_view()), path("purchase-orders/<uuid:purchase_order_id>/revisions", PORevisions.as_view()), path("grns/import", GRNImport.as_view()), path("grns", GRNs.as_view()), path("grns/<uuid:grn_id>", GRNDetail.as_view(), name="grn-detail"), path("grns/<uuid:grn_id>/print", GRNPrintView.as_view(), name="grn-print"), path("audit-logs", AuditRecords.as_view()),
     path("duplicate-checks", DuplicateReview.as_view()), path("duplicate-checks/<uuid:check_id>/decision", DuplicateReview.as_view()),
     path("matching/settings", MatchingControls.as_view()), path("vendors/aliases", VendorAliasCollection.as_view()),
     path("payments", PaymentRegister.as_view()),

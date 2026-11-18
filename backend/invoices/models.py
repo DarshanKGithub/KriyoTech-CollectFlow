@@ -1,7 +1,7 @@
 import uuid
 from django.db import models, transaction
 from django.utils import timezone
-from tenants.models import Tenant
+from tenants.models import Tenant, default_branch_for
 from accounts.models import User
 from vendors.models import Vendor
 from documents.models import Document
@@ -11,6 +11,9 @@ class Invoice(models.Model):
         UPLOADED = "UPLOADED"; EXTRACTING = "EXTRACTING"; EXTRACTION_FAILED = "EXTRACTION_FAILED"; REVIEW_REQUIRED = "REVIEW_REQUIRED"; MATCHED = "MATCHED"; EXCEPTION = "EXCEPTION"; APPROVAL_PENDING = "APPROVAL_PENDING"; APPROVED = "APPROVED"; REJECTED = "REJECTED"; PAYMENT_READY = "PAYMENT_READY"; EXPORTED = "EXPORTED"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    # New invoices inherit an explicit branch. Historical records are left
+    # unassigned for review instead of guessing ownership during migration.
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="supplier_invoices")
     vendor = models.ForeignKey(Vendor, null=True, blank=True, on_delete=models.PROTECT)
     document = models.ForeignKey(Document, null=True, blank=True, on_delete=models.PROTECT)
     supplier_name = models.CharField(max_length=200, blank=True)
@@ -38,9 +41,18 @@ class Invoice(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
-        indexes = [models.Index(fields=["tenant", "invoice_number"]), models.Index(fields=["tenant", "vendor", "invoice_number"]), models.Index(fields=["tenant", "status"])]
+        indexes = [models.Index(fields=["tenant", "invoice_number"]), models.Index(fields=["tenant", "vendor", "invoice_number"]), models.Index(fields=["tenant", "status"]), models.Index(fields=["tenant", "branch", "created_at"])]
 
     def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            from tenants.models import Branch
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the invoice.")
+        elif self._state.adding and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
         if self.financial_locked_at is None and (self.status in {"APPROVED", "PAYMENT_READY", "EXPORTED"} or self.payment_status in {"PAID", "PARTIALLY_PAID"}):
             self.financial_locked_at = timezone.now()
             if kwargs.get("update_fields") is not None:

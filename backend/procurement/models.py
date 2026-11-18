@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from tenants.models import Tenant
+from tenants.models import Tenant, default_branch_for
 from vendors.models import Vendor
 
 class PurchaseOrder(models.Model):
@@ -8,6 +8,7 @@ class PurchaseOrder(models.Model):
         DRAFT = "DRAFT"; PENDING_APPROVAL = "PENDING_APPROVAL"; APPROVED = "APPROVED"; CANCELLED = "CANCELLED"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="purchase_orders")
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT)
     number = models.CharField(max_length=100)
     order_date = models.DateField(null=True, blank=True)
@@ -17,7 +18,19 @@ class PurchaseOrder(models.Model):
     approved_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "number"], name="uniq_tenant_po_number")]
-        indexes = [models.Index(fields=["tenant", "number"])]
+        indexes = [models.Index(fields=["tenant", "number"]), models.Index(fields=["tenant", "branch", "number"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            from tenants.models import Branch
+            b_tenant = Branch.objects.filter(id=self.branch_id).values_list("tenant_id", flat=True).first()
+            if b_tenant and b_tenant != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the purchase order.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 class PurchaseOrderLine(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -53,6 +66,7 @@ class GRN(models.Model):
         PENDING = "PENDING"; ACCEPTED = "ACCEPTED"; PARTIAL = "PARTIAL"; REJECTED = "REJECTED"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="grns")
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT)
     purchase_order = models.ForeignKey(PurchaseOrder, null=True, blank=True, on_delete=models.PROTECT)
     number = models.CharField(max_length=100)
@@ -63,7 +77,14 @@ class GRN(models.Model):
     quality_note = models.TextField(blank=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "number"], name="uniq_tenant_grn_number")]
-        indexes = [models.Index(fields=["tenant", "number"])]
+        indexes = [models.Index(fields=["tenant", "number"]), models.Index(fields=["tenant", "branch", "number"])]
+
+    def save(self, *args, **kwargs):
+        if not self.branch_id and self.purchase_order and self.purchase_order.branch_id:
+            self.branch_id = self.purchase_order.branch_id
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+        super().save(*args, **kwargs)
 
 class GRNLine(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

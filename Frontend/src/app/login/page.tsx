@@ -8,7 +8,6 @@ import Image from "next/image";
 import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole, MapPin, Navigation, PackageCheck, Route, ShieldCheck, Truck, CircleCheck, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { API_URL } from "@/lib/api";
 import "./login.css";
 
@@ -95,7 +94,7 @@ export default function LoginPage() {
     return <main className="login-page">
       <header className="login-header">
         <Link href="/login" className="login-brand" aria-label={`${brand.product_name} sign in`}><Image className="login-brand-wordmark" src="/kriyotech-logistics-wordmark.png" alt="KriyoTech" width={188} height={50} priority/><span className="login-brand-divider" aria-hidden="true"/><span className="login-brand-product"><ProductName/><small>TRANSPORT ERP</small></span></Link>
-        <div className="login-header-actions"><span className="login-secure"><LockKeyhole size={13}/>Secure company access</span><ThemeToggle/></div>
+        <span className="login-secure"><LockKeyhole size={13}/>Secure company access</span>
       </header>
       <div className="login-layout">
         <section className="login-story" aria-labelledby="login-story-title">

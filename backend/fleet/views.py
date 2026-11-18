@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.http import FileResponse, HttpResponse
-from django.db.models import OuterRef, Subquery, DecimalField, Value, Q
+from django.db.models import Exists, OuterRef, Subquery, DecimalField, Value, Q
 from django.db.models.functions import Coalesce
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -28,9 +28,16 @@ from accounts.models import Membership
 from accounts.permissions import HasTenantMembership
 from audit.models import AuditLog
 from documents.models import Document
+from settlements.models import SourceAccount
 from .models import DockAppointment, DriverAdvance, DriverAdvanceRecovery, DriverExpenseSettlement, DriverPayPolicy, DriverSalaryAdjustment, DriverSalaryPayment, DriverSalaryRecord, DriverTripEarning, FleetCustomer, FleetDock, FleetDriver, FleetDriverSchedule, FleetFollowUp, FleetLogisticsDocument, FleetMaintenanceRecord, FleetResourceReservation, FleetStopEpisode, FleetTrip, FleetTripManifestItem, FleetTripStop, FleetTripLocation, FleetTripLocationSample, FleetVehicle, FleetVehicleDocument, FreightImportBatch, FreightImportRow, ReturnLoadOffer, TransportCollection, TransportInvoice, TransportOrder, TripExpenseLine, TripRevenueLine
 from .serializers import DriverAdvanceCreateSerializer, DriverAdvanceRecoveryCreateSerializer, DriverPayPolicySerializer, DriverSalaryAdjustmentSerializer, DriverSalaryPaymentSerializer, DriverSalaryRecordSerializer, FleetCustomerSerializer, FleetDriverSerializer, FleetFollowUpSerializer, FleetTripSerializer, FleetVehicleSerializer, TransportCollectionCreateSerializer, TransportInvoiceCreateSerializer, TransportOrderSerializer, TripExpenseLineSerializer, TripRevenueLineSerializer
 from .compatibility import load_compatibility
+from .pod import prepare_proof
+from .models import TripDeliveryProof
+from .ar_automation import active_contract, contract_invoice_terms
+from .closeout import carried_orders, delivery_exception_needs_review, prepare_after_update, trip_blockers
+from .maintenance_availability import maintenance_conflict, trip_booking_window
+from .maintenance_work_orders import current_service_records, latest_service_odometer
 
 
 EDIT_ROLES = {Membership.Role.OWNER, Membership.Role.FINANCE, Membership.Role.PURCHASE, "FLEET"}
@@ -250,10 +257,11 @@ class FleetMaintenance(APIView):
             rows = rows.filter(vehicle_id=request.query_params["vehicle_id"])
         return Response([_maintenance_data(row) for row in rows[:1000]])
 
+    @transaction.atomic
     def post(self, request):
         if request.membership.role not in EDIT_ROLES:
             return Response({"error": "Fleet edit permission required."}, status=403)
-        vehicle = FleetVehicle.objects.filter(tenant=request.tenant, id=request.data.get("vehicle_id")).first()
+        vehicle = FleetVehicle.objects.select_for_update().filter(tenant=request.tenant, id=request.data.get("vehicle_id")).first()
         if not vehicle: return Response({"error": "Choose a truck in this workspace."}, status=404)
         category = request.data.get("category", FleetMaintenanceRecord.Category.SERVICE)
         if category not in FleetMaintenanceRecord.Category.values:
@@ -458,6 +466,7 @@ def transport_invoice_data(invoice):
     paid = sum((collection.amount for collection in collections), Decimal("0.00"))
     return {
         "id": str(invoice.id), "invoice_number": invoice.invoice_number,
+        "billing_snapshot": invoice.billing_snapshot,
         "customer": {"id": str(invoice.customer_id), "name": invoice.customer.name},
         "order": {"id": str(invoice.order_id), "order_number": invoice.order.order_number},
         "trip": {"id": str(invoice.trip_id), "trip_number": invoice.trip.trip_number},
@@ -505,7 +514,16 @@ class TransportInvoices(APIView):
             return Response({"error": "Only delivered trips can be invoiced."}, status=400)
         if not trip.delivery_proof_id and not trip.delivery_signature_name.strip():
             return Response({"error": "Record delivery proof or customer signature before creating the invoice."}, status=400)
-        if order.agreed_amount is None or order.agreed_amount <= 0:
+        delivery_day = timezone.localdate(trip.delivery_at)
+        contract = active_contract(order.customer_id, delivery_day)
+        snapshot = {}
+        if contract:
+            snapshot, reason = contract_invoice_terms(trip, order, contract)
+            if reason:
+                return Response({"error": reason}, status=409)
+        elif trip.billable_services.filter(order=order).exists():
+            return Response({"error": "No contract covers the delivery date for the recorded services."}, status=409)
+        elif order.agreed_amount is None or order.agreed_amount <= 0:
             return Response({"error": "Add a positive agreed amount to the transport order before billing."}, status=400)
         invoice_number = serializer.validated_data.get("invoice_number", "").strip() or f"TR-{order.order_number}"
         if TransportInvoice.objects.filter(tenant=request.tenant, order=order).exists():
@@ -520,7 +538,9 @@ class TransportInvoices(APIView):
             invoice = TransportInvoice.objects.create(
                 tenant=request.tenant, customer=order.customer, order=order, trip=trip,
                 invoice_number=invoice_number, invoice_date=serializer.validated_data.get("invoice_date", timezone.localdate()),
-                due_date=serializer.validated_data.get("due_date"), amount=order.agreed_amount + detention_total,
+                due_date=serializer.validated_data.get("due_date", delivery_day + timedelta(days=contract.payment_days) if contract else None),
+                amount=sum(Decimal(line["amount"]) for line in snapshot["lines"]) if snapshot else order.agreed_amount + detention_total,
+                billing_snapshot=snapshot,
                 notes=serializer.validated_data.get("notes", ""), created_by=request.user,
             )
         except IntegrityError:
@@ -638,15 +658,37 @@ class TransportInvoiceIssue(APIView):
     def post(self, request, invoice_id):
         if request.membership.role not in EDIT_ROLES | REVIEW_ROLES:
             return Response({"error": "Customer billing permission required."}, status=403)
-        invoice = get_object_or_404(TransportInvoice.objects.select_for_update().select_related("customer", "order", "trip").prefetch_related("collections"), tenant=request.tenant, id=invoice_id)
+        target = get_object_or_404(TransportInvoice, tenant=request.tenant, id=invoice_id)
+        trip = FleetTrip.objects.select_for_update().get(tenant=request.tenant, pk=target.trip_id)
+        order = TransportOrder.objects.select_for_update().get(tenant=request.tenant, pk=target.order_id)
+        invoice = get_object_or_404(TransportInvoice.objects.select_for_update(of=("self",)).select_related("customer", "order", "trip").prefetch_related("collections"), tenant=request.tenant, id=invoice_id)
         if invoice.status != TransportInvoice.Status.DRAFT:
             return Response({"error": "Only draft customer invoices can be issued."}, status=409)
+        if invoice.billing_snapshot.get("closeout_version"):
+            blockers = trip_blockers(trip)
+            if not trip.delivery_at or order.status != TransportOrder.Status.DELIVERED or not carried_orders(trip).filter(pk=order.pk).exists():
+                blockers.append("The recorded delivery no longer supports this draft.")
+            if blockers:
+                return Response({"error": " ".join(blockers)}, status=409)
         invoice.status = TransportInvoice.Status.ISSUED
         invoice.issued_at = timezone.now()
         invoice.issued_by = request.user
         invoice.save(update_fields=["status", "issued_at", "issued_by", "updated_at"])
         audit(request, "TRANSPORT_CUSTOMER_INVOICE_ISSUED", invoice, {"invoice_number": invoice.invoice_number})
         return Response(transport_invoice_data(invoice))
+
+
+def collection_bank_accounts(tenant):
+    return SourceAccount.objects.filter(tenant=tenant, scope="TENANT", kind="BANK", active=True, currency="INR")
+
+
+class TransportCollectionAccounts(APIView):
+    permission_classes = [HasTenantMembership]
+
+    def get(self, request):
+        if request.membership.role not in EDIT_ROLES | REVIEW_ROLES:
+            return Response({"error": "Customer collection permission required."}, status=403)
+        return Response(list(collection_bank_accounts(request.tenant).order_by("name", "id").values("id", "name", "currency")))
 
 
 class TransportInvoiceCollections(APIView):
@@ -672,14 +714,22 @@ class TransportInvoiceCollections(APIView):
         amount = serializer.validated_data["amount"]
         if amount > invoice.amount - paid:
             return Response({"error": f"Collection exceeds the outstanding balance of ₹{invoice.amount - paid:.2f}."}, status=400)
+        values = dict(serializer.validated_data)
+        account_id = values.pop("source_account_id", None)
+        if account_id:
+            account = collection_bank_accounts(request.tenant).select_for_update().filter(pk=account_id).first()
+            if not account or values.get("method") == TransportCollection.Method.CASH:
+                return Response({"error": "Select an active INR bank account in this workspace for a non-cash collection."}, status=400)
+            values.update(source_account=account, currency=account.currency)
         try:
-            collection = TransportCollection.objects.create(tenant=request.tenant, invoice=invoice, created_by=request.user, **serializer.validated_data)
+            with transaction.atomic():
+                collection = TransportCollection.objects.create(tenant=request.tenant, invoice=invoice, created_by=request.user, **values)
         except IntegrityError:
             return Response({"error": "This collection request was already recorded."}, status=409)
         paid += collection.amount
         invoice.status = TransportInvoice.Status.PAID if paid == invoice.amount else TransportInvoice.Status.PARTIALLY_PAID
         invoice.save(update_fields=["status", "updated_at"])
-        audit(request, "TRANSPORT_CUSTOMER_COLLECTION_RECORDED", collection, {"invoice_id": str(invoice.id), "amount": str(collection.amount), "reference": collection.reference})
+        audit(request, "TRANSPORT_CUSTOMER_COLLECTION_RECORDED", collection, {"invoice_id": str(invoice.id), "amount": str(collection.amount), "reference": collection.reference, "source_account_id": str(collection.source_account_id) if collection.source_account_id else None, "currency": collection.currency})
         invoice = TransportInvoice.objects.select_related("customer", "order", "trip").prefetch_related("collections").get(id=invoice.id)
         return Response(transport_invoice_data(invoice), status=201)
 
@@ -691,7 +741,10 @@ class TripCollection(APIView):
         rows = FleetTrip.objects.filter(tenant=request.tenant).select_related("vehicle", "driver", "transport_order__customer", "driver_earning").prefetch_related("revenue_lines", "expense_lines").order_by("-created_at")
         if request.membership.role == Membership.Role.DRIVER:
             rows = rows.filter(driver__user=request.user)
-        rows = filter_trips_from_request(rows, request.query_params)
+        rows = filter_trips_from_request(rows, request.query_params).annotate(
+            pod_available=Exists(TripDeliveryProof.objects.filter(trip_id=OuterRef("pk"))),
+            delivery_exception=Exists(TripDeliveryProof.objects.filter(trip_id=OuterRef("pk")).exclude(shortage="", damage="")),
+        )
         return Response(FleetTripSerializer(rows, many=True, context={"tenant": request.tenant}).data)
 
     @transaction.atomic
@@ -707,6 +760,11 @@ class TripCollection(APIView):
                 return Response({"error":"This transport order is already assigned or is no longer open."},status=409)
         vehicle=FleetVehicle.objects.select_for_update().get(tenant=request.tenant,id=values["vehicle"].id)
         driver=FleetDriver.objects.select_for_update().get(tenant=request.tenant,id=values["driver"].id)
+        maintenance_start, maintenance_end = trip_booking_window(
+            values.get("transport_order"), values.get("starts_at"), values.get("ends_at"))
+        conflict = maintenance_conflict(request.tenant, vehicle.pk, maintenance_start, maintenance_end)
+        if conflict:
+            return Response({"error": conflict}, status=409)
         if FleetTrip.objects.filter(tenant=request.tenant,status__in=["DRAFT","IN_PROGRESS","SUBMITTED"]).filter(Q(vehicle=vehicle)|Q(driver=driver)).exists():
             return Response({"error":"The truck or driver already has an active trip. Complete or review that trip before assigning another."},status=409)
         if FleetMaintenanceRecord.objects.filter(tenant=request.tenant,vehicle=vehicle,breakdown_at__isnull=False,returned_to_service_at__isnull=True).exists():
@@ -762,6 +820,9 @@ def return_load_window(order, source_trip):
 
 
 def return_load_resource_conflict(tenant, vehicle, driver, starts_at, ends_at):
+    conflict = maintenance_conflict(tenant, vehicle.pk, starts_at, ends_at)
+    if conflict:
+        return conflict
     if FleetResourceReservation.objects.filter(tenant=tenant, released_at__isnull=True,
         starts_at__lt=ends_at, ends_at__gt=starts_at).filter(Q(vehicle=vehicle) | Q(driver=driver)).exists():
         return "The truck or driver has another confirmed dispatch reservation in this return-load window."
@@ -1655,16 +1716,23 @@ class FleetAlerts(APIView):
             alerts.append({"id": f"vehicle-document:{document.id}", "kind": "TRUCK_DOCUMENT_EXPIRY", "vehicle_id": str(document.vehicle_id),
                 "truck": document.vehicle.registration_number, "message": f"{document.get_kind_display()} for truck {document.vehicle.registration_number} {label}.",
                 "expires_on": document.expires_on.isoformat(), "is_open": True, "amount": "0.00"})
-        maintenance_rows = FleetMaintenanceRecord.objects.filter(tenant=request.tenant).filter(
+        maintenance_rows = current_service_records(request.tenant).filter(
+            vehicle__status=FleetVehicle.Status.ACTIVE,
+        ).filter(
             Q(next_due_date__lte=today + timedelta(days=14)) | Q(next_due_odometer_km__isnull=False)
-        ).select_related("vehicle").annotate(current_odometer=Max("vehicle__trips__odometer_end"))
+        ).select_related("vehicle")
+        odometers = {}
         for record in maintenance_rows:
             date_due = record.next_due_date is not None and record.next_due_date <= today + timedelta(days=14)
-            distance_due = record.next_due_odometer_km is not None and record.current_odometer is not None and record.current_odometer >= record.next_due_odometer_km
+            if record.vehicle_id not in odometers and record.next_due_odometer_km is not None:
+                odometers[record.vehicle_id] = latest_service_odometer(request.tenant, record.vehicle)
+            current_odometer, reading_date = odometers.get(record.vehicle_id, (None, None))
+            distance_due = (record.next_due_odometer_km is not None and current_odometer is not None
+                and reading_date >= record.service_date and current_odometer >= record.next_due_odometer_km)
             if not date_due and not distance_due:
                 continue
             if distance_due:
-                label = f"due at {record.next_due_odometer_km} km (latest recorded odometer: {record.current_odometer} km)"
+                label = f"due at {record.next_due_odometer_km} km (latest recorded odometer: {current_odometer} km)"
             else:
                 days = (record.next_due_date - today).days
                 label = "overdue" if days < 0 else "due today" if days == 0 else f"due in {days} day(s)"
@@ -1825,16 +1893,29 @@ class TripDetail(APIView):
         # Lock resources before overlap validation; trip creation uses the same resource locks.
         vehicle_id = request.data.get("vehicle_id", trip.vehicle_id)
         driver_id = request.data.get("driver_id", trip.driver_id)
-        FleetVehicle.objects.select_for_update().filter(tenant=request.tenant, id=vehicle_id).exists()
+        list(FleetVehicle.objects.select_for_update().filter(tenant=request.tenant, id__in=[trip.vehicle_id, vehicle_id]).order_by("pk"))
         FleetDriver.objects.select_for_update().filter(tenant=request.tenant, id=driver_id).exists()
         serializer = FleetTripSerializer(trip, data=request.data, partial=True, context={"tenant": request.tenant})
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
+        starts_at = values.get("starts_at", trip.starts_at)
+        ends_at = values.get("ends_at", trip.ends_at)
+        if trip.status in (FleetTrip.Status.DRAFT, FleetTrip.Status.IN_PROGRESS):
+            maintenance_start, maintenance_end = trip_booking_window(trip.transport_order, starts_at, ends_at)
+            conflict = maintenance_conflict(request.tenant, values["vehicle"].pk, maintenance_start, maintenance_end)
+            if conflict:
+                return Response({"error": conflict}, status=409)
         if FleetTrip.objects.filter(tenant=request.tenant, status__in=[FleetTrip.Status.DRAFT, FleetTrip.Status.IN_PROGRESS, FleetTrip.Status.SUBMITTED]).filter(
             Q(vehicle=values["vehicle"]) | Q(driver=values["driver"])
         ).exclude(pk=trip.pk).exists():
             return Response({"error": "The truck or driver already has an active trip. Complete or review that trip before reassignment."}, status=409)
         trip = serializer.save()
+        if trip.status in (FleetTrip.Status.DRAFT, FleetTrip.Status.IN_PROGRESS):
+            reservations = FleetResourceReservation.objects.filter(tenant=request.tenant, trip=trip, released_at__isnull=True)
+            if starts_at and ends_at:
+                reservations.update(vehicle=trip.vehicle, driver=trip.driver, starts_at=starts_at, ends_at=ends_at)
+            else:
+                reservations.update(released_at=timezone.now())
         audit(request, "FLEET_TRIP_UPDATED", trip)
         return Response(FleetTripSerializer(trip, context={"tenant": request.tenant}).data)
 
@@ -1992,6 +2073,7 @@ class TripAction(APIView):
         has_ordered_stops = FleetTripStop.objects.filter(tenant=request.tenant, trip=trip).exists()
         if trip.transport_order_id:
             trip.transport_order = get_object_or_404(TransportOrder.objects.select_for_update(), pk=trip.transport_order_id, tenant=request.tenant)
+        proof_data = None
         driver_earning_warning = ""
         is_assigned_driver = request.membership.role == Membership.Role.DRIVER and trip.driver.user_id == request.user.id
         if action == "start":
@@ -2001,6 +2083,11 @@ class TripAction(APIView):
                 if trip.status == FleetTrip.Status.IN_PROGRESS and trip.pickup_at:
                     return Response(FleetTripSerializer(trip, context={"tenant": request.tenant}).data, status=200)
                 return Response({"error": "Only a draft trip can be started."}, status=409)
+            FleetVehicle.objects.select_for_update().get(tenant=request.tenant, pk=trip.vehicle_id)
+            actual_start, planned_end = trip_booking_window(trip.transport_order, timezone.now(), trip.ends_at)
+            conflict = maintenance_conflict(request.tenant, trip.vehicle_id, actual_start, planned_end)
+            if conflict:
+                return Response({"error": conflict}, status=409)
             trip.status = FleetTrip.Status.IN_PROGRESS
             trip.pickup_at = timezone.now()
             if trip.starts_at is None:
@@ -2052,6 +2139,8 @@ class TripAction(APIView):
             if has_ordered_stops and FleetTripStop.objects.filter(tenant=request.tenant, trip=trip,
                 kind=FleetTripStop.Kind.DELIVERY).exclude(status=FleetTripStop.Status.COMPLETED).exists():
                 return Response({"error": "Complete every planned delivery stop before checking out the trip."}, status=409)
+            if request.data.get("epod") == "1":
+                proof_data = prepare_proof(request, trip)
             verb = "FLEET_TRIP_COMPLETED"
         elif action == "submit":
             if request.membership.role not in EDIT_ROLES and not is_assigned_driver:
@@ -2085,6 +2174,8 @@ class TripAction(APIView):
             note = str(request.data.get("note", "")).strip()
             if action == "reject" and not note:
                 return Response({"error": "A reason is required when rejecting a trip."}, status=400)
+            if action == "approve" and delivery_exception_needs_review(trip) and not note:
+                return Response({"error": "Enter a review note for the reported delivery shortage or damage."}, status=400)
             trip.status = FleetTrip.Status.APPROVED if action == "approve" else FleetTrip.Status.REJECTED
             trip.reviewed_by, trip.reviewed_at, trip.review_note = request.user, timezone.now(), note
             line_status = TripRevenueLine.ReviewStatus.APPROVED if action == "approve" else TripRevenueLine.ReviewStatus.DRAFT
@@ -2098,7 +2189,7 @@ class TripAction(APIView):
         else:
             return Response({"error": "Unknown trip action"}, status=404)
         manifest = list(FleetTripManifestItem.objects.select_for_update().filter(tenant=request.tenant, trip=trip).select_related("order"))
-        if not manifest and trip.transport_order_id:
+        if not manifest and trip.transport_order_id and action in ("start", "load", "complete"):
             order = trip.transport_order
             item, _ = FleetTripManifestItem.objects.get_or_create(tenant=request.tenant, trip=trip, order=order,
                 defaults={"quantity": order.load_quantity, "load_unit": order.load_unit})
@@ -2129,12 +2220,20 @@ class TripAction(APIView):
                 item.order.save(update_fields=["status", "updated_at"])
             FleetResourceReservation.objects.filter(tenant=request.tenant, trip=trip, released_at__isnull=True).update(released_at=timezone.now())
         trip.save()
+        if proof_data:
+            proof = TripDeliveryProof.objects.create(trip=trip, **proof_data)
+            audit(request, "FLEET_EPOD_CAPTURED", proof, {"trip_id": str(trip.pk), "photos": proof.photo_count})
         audit_metadata = {"note": trip.review_note}
         if action in ("approve", "reject"):
             policy_date = (trip.delivery_at or trip.ends_at or trip.created_at).date()
             audit_metadata["pay_policy"] = pay_policy_evidence(request.tenant, trip.driver_id, policy_date)
         audit(request, verb, trip, audit_metadata)
         response_data = FleetTripSerializer(trip, context={"tenant": request.tenant}).data
+        if action == "approve" and trip.delivery_at:
+            billing_result = prepare_after_update(trip, request.user)
+            response_data["ar_drafts"] = billing_result["orders"]
+            if billing_result.get("warning"):
+                response_data["billing_warning"] = billing_result["warning"]
         if driver_earning_warning:
             response_data["driver_earning_warning"] = driver_earning_warning
         return Response(response_data)

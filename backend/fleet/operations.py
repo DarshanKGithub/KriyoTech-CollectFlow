@@ -85,21 +85,27 @@ class FuelManagement(APIView):
             status=TripExpenseLine.ReviewStatus.APPROVED, is_estimated=False, incurred_at__gte=trend_start,
             incurred_at__lte=timezone.localdate()).annotate(month=TruncMonth("incurred_at")).values(
                 "month", "trip__vehicle_id").annotate(spend=Sum("amount"),
-                    litres=Sum("quantity_litres", filter=Q(is_refund=False)))
+                    litres=Sum("quantity_litres", filter=Q(is_refund=False)),
+                    priced_spend=Sum("amount", filter=Q(is_refund=False, quantity_litres__gt=0, amount__gt=0)),
+                    priced_litres=Sum("quantity_litres", filter=Q(is_refund=False, quantity_litres__gt=0, amount__gt=0)))
         months = []
         spend_by_vehicle_month = {}
+        monthly_prices = {}
         for row in trend_rows:
             month = row["month"].date().replace(day=1) if hasattr(row["month"], "date") else row["month"].replace(day=1)
             key = (str(row["trip__vehicle_id"]), month)
             spend_by_vehicle_month[key] = (row["spend"] or Decimal("0"), row["litres"] or Decimal("0"))
+            price_spend, price_litres = monthly_prices.get(month, (Decimal("0"), Decimal("0")))
+            monthly_prices[month] = (price_spend + (row["priced_spend"] or Decimal("0")), price_litres + (row["priced_litres"] or Decimal("0")))
         for offset in range(-5, 1):
             month = month_start_with_offset(current_month, offset)
             next_month = month_start_with_offset(month, 1)
             monthly_spend_total = sum((value[0] for (vehicle_id, key_month), value in spend_by_vehicle_month.items() if key_month == month), Decimal("0"))
             monthly_litres_total = sum((value[1] for (vehicle_id, key_month), value in spend_by_vehicle_month.items() if key_month == month), Decimal("0"))
+            price_spend, price_litres = monthly_prices.get(month, (Decimal("0"), Decimal("0")))
             months.append({"month": month.isoformat()[:7], "spend": str(monthly_spend_total.quantize(Decimal("0.01"))),
                 "litres": str(monthly_litres_total.quantize(Decimal("0.01"))),
-                "average_price_per_litre": str((monthly_spend_total/monthly_litres_total).quantize(Decimal("0.01"))) if monthly_litres_total > 0 else None,
+                "average_price_per_litre": str((price_spend / price_litres).quantize(Decimal("0.01"))) if price_litres else None,
                 "days_counted": min((timezone.localdate().day if month == current_month else (next_month-month).days), (next_month-month).days),
                 "is_partial": month == current_month})
         current_days = timezone.localdate().day
@@ -424,6 +430,8 @@ class MaintenanceReliability(APIView):
         for line in fuel_lines:
             fuel_by_vehicle.setdefault(line.trip.vehicle_id, []).append(line)
         now = timezone.now()
+        from .maintenance_work_orders import latest_service_odometer
+
         for truck in vehicles:
             records = list(truck.maintenance_records.all())
             spend = sum((r.cost for r in records), Decimal("0"))
@@ -471,7 +479,10 @@ class MaintenanceReliability(APIView):
             latest_service_records = list(latest.values())
             if any(r.breakdown_at and not r.returned_to_service_at for r in records): reasons.append("Truck has an open breakdown.")
             if any(r.next_due_date and r.next_due_date <= now.date() for r in latest_service_records): reasons.append("A recorded service date is due.")
-            if any(r.next_due_odometer_km is not None and truck.last_km is not None and r.next_due_odometer_km <= truck.last_km for r in latest_service_records): reasons.append("A recorded odometer service threshold is due.")
+            reading, reading_date = latest_service_odometer(request.tenant, truck)
+            if any(r.next_due_odometer_km is not None and reading is not None
+                and reading_date >= r.service_date and r.next_due_odometer_km <= reading for r in latest_service_records):
+                reasons.append("A recorded odometer service threshold is due.")
             if odometer_issues: reasons.append("Recorded odometer readings are out of sequence; review before using distance or cost-per-kilometre figures.")
             if any(count >= 2 for count in failures.values()): reasons.append("A failure code was recorded more than once; inspect repair history.")
             output.append({"vehicle_id": str(truck.id), "registration_number": truck.registration_number,

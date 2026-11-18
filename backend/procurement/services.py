@@ -26,6 +26,9 @@ def purchase_order_snapshot(purchase_order):
         "number": purchase_order.number,
         "vendor_id": str(purchase_order.vendor_id),
         "vendor_name": purchase_order.vendor.name,
+        "branch_id": str(purchase_order.branch_id) if purchase_order.branch_id else None,
+        "branch_name": purchase_order.branch.name if purchase_order.branch else None,
+        "branch_code": purchase_order.branch.code if purchase_order.branch else None,
         "order_date": purchase_order.order_date.isoformat() if purchase_order.order_date else None,
         "status": purchase_order.status,
         "lines": [{

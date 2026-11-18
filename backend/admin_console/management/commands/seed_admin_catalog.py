@@ -12,7 +12,6 @@ FEATURES = [
     ("multi_level_approval", "Multi-level approvals"), ("auto_approval", "Auto-approval rules"),
     ("payment_tracking", "Payment tracking"), ("credit_debit_notes", "Credit/debit notes"),
     ("custom_fields", "Custom fields"), ("bulk_actions", "Bulk actions"),
-    ("tally_csv_export", "Tally CSV export"), ("tally_xml_integration", "Direct Tally integration"),
     ("api_access", "Public API access"), ("advanced_reports", "Advanced reports"),
     ("fleet_management", "Fleet & Trips"),
     ("whatsapp_intake", "WhatsApp invoice intake"), ("sso", "Single sign-on"),
@@ -42,7 +41,7 @@ class Command(BaseCommand):
                 "description": "Unlimited read-only users" if name == "Control" else "Custom commercial terms" if name == "Enterprise" else "",
             })
             for key, feature in features.items():
-                enabled = key == "invoice_upload" or (name == "Trial" and key in {"ai_extraction", "po_grn_matching"}) or (name == "Starter" and key in {"ai_extraction", "po_grn_matching", "duplicate_detection", "approval_workflow", "payment_tracking", "tally_csv_export"}) or (name == "Growth" and key not in {"tally_xml_integration", "api_access", "advanced_reports", "whatsapp_intake", "sso", "priority_support"}) or (name == "Control" and key not in {"whatsapp_intake", "sso"}) or name == "Enterprise"
+                enabled = key == "invoice_upload" or (name == "Trial" and key in {"ai_extraction", "po_grn_matching"}) or (name == "Starter" and key in {"ai_extraction", "po_grn_matching", "duplicate_detection", "approval_workflow", "payment_tracking"}) or (name == "Growth" and key not in {"api_access", "advanced_reports", "whatsapp_intake", "sso", "priority_support"}) or (name == "Control" and key not in {"whatsapp_intake", "sso"}) or name == "Enterprise"
                 PlanFeature.objects.update_or_create(plan=plan, feature=feature, defaults={"enabled": enabled})
         call_command("seed_solution_plans", stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS("Plan and feature catalog seeded."))

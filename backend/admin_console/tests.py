@@ -105,6 +105,7 @@ class AdminConsoleTests(APITestCase):
 
     @override_settings(FRONTEND_BASE_URL="http://localhost:3000")
     def test_company_onboarding_creates_owner_invitation_subscription_and_audit(self):
+        started_at = timezone.now()
         response = self.client.post("/api/v1/admin/companies", {"company_name": "Acme Works", "owner_name": "Asha Rao", "owner_email": "asha@acme.test", "industry": "Manufacturing", "plan_id": str(self.plan.id), "trial_enabled": True, "trial_days": 10}, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         tenant = Tenant.objects.get(workspace_key="acme-works")
@@ -118,12 +119,32 @@ class AdminConsoleTests(APITestCase):
         self.assertTrue(delivery.encrypted_token)
         subscription = Subscription.objects.get(tenant=tenant)
         self.assertEqual(subscription.status, Subscription.Status.TRIAL)
-        self.assertGreater(subscription.trial_ends_at, timezone.now()+timedelta(days=8))
+        self.assertGreaterEqual(subscription.trial_ends_at, started_at + timedelta(days=14))
+        self.assertLessEqual(subscription.trial_ends_at, timezone.now() + timedelta(days=14))
+        self.assertEqual(subscription.current_period_end, subscription.trial_ends_at)
         self.assertTrue(AdminAuditLog.objects.filter(tenant=tenant, action="COMPANY_ONBOARDED").exists())
         detail = self.client.get(f"/api/v1/admin/companies/{tenant.id}")
         self.assertEqual(detail.status_code, 200, detail.data)
         self.assertEqual(len(detail.data["pilot_checklist"]), 8)
         self.assertFalse(detail.data["pilot_checklist"][0]["done"])
+
+    def test_zero_day_plan_rejects_trial_and_allows_payment_later(self):
+        self.plan.trial_days = 0
+        self.plan.save(update_fields=["trial_days"])
+        payload = {"company_name": "No Trial Logistics", "owner_name": "Asha Rao",
+                   "owner_email": "no-trial@example.test", "plan_id": str(self.plan.id)}
+        response = self.client.post("/api/v1/admin/companies", {
+            **payload, "trial_enabled": True, "trial_days": 14,
+        }, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(Tenant.objects.filter(workspace_key="no-trial-logistics").exists())
+        response = self.client.post("/api/v1/admin/companies", {
+            **payload, "trial_enabled": False,
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        subscription = Subscription.objects.get(tenant__workspace_key="no-trial-logistics")
+        self.assertEqual(subscription.status, Subscription.Status.ONBOARDING)
+        self.assertIsNone(subscription.trial_ends_at)
 
     @override_settings(FRONTEND_BASE_URL="https://app.kriyopay.test", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     @patch("admin_console.tasks.send_mail", return_value=1)

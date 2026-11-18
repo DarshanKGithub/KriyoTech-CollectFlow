@@ -1,22 +1,52 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
-import { ChevronDown, History, RefreshCw, Truck } from "lucide-react";
+import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, TextField, Typography } from "@mui/material";
+import { ArrowLeft, ChevronDown, CircleCheck, Clock3, History, RefreshCw, Search, Truck, XCircle, Ban } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useListPagination } from "@/components/list-pagination";
+import { ContentSkeleton } from "@/components/content-skeleton";
+import { EmptyState } from "@/components/empty-state";
+import Link from "next/link";
 
-type Booking = { id: string; status: string; order: string; customer: string; truck: string; proposed_amount: string; accepted_amount: string | null; trip: string | null; notes: string };
+type Booking = { id: string; status: string; order: string; customer: string; truck: string; proposed_amount: string; accepted_amount: string | null; trip: string | null; notes: string; updated_at?: string };
 
-const money = (value: string | null) => value ? `₹${Number(value).toLocaleString("en-IN")}` : "—";
+const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const number = new Intl.NumberFormat("en-IN");
+const timestamp = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const money = (value: string | null) => value ? currency.format(Number(value)) : "—";
 const statuses = {
-  BOOKED: { label: "Booked", color: "success" },
-  OFFERED: { label: "Waiting for customer", color: "warning" },
-  DECLINED: { label: "Declined", color: "default" },
-  CANCELLED: { label: "Cancelled", color: "default" },
+  BOOKED: { label: "Booked", bgcolor: "#E2F0E5", color: "#174C35", icon: CircleCheck },
+  OFFERED: { label: "Waiting for customer", bgcolor: "#F8ECD9", color: "#794310", icon: Clock3 },
+  DECLINED: { label: "Declined", bgcolor: "#E9F0F4", color: "#31586A", icon: Ban },
+  CANCELLED: { label: "Cancelled", bgcolor: "#EEF0ED", color: "#48564D", icon: XCircle },
 } as const;
 const bookingStatus = (status: string) => statuses[status as keyof typeof statuses] ??
-  { label: status.replaceAll("_", " ").toLowerCase(), color: "default" as const };
+  { label: status.replaceAll("_", " ").toLowerCase(), bgcolor: "#EEF0ED", color: "#48564D" };
+
+const metrics = [
+  { value: "", label: "All bookings", icon: History, bgcolor: "#E5EFE6", color: "#214735" },
+  ...Object.entries(statuses).map(([value, status]) => ({ value, ...status })),
+];
+const panel = {
+  minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2.5,
+  boxShadow: "0 2px 6px #20372B08",
+};
+const muted = { color: "#53685C", fontSize: ".8125rem", lineHeight: 1.45 };
+const iconTile = {
+  width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0,
+  borderRadius: 2, bgcolor: "#E5EFE6", color: "#214735",
+};
+const wide = "@container booking-history (min-width: 1030px)";
+const registerRow = {
+  display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", alignItems: "start",
+  px: { xs: 1.5, sm: 2 }, gap: { xs: 1, sm: 1.5 },
+  [wide]: { gridTemplateColumns: "minmax(0, 1.45fr) minmax(0, 1.15fr) minmax(0, 1.15fr) repeat(2, minmax(0, .85fr)) minmax(0, .95fr)", alignItems: "center" },
+};
+const mobileLabel = {
+  ...muted, fontSize: ".75rem", fontWeight: 700,
+  [wide]: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" },
+};
 
 export default function BookingHistory() {
   const [rows, setRows] = useState<Booking[]>([]);
@@ -29,20 +59,23 @@ export default function BookingHistory() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const load = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const response = await apiFetch("/fleet/booking-history");
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load booking history.");
       setRows(data);
-      setError("");
+      setLoaded(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load booking history.");
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   async function cancel(id: string) {
+    if (busy || !reason.trim()) return;
     setBusy(true);
     setCancelError("");
     setNotice("");
@@ -57,99 +90,188 @@ export default function BookingHistory() {
     } catch (cause) { setCancelError(cause instanceof Error ? cause.message : "Cancellation failed."); }
     finally { setBusy(false); }
   }
+  const search = query.trim().toLowerCase();
   const filtered = rows.filter(row => {
     const matchesStatus = !statusFilter || row.status === statusFilter;
     const text = [row.order, row.customer, row.truck, row.trip, row.status, bookingStatus(row.status).label].join(" ");
-    return matchesStatus && text.toLowerCase().includes(query.trim().toLowerCase());
+    return matchesStatus && text.toLowerCase().includes(search);
   });
-  const page = useListPagination(filtered, `${query}:${statusFilter}`, "Booking history pages");
+  const page = useListPagination(filtered, `${search}:${statusFilter}`, "Booking history pages");
 
-  return <Box component="main" className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
+  const counts = rows.reduce<Record<string, number>>((totals, row) => {
+    totals[row.status] = (totals[row.status] ?? 0) + 1;
+    return totals;
+  }, {});
+  const hasFilters = Boolean(search || statusFilter);
+
+  return <Box component="main" sx={{
+    minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+    px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+    containerType: "inline-size", containerName: "booking-history",
+  }}>
+    <Box component="header" sx={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5,
+      minHeight: { sm: 110 }, borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+      background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+    }}>
       <Box>
-        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Return loads</Typography>
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>Booking history</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>See which bookings are confirmed and which trip was assigned.</Typography>
+        <Button component={Link} href="/fleet/return-loads" size="small" startIcon={<ArrowLeft size={15} aria-hidden />}
+          sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>
+          Return loads
+        </Button>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Booking History</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Review return-load offers, agreed rates, and assigned trips.</Typography>
       </Box>
-      <Button startIcon={<RefreshCw size={16}/>} variant="outlined" onClick={() => void load()} disabled={loading || busy}>Refresh</Button>
-    </Stack>
+      <Button startIcon={<RefreshCw size={16} aria-hidden />} variant="outlined" onClick={() => void load()} disabled={loading || busy}
+        sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
+        {loading && loaded ? "Refreshing…" : "Refresh"}
+      </Button>
+    </Box>
 
-    {error && <Alert severity="error">{error}</Alert>}
-    {notice && <Alert severity="success">{notice}</Alert>}
-
-    <Paper component="section" variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ justifyContent: "space-between", p: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Box>
-          <Typography component="h2" variant="h6">Return load bookings</Typography>
-          <Typography variant="body2" color="text.secondary" aria-live="polite">{loading ? "Loading bookings…" : `${filtered.length} shown · ${rows.length} total`}</Typography>
+    <Box role="group" aria-label="Filter bookings by status" sx={{
+      display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+      "@container booking-history (min-width: 790px)": { gridTemplateColumns: "repeat(5, minmax(0, 1fr))" },
+    }}>
+      {metrics.map(({ value, label, icon: Icon, color, bgcolor }) => <ButtonBase key={value} type="button" disabled={!loaded}
+        aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)} sx={{
+          ...panel, minHeight: 62, justifyContent: "flex-start", gap: 1, p: { xs: 1, sm: 1.5 }, textAlign: "left",
+          ...(!value && { gridColumn: "1 / -1", "@container booking-history (min-width: 790px)": { gridColumn: "auto" } }),
+          "&:hover": { bgcolor: "#F4F7F0" },
+          "&[aria-pressed=true]": { bgcolor: "#F0F7EF", borderColor: "#ABCBB5", boxShadow: "inset 0 -2px #16734A" },
+          "&.Mui-focusVisible": { outline: "2px solid #16734A", outlineOffset: -2 },
+        }}>
+        <Box component="span" sx={{ ...iconTile, width: { xs: 28, sm: 36 }, height: { xs: 28, sm: 36 }, bgcolor, color }}><Icon size={17} aria-hidden /></Box>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ ...muted, display: "block", fontWeight: 650 }}>{label}</Typography>
+          <Typography component="span" sx={{ display: "block", mt: .25, fontSize: "1.25rem", fontWeight: 750, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+            {loaded ? number.format(value ? counts[value] ?? 0 : rows.length) : "—"}
+          </Typography>
         </Box>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-          <TextField size="small" label="Search bookings" placeholder="Order, customer, truck, or trip" value={query} onChange={event => setQuery(event.target.value)} sx={{ minWidth: { sm: 245 } }}/>
-          <TextField select size="small" label="Booking status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)} sx={{ minWidth: 185 }}>
-            <MenuItem value="">All statuses</MenuItem>
-            {Object.entries(statuses).map(([value, status]) => <MenuItem key={value} value={value}>{status.label}</MenuItem>)}
-          </TextField>
-        </Stack>
-      </Stack>
+      </ButtonBase>)}
+    </Box>
 
-      {page.rows.map(row => {
-        const status = bookingStatus(row.status);
-        const cancelled = row.status === "CANCELLED";
-        const booked = row.status === "BOOKED";
-        return <Box component="article" key={row.id} sx={{ px: 2, py: 2, borderBottom: 1, borderColor: "divider", "&:last-child": { borderBottom: 0 } }}>
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(150px,.7fr) minmax(0,1fr)" }, gap: 2, alignItems: "center" }}>
-            <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>{row.customer}</Typography>
-              <Typography variant="body2" color="text.secondary">Order {row.order}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: .5 }}>Booking status</Typography>
-              <Chip size="small" color={status.color} label={status.label}/>
-            </Box>
-            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", minWidth: 0, p: 1.25, borderRadius: 2, bgcolor: booked && row.trip ? undefined : "action.hover" }} className={booked && row.trip ? "bg-emerald-50" : undefined}>
-              <Truck size={18} aria-hidden="true" className="shrink-0 text-forest"/>
-              <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                <Typography variant="caption" color="text.secondary">{cancelled && row.trip ? "Cancelled trip" : "Assigned trip"}</Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>{row.trip || "No trip assigned"}</Typography>
-                {row.trip && row.truck && <Typography variant="caption" color="text.secondary">Truck {row.truck}</Typography>}
-              </Box>
-            </Stack>
-          </Box>
-          <Box component="details" sx={{ mt: 1.5, "&[open] .booking-details-icon": { transform: "rotate(180deg)" } }}>
-            <Box component="summary" sx={{ display: "inline-flex", gap: .75, alignItems: "center", cursor: "pointer", color: "primary.main", fontSize: 14, fontWeight: 600, "&::-webkit-details-marker": { display: "none" } }}>
-              Booking details <ChevronDown size={15} aria-hidden="true" className="booking-details-icon"/>
-            </Box>
-            <Stack direction={{ xs: "column", sm: "row" }} useFlexGap spacing={2} sx={{ mt: 1.5, flexWrap: "wrap" }}>
-              <Box><Typography variant="caption" color="text.secondary">Offered rate</Typography><Typography variant="body2">{money(row.proposed_amount)}</Typography></Box>
-              <Box><Typography variant="caption" color="text.secondary">Accepted rate</Typography><Typography variant="body2">{money(row.accepted_amount)}</Typography></Box>
-              {!row.trip && row.truck && <Box><Typography variant="caption" color="text.secondary">Suggested truck</Typography><Typography variant="body2">{row.truck}</Typography></Box>}
-            </Stack>
-            {row.notes && <Typography variant="body2" sx={{ mt: 1, overflowWrap: "anywhere" }} color="text.secondary">{row.notes}</Typography>}
-            {booked && <Button size="small" color="error" sx={{ mt: 1 }} disabled={busy || loading} onClick={() => { setReason(""); setCancelError(""); setCancelTarget(row); }}>Cancel unstarted booking</Button>}
-          </Box>
-        </Box>;
-      })}
+    {error && <Alert severity={loaded ? "warning" : "error"}>{error}{loaded ? " Showing the previously loaded bookings." : ""}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
 
-      {!loading && !filtered.length && !error && <Stack spacing={1} sx={{ p: 5, textAlign: "center", alignItems: "center" }}>
-        <History size={25} aria-hidden="true"/>
-        <Typography variant="subtitle2">{rows.length ? "No matching bookings" : "No return load offers yet"}</Typography>
-        <Typography variant="body2" color="text.secondary">{rows.length ? "Try a different search or booking status." : "Offers and assigned trips will appear here as you work on return loads."}</Typography>
-        {rows.length > 0 && <Button onClick={() => { setQuery(""); setStatusFilter(""); }}>Clear filters</Button>}
-      </Stack>}
-      {filtered.length > 10 && page.controls}
-    </Paper>
+    <Box component="section" aria-labelledby="booking-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
+      <Box component="header" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
+        <Box>
+          <Typography id="booking-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Return-load bookings</Typography>
+          {loaded && <Typography aria-live="polite" sx={muted}>
+            {hasFilters ? `${number.format(filtered.length)} of ${number.format(rows.length)} bookings`
+              : `${number.format(rows.length)} ${rows.length === 1 ? "booking" : "bookings"}`}
+          </Typography>}
+        </Box>
+        <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 1, flex: "1 1 290px" }}>
+          <TextField size="small" placeholder="Order, customer, truck, or trip" value={query} onChange={event => setQuery(event.target.value)}
+            slotProps={{ htmlInput: { "aria-label": "Search bookings" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
+            sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 300px" } }} />
+          {hasFilters && <Button size="small" onClick={() => { setQuery(""); setStatusFilter(""); }}>Clear filters</Button>}
+        </Box>
+      </Box>
+
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading booking history" /> : page.rows.length > 0 ? <>
+        <Box aria-hidden sx={{
+          ...registerRow, display: "none", [wide]: { ...registerRow[wide], display: "grid" }, py: .9,
+          bgcolor: "#F4F7F1", borderTop: "1px solid", borderColor: "divider", color: "#53685C", fontSize: ".8125rem", fontWeight: 700,
+        }}>
+          {["Customer and order", "Status", "Trip and truck", "Offered rate", "Accepted rate", "Last updated"].map(label => <Box key={label}>{label}</Box>)}
+        </Box>
+        {page.rows.map(row => <BookingRow key={row.id} row={row} busy={loading || busy} onCancel={() => {
+          setReason("");
+          setCancelError("");
+          setCancelTarget(row);
+        }} />)}
+        {filtered.length > 10 && page.controls}
+      </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+        {!loaded ? <EmptyState kind="error" title="Could not load booking history" actionLabel="Retry" onAction={() => void load()} />
+          : hasFilters ? <EmptyState kind="search" title="No matching bookings" description="Try a different search or booking status." />
+          : <EmptyState title="No return-load offers yet" description="Offers and assigned trips appear here as you work on return loads." />}
+      </Box>}
+    </Box>
 
     <Dialog open={Boolean(cancelTarget)} onClose={() => { if (!busy) setCancelTarget(null); }} fullWidth maxWidth="sm" aria-labelledby="cancel-booking-title">
-      <DialogTitle id="cancel-booking-title">Cancel booking?</DialogTitle>
+      <DialogTitle id="cancel-booking-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#FDF3F0", color: "#932F36", fontWeight: 750 }}>
+        <Box component="span" sx={{ ...iconTile, bgcolor: "#F9E7E6", color: "#932F36" }}><XCircle size={18} aria-hidden /></Box> Cancel booking?
+      </DialogTitle>
       <DialogContent dividers>
-        {cancelError && <Alert severity="error" sx={{ mb: 2 }}>{cancelError}</Alert>}
-        <Typography variant="body2" sx={{ mb: 2 }}>Cancelling this booking will reopen order {cancelTarget?.order}. Only unstarted trips without financial records can be cancelled here.</Typography>
-        <TextField fullWidth multiline minRows={2} label="Cancellation reason" value={reason} onChange={event => setReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }}/>
+        {cancelTarget && <>
+          <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{cancelTarget.customer} · {cancelTarget.order}</Typography>
+          <Typography sx={{ ...muted, mt: .5, mb: 1.5 }}>
+            Cancelling reopens the order. Only unstarted trips without financial records are eligible.
+          </Typography>
+        </>}
+        {cancelError && <Alert severity="error" sx={{ mb: 1.5 }}>{cancelError}</Alert>}
+        <TextField fullWidth multiline minRows={2} label="Cancellation reason" value={reason} onChange={event => setReason(event.target.value)}
+          slotProps={{ htmlInput: { maxLength: 500 } }} />
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ px: 3, py: 1.5 }}>
         <Button disabled={busy} onClick={() => setCancelTarget(null)}>Keep booking</Button>
-        <Button color="error" variant="contained" disabled={busy || !reason.trim() || !cancelTarget} onClick={() => { if (cancelTarget) void cancel(cancelTarget.id); }}>{busy ? "Cancelling…" : "Cancel booking"}</Button>
+        <Button color="error" variant="contained" disableElevation disabled={busy || !reason.trim() || !cancelTarget}
+          onClick={() => { if (cancelTarget) void cancel(cancelTarget.id); }}>{busy ? "Cancelling…" : "Cancel booking"}</Button>
       </DialogActions>
     </Dialog>
+  </Box>;
+}
+
+function BookingRow({ row, busy, onCancel }: { row: Booking; busy: boolean; onCancel: () => void }) {
+  const status = bookingStatus(row.status);
+  const booked = row.status === "BOOKED";
+  return <Box component="article" sx={{ borderTop: "1px solid", borderColor: "divider", overflowWrap: "anywhere" }}>
+    <Box sx={{ ...registerRow, py: 1.25, [wide]: { ...registerRow[wide], py: 1.1 } }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
+        <Box sx={iconTile}><Truck size={17} aria-hidden /></Box>
+        <Box>
+          <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.customer}</Typography>
+          <Typography sx={muted}>Order {row.order}</Typography>
+        </Box>
+      </Box>
+      <Box>
+        <Typography sx={mobileLabel}>Status</Typography>
+        <Chip size="small" label={status.label} sx={{
+          bgcolor: status.bgcolor, color: status.color, fontWeight: 700, maxWidth: "100%", height: "auto", minHeight: 24,
+          "& .MuiChip-label": { whiteSpace: "normal", py: .35 },
+        }} />
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={mobileLabel}>Trip and truck</Typography>
+        <Typography sx={{ fontSize: ".875rem", fontWeight: 750 }}>
+          {row.trip ? (row.status === "CANCELLED" ? `${row.trip} · Cancelled trip` : row.trip) : "No trip assigned"}
+        </Typography>
+        {row.truck && <Typography sx={muted}>{row.trip ? "Truck" : "Suggested truck"} · {row.truck}</Typography>}
+      </Box>
+      <BookingValue label="Offered rate" value={money(row.proposed_amount)} />
+      <BookingValue label="Accepted rate" value={money(row.accepted_amount)} bold={booked} />
+      <Box>
+        <Typography sx={mobileLabel}>Last updated</Typography>
+        {row.updated_at ? <Typography component="time" dateTime={row.updated_at} sx={muted}>{timestamp.format(new Date(row.updated_at))}</Typography>
+          : <Typography sx={muted}>—</Typography>}
+      </Box>
+    </Box>
+    {(row.notes || booked) && <Box component="details" sx={{ "&[open] summary svg": { transform: "rotate(180deg)" } }}>
+      <Box component="summary" aria-label={`Booking details for ${row.order}`} sx={{
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, listStyle: "none", cursor: "pointer",
+        px: { xs: 1.5, sm: 2 }, py: .75, color: "#214735", fontSize: ".8125rem", fontWeight: 700,
+        "&::-webkit-details-marker": { display: "none" }, "&:hover": { bgcolor: "#F4F7F1" },
+        "&:focus-visible": { outline: "2px solid #16734A", outlineOffset: -2 },
+      }}>
+        Booking details <ChevronDown size={16} aria-hidden />
+      </Box>
+      <Box sx={{
+        display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, borderTop: "1px solid", borderColor: "divider",
+        bgcolor: "#F6F8F3", px: { xs: 1.5, sm: 2 }, py: 1,
+      }}>
+        {row.notes && <Typography sx={{ ...muted, flex: "1 1 200px", whiteSpace: "pre-line" }}>{row.notes}</Typography>}
+        {booked && <Button size="small" color="error" variant="outlined" disabled={busy} aria-haspopup="dialog"
+          onClick={onCancel} sx={{ ml: { sm: "auto" } }}>Cancel unstarted booking</Button>}
+      </Box>
+    </Box>}
+  </Box>;
+}
+
+function BookingValue({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return <Box sx={{ minWidth: 0 }}>
+    <Typography sx={mobileLabel}>{label}</Typography>
+    <Typography sx={{ fontSize: ".875rem", fontWeight: bold ? 750 : 650, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
   </Box>;
 }

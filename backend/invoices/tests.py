@@ -4,14 +4,16 @@ import hashlib
 import pytest
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from tenants.models import Tenant
-from accounts.models import User, Membership, Invitation
+from tenants.models import Branch, Tenant
+from accounts.models import User, Membership, Invitation, BranchMembership
 from invoices.models import Invoice
 from vendors.models import Vendor
 from exports_app.services import create_tally_csv
 from rest_framework.test import APIClient
 from django.test import override_settings
 from invoices.models import DuplicateCheck
+from exceptions_app.models import ExceptionEscalation, ExceptionSLA, InvoiceException
+from notifications.models import Notification
 
 @pytest.mark.django_db
 def test_tenant_membership_and_export_state():
@@ -43,6 +45,56 @@ def test_invoice_list_is_scoped_to_authenticated_membership():
     assert [row["invoice_number"] for row in response.data["results"]] == ["VISIBLE"]
     denied = client.get("/api/v1/invoices/", HTTP_X_WORKSPACE="second")
     assert denied.status_code == 403
+
+
+@pytest.mark.django_db
+def test_branch_finance_invoice_list_detail_and_create_are_scoped():
+    tenant = Tenant.objects.create(name="Branch Finance", workspace_key="branch-finance")
+    north = Branch.objects.create(tenant=tenant, name="North", code="north")
+    south = Branch.objects.create(tenant=tenant, name="South", code="south")
+    user = User.objects.create_user(username="north-finance@test", email="north-finance@test", password="example-pass")
+    membership = Membership.objects.create(tenant=tenant, user=user, role="FINANCE", branch_scope_enabled=True)
+    BranchMembership.objects.create(membership=membership, branch=north, is_active=True)
+    visible = Invoice.objects.create(tenant=tenant, branch=north, invoice_number="NORTH-1")
+    hidden = Invoice.objects.create(tenant=tenant, branch=south, invoice_number="SOUTH-1")
+    client = APIClient(); client.force_authenticate(user=user)
+
+    response = client.get("/api/v1/invoices/", HTTP_X_WORKSPACE="branch-finance")
+    assert response.status_code == 200
+    assert [row["invoice_number"] for row in response.data["results"]] == ["NORTH-1"]
+    assert client.get(f"/api/v1/invoices/{visible.id}/", HTTP_X_WORKSPACE="branch-finance").status_code == 200
+    assert client.get(f"/api/v1/invoices/{hidden.id}/", HTTP_X_WORKSPACE="branch-finance").status_code == 404
+
+    created = client.post("/api/v1/invoices/", {"invoice_number": "NORTH-2"}, format="json", HTTP_X_WORKSPACE="branch-finance")
+    assert created.status_code == 201, created.data
+    assert Invoice.objects.get(invoice_number="NORTH-2").branch_id == north.id
+    rejected = client.post("/api/v1/invoices/", {"invoice_number": "WRONG-BRANCH", "branch": str(south.id)}, format="json", HTTP_X_WORKSPACE="branch-finance")
+    assert rejected.status_code == 400
+    assert not Invoice.objects.filter(invoice_number="WRONG-BRANCH").exists()
+
+
+@pytest.mark.django_db
+def test_automated_invoice_sla_escalation_is_deduplicated_and_reschedules():
+    from invoices.tasks import escalate_overdue_invoice_exceptions
+
+    tenant = Tenant.objects.create(name="SLA Company", workspace_key="sla-company")
+    user = User.objects.create_user(username="sla-owner@test", email="sla-owner@test", password="example-pass")
+    Membership.objects.create(tenant=tenant, user=user, role="OWNER")
+    invoice = Invoice.objects.create(tenant=tenant, invoice_number="SLA-1")
+    exception = InvoiceException.objects.create(
+        tenant=tenant, invoice=invoice, code="MISSING_RECEIPT", sla_due_at=timezone.now() - timedelta(minutes=2),
+    )
+    ExceptionSLA.objects.create(tenant=tenant, exception_code="MISSING_RECEIPT", due_after_hours=4,
+        escalation_roles=["OWNER"])
+
+    assert escalate_overdue_invoice_exceptions() == {"escalated": 1}
+    exception.refresh_from_db()
+    assert exception.escalation_level == 1
+    assert exception.sla_due_at > timezone.now()
+    assert ExceptionEscalation.objects.filter(exception=exception, level=1).count() == 1
+    assert Notification.objects.filter(tenant=tenant, recipient=user, payload__title="AP exception escalated").count() == 1
+    assert escalate_overdue_invoice_exceptions() == {"escalated": 0}
+    assert ExceptionEscalation.objects.filter(exception=exception).count() == 1
 
 @pytest.mark.django_db
 def test_last_active_owner_cannot_be_demoted():

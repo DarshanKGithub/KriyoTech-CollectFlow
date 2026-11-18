@@ -203,6 +203,11 @@ def _route_for_vehicle(orders, quantities, vehicle, starts_at, ends_at, speed_km
 
 
 def _resource_conflict(tenant, vehicle, driver, starts_at, ends_at):
+    from .maintenance_availability import maintenance_conflict
+
+    maintenance = maintenance_conflict(tenant, vehicle.pk, starts_at, ends_at)
+    if maintenance:
+        return maintenance
     reservations = FleetResourceReservation.objects.filter(tenant=tenant, released_at__isnull=True,
         starts_at__lt=ends_at, ends_at__gt=starts_at)
     if reservations.filter(vehicle=vehicle).exists():
@@ -836,12 +841,17 @@ class FleetDispatchPlanOptimize(APIView):
             speed = Decimal("40")
         vehicles = list(FleetVehicle.objects.filter(tenant=request.tenant, status=FleetVehicle.Status.ACTIVE).order_by("registration_number")[:500])
         drivers = list(FleetDriver.objects.filter(tenant=request.tenant, status=FleetDriver.Status.ACTIVE).order_by("name")[:500])
+        from .maintenance_availability import maintenance_exclusions
+        maintenance = maintenance_exclusions(request.tenant, starts_at, ends_at, [vehicle.pk for vehicle in vehicles])
         unavailable_vehicles, unavailable_drivers, broken_vehicles, schedules_by_driver = _availability_snapshot(
             request.tenant, vehicles, drivers, starts_at, ends_at)
         options = []
         unserved = []
         vehicle_failures = {}
         for vehicle in vehicles:
+            if vehicle.pk in maintenance:
+                vehicle_failures[vehicle.registration_number] = maintenance[vehicle.pk]["reason"]
+                continue
             if vehicle.id in unavailable_vehicles:
                 vehicle_failures[vehicle.registration_number] = "Truck already has a dispatch during this planning window."
                 continue
@@ -893,7 +903,8 @@ class FleetDispatchPlanOptimize(APIView):
                         option["score_components"]["route_efficiency"] = max(0, round(20 * best_distance / max(distance, 0.01)))
                         option["score"] = sum(option["score_components"].values())
             options.sort(key=lambda x: (-x["score"], x["route"]["distance_km"] if x["route"]["distance_km"] is not None else float("inf"), x["vehicle"], x["driver"]))
-        eligible_vehicles = [vehicle for vehicle in vehicles if vehicle.id not in unavailable_vehicles and vehicle.id not in broken_vehicles]
+        eligible_vehicles = [vehicle for vehicle in vehicles
+            if vehicle.id not in unavailable_vehicles and vehicle.id not in broken_vehicles and vehicle.id not in maintenance]
         eligible_drivers = [driver for driver in drivers if driver.id not in unavailable_drivers]
         global_bundle, global_unserved = _build_global_fleet_assignment(orders, quantities,
             eligible_vehicles, eligible_drivers, schedules_by_driver, starts_at, ends_at, speed)
@@ -921,7 +932,7 @@ class FleetDispatchPlanOptimize(APIView):
             options.sort(key=lambda option: (0 if option.get("strategy") == "global_search" else 1,
                 -option["score"], option["route"]["distance_km"] if option["route"]["distance_km"] is not None else float("inf"),
                 option["vehicle"], option["driver"]))
-        snapshot = {"options": options[:30], "unserved_orders": unserved,
+        snapshot = {"options": options[:30], "unserved_orders": unserved, "maintenance_conflicts": list(maintenance.values()),
             "method": "bounded global fleet search with deterministic nearest-neighbor route feasibility; no order was assigned",
             "ends_at": ends_at.isoformat(), "input_orders": input_data["orders"],
             "limitations": ["Fleet assignments use bounded branch-and-bound search over feasible truck groups; an explicit search-budget status distinguishes proven model optima from best-found plans.",

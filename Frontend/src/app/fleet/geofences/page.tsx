@@ -1,66 +1,317 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
-import { AppLink, UiBox, UiButton, UiH1, UiHeader, UiInput, UiLabel, UiMain, UiSection, UiSelect, UiText } from "@/components/product-ui";
+import { ContentSkeleton } from "@/components/content-skeleton";
 import { EmptyState } from "@/components/empty-state";
-import { PageSkeleton } from "@/components/content-skeleton";
-import { WorkflowFeedback } from "@/components/workflow-feedback";
+import { useListPagination } from "@/components/list-pagination";
 import { apiFetch } from "@/lib/api";
-import { Circle, MapPin, Plus, RefreshCw } from "lucide-react";
-import { GeofenceMapEditor } from "./geofence-map-editor";
+import { Alert, Box, Button, ButtonBase, Chip, InputAdornment, TextField, Typography } from "@mui/material";
+import { Activity, ArrowDownLeft, ArrowUpRight, CircleCheck, MapPin, Pause, Plus, RefreshCw, Search } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { GeofenceEditor, siteTypes, type FenceDraft, type Geofence } from "./geofence-editor";
 
-type Geofence = {id:string;name:string;site_type:string;active:boolean;current_version:number;dwell_alert_minutes:number;shape:"CIRCLE"|"POLYGON";geometry:Record<string,unknown>;created_at:string};
-type GeofenceEvent = {id:string;event_type:"ARRIVAL"|"DEPARTURE";geofence_name:string;geofence_version:number;trip_number:string;vehicle:string;driver:string;latitude:string;longitude:string;occurred_at:string};
-type Payload = {geofences:Geofence[];has_more:boolean};
+type GeofenceEvent = {
+    id: string; event_type: "ARRIVAL" | "DEPARTURE"; geofence_name: string; geofence_version: number;
+    trip_number: string; vehicle: string; driver: string; occurred_at: string;
+};
+type Sites = { geofences: Geofence[]; has_more: boolean };
+type SiteFilter = "" | "active" | "paused";
+type FenceChanges = { active: boolean } | { dwell_alert_minutes: number };
 
-export default function FleetGeofencesPage(){
- const[data,setData]=useState<Payload|null>(null);const[events,setEvents]=useState<GeofenceEvent[]>([]);const[loading,setLoading]=useState(true);const[busy,setBusy]=useState(false);const[error,setError]=useState("");const[message,setMessage]=useState("");const[showForm,setShowForm]=useState(false);const[editingFence,setEditingFence]=useState<Geofence|null>(null);const[mapRevision,setMapRevision]=useState(0);const[dwellEdits,setDwellEdits]=useState<Record<string,string>>({});
- const[name,setName]=useState("");const[siteType,setSiteType]=useState("WAREHOUSE");const[shape,setShape]=useState<"CIRCLE"|"POLYGON">("CIRCLE");const[latitude,setLatitude]=useState("");const[longitude,setLongitude]=useState("");const[radius,setRadius]=useState("300");const[polygonPoints,setPolygonPoints]=useState<[number,number][]>([]);const[reason,setReason]=useState("");const[dwellMinutes,setDwellMinutes]=useState("60");
- const load=useCallback(async()=>{setBusy(true);try{const[sitesResponse,eventsResponse]=await Promise.all([apiFetch("/fleet/geofences?include_inactive=true"),apiFetch("/fleet/geofence-events?limit=50")]);const sites=await sitesResponse.json();const eventData=await eventsResponse.json();if(!sitesResponse.ok)throw new Error(sites.error||sites.detail||"Could not load geofences.");if(!eventsResponse.ok)throw new Error(eventData.error||eventData.detail||"Could not load site events.");setData(sites);setEvents(eventData.events||[]);setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load geofence data.");}finally{setBusy(false);setLoading(false);}},[]);
- useEffect(()=>{void load();},[load]);
- async function createGeofence(event:FormEvent){
-  event.preventDefault();setBusy(true);setError("");setMessage("");
-  try{
-   let geometry:Record<string,unknown>;
-   if(shape==="CIRCLE")geometry={center:[Number(longitude),Number(latitude)],radius_m:Number(radius)};
-   else{if(polygonPoints.length<3)throw new Error("Add at least three map points to draw this polygon.");geometry={type:"Polygon",coordinates:[polygonPoints]};}
-   const payload={...(editingFence?{expected_version:editingFence.current_version}:{}),name,site_type:siteType,shape,geometry,reason,dwell_alert_minutes:Number(dwellMinutes)};
-   const response=await apiFetch(editingFence?`/fleet/geofences/${editingFence.id}`:"/fleet/geofences",{method:editingFence?"PATCH":"POST",body:JSON.stringify(payload)});const body=await response.json();if(!response.ok)throw new Error(body.error||body.detail||`Could not ${editingFence?"update":"create"} geofence.`);
-   const action=editingFence?"Updated":"Created";setEditingFence(null);setName("");setLatitude("");setLongitude("");setPolygonPoints([]);setReason("");setDwellMinutes("60");setMessage(`${action} ${body.name} as version ${body.current_version}.`);setShowForm(false);await load();
-  }catch(e){setError(e instanceof Error?e.message:`Could not ${editingFence?"update":"create"} geofence. Check the coordinates and try again.`);}finally{setBusy(false);}
- }
- function editBoundary(fence:Geofence){
-  setEditingFence(fence);setName(fence.name);setSiteType(fence.site_type);setShape(fence.shape);setReason("");setDwellMinutes(String(fence.dwell_alert_minutes));
-  if(fence.shape==="CIRCLE"){
-   const geometry=fence.geometry as {center?:[number,number];radius_m?:number};const [lon,lat]=geometry.center||[73.8567,18.5204];setLongitude(String(lon));setLatitude(String(lat));setRadius(String(geometry.radius_m||300));setPolygonPoints([]);
-  }else{
-   const geometry=fence.geometry as {coordinates?:[number,number][][]};const ring=[...(geometry.coordinates?.[0]||[])];if(ring.length>1&&ring[0][0]===ring[ring.length-1][0]&&ring[0][1]===ring[ring.length-1][1])ring.pop();setPolygonPoints(ring);setLatitude("");setLongitude("");
-  }
-  setMapRevision(value=>value+1);setShowForm(true);setError("");setMessage("");
- }
- async function setActive(fence:Geofence,active:boolean){
-  setBusy(true);setError("");setMessage("");try{const response=await apiFetch(`/fleet/geofences/${fence.id}`,{method:"PATCH",body:JSON.stringify({expected_version:fence.current_version,active})});const body=await response.json();if(!response.ok)throw new Error(body.error||body.detail||"Could not update geofence.");setMessage(`${body.name} ${active?"activated":"paused"}.`);await load();}catch(e){setError(e instanceof Error?e.message:"Could not update geofence.");}finally{setBusy(false);}
- }
- async function updateDwell(fence:Geofence){
-  const value=Number(dwellEdits[fence.id]??fence.dwell_alert_minutes);if(!Number.isInteger(value)||value<0||value>10080){setError("Dwell alert must be between 0 and 10,080 minutes.");return;}
-  setBusy(true);setError("");setMessage("");try{const response=await apiFetch(`/fleet/geofences/${fence.id}`,{method:"PATCH",body:JSON.stringify({expected_version:fence.current_version,dwell_alert_minutes:value})});const body=await response.json();if(!response.ok)throw new Error(body.error||body.detail||"Could not update dwell threshold.");setMessage(value?`Dwell review alert for ${body.name} is set to ${value} minutes.`:`Dwell alerts disabled for ${body.name}.`);await load();}catch(e){setError(e instanceof Error?e.message:"Could not update dwell threshold.");}finally{setBusy(false);}
- }
- if(loading)return <PageSkeleton variant="cards" label="Loading fleet geofences"/>;
- return <UiMain className="w-full min-w-0 space-y-5 px-5 py-8">
-  <UiHeader className="flex flex-wrap items-end justify-between gap-3"><UiBox><UiText className="text-xs font-bold uppercase tracking-widest text-forest">Fleet · Location rules</UiText><UiH1 className="mt-1 text-2xl font-bold">Sites & geofences</UiH1><UiText className="mt-1 max-w-3xl text-sm text-slate-500">Define factory, warehouse, and customer boundaries. Arrival and departure events require accurate GPS, two consistent fixes, and at least 30 seconds of confirmation.</UiText></UiBox><UiBox className="flex gap-2"><UiButton type="button" onClick={()=>void load()} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold"><RefreshCw size={14}/>{busy?"Refreshing…":"Refresh"}</UiButton><UiButton type="button" onClick={()=>{setMapRevision(value=>value+1);setEditingFence(null);setName("");setLatitude("");setLongitude("");setPolygonPoints([]);setReason("");setShape("CIRCLE");setShowForm(value=>!value);}} className="inline-flex items-center gap-2 rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white"><Plus size={14}/>Add site</UiButton></UiBox></UiHeader>
-  {error&&<WorkflowFeedback message={error} onRefresh={()=>void load()}/>} {message&&<UiText role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{message}</UiText>}
-  {showForm&&<UiSection className="rounded-xl border border-line bg-white p-5 shadow-sm"><UiText className="font-semibold">{editingFence?`Edit ${editingFence.name} boundary`:"Create a site boundary"}</UiText><form onSubmit={event=>void createGeofence(event)} className="mt-4 grid gap-3 md:grid-cols-2">
-   <UiLabel className="text-xs font-semibold">Site name<UiInput required maxLength={160} value={name} onChange={event=>setName(event.target.value)} placeholder="Pune distribution centre" className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"/></UiLabel>
-   <UiLabel className="text-xs font-semibold">Site type<UiSelect value={siteType} onChange={event=>setSiteType(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"><option value="FACTORY">Factory</option><option value="WAREHOUSE">Warehouse</option><option value="CUSTOMER">Customer</option><option value="OTHER">Other</option></UiSelect></UiLabel>
-   <UiLabel className="text-xs font-semibold">Boundary shape<UiSelect value={shape} onChange={event=>setShape(event.target.value as "CIRCLE"|"POLYGON")} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"><option value="CIRCLE">Circle around a point</option><option value="POLYGON">Draw a polygon</option></UiSelect></UiLabel>
-   <UiLabel className="text-xs font-semibold">Dwell alert after minutes (0 disables)<UiInput required type="number" min="0" max="10080" value={dwellMinutes} onChange={event=>setDwellMinutes(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"/></UiLabel>
-   <UiBox className="space-y-3 md:col-span-2"><GeofenceMapEditor key={`${mapRevision}-${shape}`} shape={shape} center={latitude!==""&&longitude!==""?{latitude:Number(latitude),longitude:Number(longitude)}:null} radiusM={Number(radius)||300} points={polygonPoints} onPickCenter={(lat,lon)=>{setLatitude(lat.toFixed(6));setLongitude(lon.toFixed(6));}} onAddPoint={(lon,lat)=>setPolygonPoints(current=>[...current,[lon,lat]])} onUndoPoint={()=>setPolygonPoints(current=>current.slice(0,-1))}/>{shape==="CIRCLE"?<UiBox className="grid gap-3 sm:grid-cols-3"><UiLabel className="text-xs font-semibold">Center latitude<UiInput required type="number" min="-90" max="90" step="any" value={latitude} onChange={event=>setLatitude(event.target.value)} placeholder="18.5204" className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"/></UiLabel><UiLabel className="text-xs font-semibold">Center longitude<UiInput required type="number" min="-180" max="180" step="any" value={longitude} onChange={event=>setLongitude(event.target.value)} placeholder="73.8567" className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"/></UiLabel><UiLabel className="text-xs font-semibold">Radius in metres<UiInput required type="number" min="25" max="100000" value={radius} onChange={event=>setRadius(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"/></UiLabel></UiBox>:<UiBox className="flex items-center justify-between gap-3"><UiText className="text-xs text-slate-600">Click at least three distinct map points to outline the site. The boundary closes automatically.</UiText><button type="button" onClick={()=>setPolygonPoints([])} disabled={!polygonPoints.length} className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Clear points</button></UiBox>}</UiBox>
-   <UiLabel className="text-xs font-semibold md:col-span-2">{editingFence?"Reason for boundary change":"Reason for setup"}<UiInput required minLength={8} maxLength={300} value={reason} onChange={event=>setReason(event.target.value)} placeholder={editingFence?"Adjust boundary to current facility perimeter":"Initial site boundary setup"} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm"/></UiLabel>
-   <UiBox className="flex justify-end gap-2 md:col-span-2"><UiButton type="button" onClick={()=>{setShowForm(false);setEditingFence(null);}} className="rounded-lg border border-line px-3 py-2 text-sm">Cancel</UiButton><UiButton disabled={busy} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">{busy?"Saving…":editingFence?"Save new boundary version":"Save geofence"}</UiButton></UiBox>
-  </form></UiSection>}
-  <section><UiText className="mb-3 text-sm font-semibold">Configured sites</UiText>{!data?.geofences.length?<EmptyState title="No sites configured" description="Add a factory, warehouse, or customer site to start recording confirmed vehicle arrivals and departures." actionLabel="Add site" onAction={()=>setShowForm(true)}/>:<UiBox className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.geofences.map(fence=><UiSection key={fence.id} className="rounded-xl border border-line bg-white p-4 shadow-sm"><UiBox className="flex items-start justify-between gap-3"><UiBox className="flex items-center gap-2"><span className="grid size-9 place-items-center rounded-lg bg-emerald-50 text-forest"><MapPin size={17}/></span><UiBox><UiText className="font-semibold">{fence.name}</UiText><UiText className="text-[11px] text-slate-500">{fence.site_type} · {fence.shape} · version {fence.current_version}</UiText></UiBox></UiBox><UiText className={`rounded-full px-2 py-1 text-[10px] font-bold ${fence.active?"bg-emerald-100 text-emerald-800":"bg-slate-100 text-slate-500"}`}>{fence.active?"ACTIVE":"PAUSED"}</UiText></UiBox><UiText className="mt-3 break-all font-mono text-[10px] text-slate-500">{fence.shape==="CIRCLE"?`Center ${JSON.stringify((fence.geometry as {center?:unknown}).center)} · radius ${(fence.geometry as {radius_m?:unknown}).radius_m} m`:`${((fence.geometry as {coordinates?:unknown[][][]}).coordinates?.[0]?.length||0)-1} polygon edges`}</UiText><UiBox className="mt-3 flex items-end gap-2"><UiLabel className="flex-1 text-[10px] font-semibold">Dwell alert minutes (0 off)<UiInput type="number" min="0" max="10080" value={dwellEdits[fence.id]??String(fence.dwell_alert_minutes)} onChange={event=>setDwellEdits(rows=>({...rows,[fence.id]:event.target.value}))} className="mt-1 w-full rounded-lg border border-line px-2 py-1.5 text-xs"/></UiLabel><button type="button" disabled={busy} onClick={()=>void updateDwell(fence)} className="rounded-lg border border-line px-2.5 py-2 text-[10px] font-semibold text-forest disabled:opacity-50">Save</button></UiBox><UiBox className="mt-3 flex gap-2"><button type="button" disabled={busy} onClick={()=>editBoundary(fence)} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Edit boundary</button><button type="button" disabled={busy} onClick={()=>void setActive(fence,!fence.active)} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-forest disabled:opacity-50">{fence.active?"Pause geofence":"Activate geofence"}</button></UiBox></UiSection>)}</UiBox>}{data?.has_more&&<UiText className="mt-2 text-xs text-slate-500">Showing the first 1,000 configured sites.</UiText>}</section>
-  <UiSection className="overflow-hidden rounded-xl border border-line bg-white"><UiText className="border-b border-line px-4 py-3 font-semibold">Recent arrivals and departures</UiText>{!events.length?<UiText className="p-4 text-sm text-slate-500">No confirmed site events yet. Events appear after stable, accurate driver GPS updates.</UiText>:<div className="divide-y divide-line">{events.map(event=><UiBox key={event.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><UiBox className="flex items-center gap-3"><span className={`grid size-9 place-items-center rounded-lg ${event.event_type==="ARRIVAL"?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-700"}`}><Circle size={15}/></span><UiBox><UiText className="text-sm font-semibold">{event.vehicle} · {event.event_type.toLowerCase()} · {event.geofence_name}</UiText><UiText className="text-xs text-slate-500">Trip {event.trip_number} · {event.driver} · boundary v{event.geofence_version}</UiText></UiBox></UiBox><UiText className="text-xs text-slate-500">{new Date(event.occurred_at).toLocaleString()}</UiText></UiBox>)}</div>}</UiSection>
-  <UiText className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">Geofence events use phone GPS with reported accuracy of 100 metres or better, at least two consistent readings, and a 30-second confirmation. This reduces boundary noise; it is not a substitute for ignition evidence or certified vehicle telematics.</UiText>
-  <AppLink href="/fleet" className="text-xs font-semibold text-forest">← Fleet & trips</AppLink>
- </UiMain>;
+const endpoint = "/fleet/geofences";
+const number = new Intl.NumberFormat("en-IN");
+const coordinates = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 5, useGrouping: false });
+const timestamp = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const panel = { minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2.5, boxShadow: "0 2px 6px #20372B08" };
+const muted = { color: "#53685C", fontSize: ".8125rem", lineHeight: 1.45 };
+const iconTile = { width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0, borderRadius: 2, bgcolor: "#E5EFE6", color: "#214735" };
+const positive = { bgcolor: "#E2F0E5", color: "#174C35" };
+const neutral = { bgcolor: "#EEF0ED", color: "#48564D" };
+const wide = "@container geofences (min-width: 920px)";
+
+async function request<T>(path: string, errorMessage: string, options?: RequestInit): Promise<T> {
+    const response = await apiFetch(path, options);
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || body.detail || errorMessage);
+    return body;
+}
+
+export default function FleetGeofencesPage() {
+    const [sites, setSites] = useState<Sites | null>(null);
+    const [events, setEvents] = useState<GeofenceEvent[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [loadError, setLoadError] = useState("");
+    const [siteError, setSiteError] = useState("");
+    const [editorError, setEditorError] = useState("");
+    const [notice, setNotice] = useState("");
+    const [editor, setEditor] = useState<{ fence: Geofence | null } | null>(null);
+    const [search, setSearch] = useState("");
+    const [filter, setFilter] = useState<SiteFilter>("");
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        setLoadError("");
+        try {
+            const [siteData, eventData] = await Promise.all([
+                request<Sites>(`${endpoint}?include_inactive=true`, "Could not load geofences."),
+                request<{ events: GeofenceEvent[] }>("/fleet/geofence-events?limit=50", "Could not load site events."),
+            ]);
+            setSites(siteData);
+            setEvents(eventData.events ?? []);
+        } catch (error) {
+            setLoadError(error instanceof Error ? error.message : "Could not load geofence data.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+    useEffect(() => { void load(); }, [load]);
+
+    function openEditor(fence: Geofence | null) {
+        setEditorError("");
+        setEditor({ fence });
+    }
+
+    async function saveFence(draft: FenceDraft) {
+        if (!editor || saving || loading) return;
+        const fence = editor.fence;
+        setSaving(true);
+        setEditorError("");
+        setNotice("");
+        try {
+            const body = await request<Geofence>(fence ? `${endpoint}/${fence.id}` : endpoint, "Could not save the geofence.", {
+                method: fence ? "PATCH" : "POST",
+                body: JSON.stringify(fence ? { ...draft, expected_version: fence.current_version } : draft),
+            });
+            setNotice(`${fence ? "Updated" : "Created"} ${body.name} as version ${body.current_version}.`);
+            setEditor(null);
+            await load();
+        } catch (error) {
+            setEditorError(error instanceof Error ? error.message : "Could not save the geofence.");
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function updateFence(fence: Geofence, changes: FenceChanges) {
+        if (saving) return false;
+        setSaving(true);
+        setSiteError("");
+        setNotice("");
+        try {
+            const body = await request<Geofence>(`${endpoint}/${fence.id}`, "Could not update the geofence.", {
+                method: "PATCH", body: JSON.stringify({ expected_version: fence.current_version, ...changes }),
+            });
+            if ("active" in changes) setNotice(`${body.name} ${changes.active ? "activated" : "paused"}.`);
+            else setNotice(changes.dwell_alert_minutes
+                ? `Dwell review alert for ${body.name} is set to ${changes.dwell_alert_minutes} minutes.`
+                : `Dwell alerts disabled for ${body.name}.`);
+            await load();
+            return true;
+        } catch (error) {
+            setSiteError(error instanceof Error ? error.message : "Could not update the geofence.");
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    const fences = sites?.geofences ?? [];
+    const activeCount = fences.filter(fence => fence.active).length;
+    const query = search.trim().toLowerCase();
+    const filtered = Boolean(query || filter);
+    const visible = fences.filter(fence => (!filter || fence.active === (filter === "active"))
+        && [fence.name, siteTypes[fence.site_type], fence.shape].join(" ").toLowerCase().includes(query));
+    const sitePage = useListPagination(visible, `${filter}:${query}`, "Configured site pages");
+    const eventPage = useListPagination(events, "", "Site event pages");
+    const busy = loading || saving;
+    const metrics = [
+        { label: "Configured sites", filter: "", value: fences.length, icon: MapPin, tone: {} },
+        { label: "Active sites", filter: "active", value: activeCount, icon: CircleCheck, tone: positive },
+        { label: "Paused sites", filter: "paused", value: fences.length - activeCount, icon: Pause, tone: neutral },
+    ] as const;
+
+    return <Box component="main" sx={{
+        minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+        px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+        containerType: "inline-size", containerName: "geofences",
+    }}>
+        <Box component="header" sx={{
+            display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5,
+            minHeight: { sm: 110 }, borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+            background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+        }}>
+            <Box>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Geofences</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
+                    Set site boundaries and dwell alerts, and review confirmed vehicle arrivals and departures.
+                </Typography>
+            </Box>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                <Button variant="outlined" disabled={busy} onClick={() => void load()} startIcon={<RefreshCw size={16} aria-hidden />}
+                    sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
+                    {loading && sites ? "Refreshing…" : "Refresh"}
+                </Button>
+                <Button variant="contained" disableElevation disabled={busy} onClick={() => openEditor(null)} startIcon={<Plus size={17} aria-hidden />}
+                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
+                    Add site
+                </Button>
+            </Box>
+        </Box>
+
+        {loadError && <Alert severity="warning">{loadError}{sites ? " Showing the previously loaded sites and events." : ""}</Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+
+        {editor && <GeofenceEditor key={editor.fence?.id ?? "new"} fence={editor.fence} saving={saving} loading={loading} error={editorError}
+            onSave={saveFence} onClose={() => setEditor(null)} />}
+
+        <Box component="section" aria-label="Filter sites by status" sx={{
+            display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+            "@container geofences (min-width: 490px)": { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
+        }}>
+            {metrics.map(({ label, filter: valueFilter, value, icon: Icon, tone }) => <ButtonBase key={label} type="button"
+                disabled={!sites} aria-pressed={filter === valueFilter} onClick={() => setFilter(valueFilter)} sx={{
+                    ...panel, minHeight: 62, gap: 1, p: { xs: 1, sm: 1.5 }, justifyContent: "flex-start", textAlign: "left",
+                    "&:hover": { bgcolor: "#F4F7F0" },
+                    "&[aria-pressed=true]": { bgcolor: "#F0F7EF", borderColor: "#ABCBB5", boxShadow: "inset 0 -2px #16734A" },
+                    "&.Mui-focusVisible": { outline: "2px solid #16734A", outlineOffset: -2 },
+                }}>
+                <Box component="span" sx={{ ...iconTile, width: { xs: 28, sm: 36 }, height: { xs: 28, sm: 36 }, ...tone }}><Icon size={17} aria-hidden /></Box>
+                <Box component="span">
+                    <Typography component="span" sx={{ ...muted, display: "block", fontWeight: 650 }}>{label}</Typography>
+                    <Typography component="span" sx={{ display: "block", mt: .25, fontSize: "1.25rem", fontWeight: 750, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+                        {sites ? number.format(value) : "—"}
+                    </Typography>
+                </Box>
+            </ButtonBase>)}
+        </Box>
+
+        <Box component="section" aria-labelledby="geofence-sites" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
+            <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
+                <Box>
+                    <Typography component="h2" id="geofence-sites" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Site register</Typography>
+                    {sites && <Typography aria-live="polite" sx={muted}>
+                        {filtered ? `${number.format(visible.length)} of ${number.format(fences.length)} sites` : `${number.format(fences.length)} ${fences.length === 1 ? "site" : "sites"}`}
+                    </Typography>}
+                </Box>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 1, flex: "1 1 280px" }}>
+                    <TextField size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder="Site name, type, or shape"
+                        slotProps={{ htmlInput: { "aria-label": "Search geofences" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
+                        sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 290px" } }} />
+                    {filtered && <Button size="small" onClick={() => { setSearch(""); setFilter(""); }}>Clear filters</Button>}
+                </Box>
+            </Box>
+            {siteError && <Alert severity="error" onClose={() => setSiteError("")}>{siteError}</Alert>}
+            {loading && !sites ? <ContentSkeleton variant="table" rows={4} label="Loading fleet geofences" /> : sitePage.rows.length ? <>
+                {sitePage.rows.map(fence => <SiteRow key={fence.id} fence={fence} busy={busy}
+                    onEdit={() => openEditor(fence)} onUpdate={changes => updateFence(fence, changes)} />)}
+                {visible.length > 10 && sitePage.controls}
+            </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+                {!sites ? <EmptyState kind="error" title="Could not load sites" actionLabel="Retry" onAction={() => void load()} />
+                    : filtered ? <EmptyState kind="search" title="No matching sites" description="Try another site name, type, or status." />
+                    : <EmptyState title="No sites configured" description="Add a site to start recording confirmed arrivals and departures." />}
+            </Box>}
+            {sites?.has_more && <Typography sx={{ ...muted, px: 2, py: 1, borderTop: "1px solid", borderColor: "divider" }}>Showing the first 1,000 configured sites.</Typography>}
+        </Box>
+
+        {sites && <Box component="section" aria-labelledby="geofence-events" sx={{ ...panel, overflow: "hidden" }}>
+            <Box component="header" sx={{ display: "flex", alignItems: "center", gap: 1, p: { xs: 1.5, sm: 2 } }}>
+                <Box sx={iconTile}><Activity size={17} aria-hidden /></Box>
+                <Box>
+                    <Typography component="h2" id="geofence-events" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Recent arrivals and departures</Typography>
+                    <Typography sx={muted}>Confirmed by two consistent GPS readings over at least 30 seconds, with accuracy of 100 m or better.</Typography>
+                </Box>
+            </Box>
+            {eventPage.rows.length ? <>
+                {eventPage.rows.map(event => <EventRow key={event.id} event={event} />)}
+                {events.length > 10 && eventPage.controls}
+            </> : <Typography sx={{ ...muted, px: 2, py: 1.5, borderTop: "1px solid", borderColor: "divider" }}>No confirmed site events yet.</Typography>}
+        </Box>}
+    </Box>;
+}
+
+function SiteRow({ fence, busy, onEdit, onUpdate }: {
+    fence: Geofence;
+    busy: boolean;
+    onEdit: () => void;
+    onUpdate: (changes: FenceChanges) => Promise<boolean>;
+}) {
+    const [dwell, setDwell] = useState<string | null>(null);
+    const value = dwell ?? String(fence.dwell_alert_minutes);
+    const center = fence.geometry?.center;
+    const pointCount = Math.max(0, (fence.geometry?.coordinates?.[0]?.length ?? 0) - 1);
+    const isCircle = fence.shape === "CIRCLE";
+    const shape = isCircle ? "Circle" : "Polygon";
+
+    async function saveDwell(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!busy && await onUpdate({ dwell_alert_minutes: Number(value) })) setDwell(null);
+    }
+
+    return <Box component="article" sx={{
+        display: "grid", alignItems: "center", gap: 1.25, overflowWrap: "anywhere", px: { xs: 1.5, sm: 2 }, py: 1.25,
+        borderTop: "1px solid", borderColor: "divider",
+        [wide]: { gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, .9fr) minmax(200px, 1fr) minmax(145px, .65fr)" },
+    }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+            <Box sx={iconTile}><MapPin size={17} aria-hidden /></Box>
+            <Box>
+                <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: .75 }}>
+                    <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{fence.name}</Typography>
+                    <Chip size="small" label={fence.active ? "Active" : "Paused"} sx={{ ...(fence.active ? positive : neutral), fontWeight: 700 }} />
+                </Box>
+                <Typography sx={muted}>{siteTypes[fence.site_type] ?? fence.site_type} · Boundary v{fence.current_version}</Typography>
+            </Box>
+        </Box>
+        <Box>
+            <Typography sx={{ fontSize: ".875rem", fontWeight: 700 }}>
+                {isCircle && fence.geometry?.radius_m != null ? `${shape} · ${number.format(fence.geometry.radius_m)} m radius`
+                    : !isCircle && pointCount > 0 ? `${shape} · ${number.format(pointCount)} vertices` : shape}
+            </Typography>
+            {isCircle && center && <Typography sx={{ ...muted, fontVariantNumeric: "tabular-nums" }}>
+                {coordinates.format(center[1])}, {coordinates.format(center[0])}
+            </Typography>}
+        </Box>
+        <Box component="form" onSubmit={event => void saveDwell(event)}>
+            <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: .75 }}>
+                <TextField label="Dwell (min)" size="small" type="number" value={value} disabled={busy}
+                    onChange={event => setDwell(event.target.value)} required
+                    slotProps={{ htmlInput: { "aria-label": `Dwell alert minutes for ${fence.name}`, min: 0, max: 10080, step: 1 } }}
+                    sx={{ width: 124, maxWidth: "100%" }} />
+                <Button type="submit" size="small" variant="outlined" disabled={busy || value === String(fence.dwell_alert_minutes)}
+                    aria-label={`Save dwell for ${fence.name}`} sx={{ minHeight: 38 }}>Save</Button>
+            </Box>
+            <Typography sx={{ ...muted, mt: .25 }}>0 turns off dwell alerts</Typography>
+        </Box>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: .5, [wide]: { justifyContent: "flex-end" } }}>
+            <Button size="small" variant="outlined" disabled={busy} onClick={onEdit}>Edit boundary</Button>
+            <Button size="small" disabled={busy} onClick={() => void onUpdate({ active: !fence.active })}>
+                {fence.active ? "Pause geofence" : "Activate geofence"}
+            </Button>
+        </Box>
+    </Box>;
+}
+
+function EventRow({ event }: { event: GeofenceEvent }) {
+    const arrival = event.event_type === "ARRIVAL";
+    const Icon = arrival ? ArrowDownLeft : ArrowUpRight;
+    const tone = arrival ? positive : { bgcolor: "#E9F0F4", color: "#31586A" };
+    return <Box component="article" sx={{
+        display: "grid", alignItems: "center", gap: .75, px: { xs: 1.5, sm: 2 }, py: 1.1, overflowWrap: "anywhere",
+        borderTop: "1px solid", borderColor: "divider", [wide]: { gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, .9fr) minmax(150px, .45fr)" },
+    }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Box sx={{ ...iconTile, ...tone }}><Icon size={17} aria-hidden /></Box>
+            <Box>
+                <Typography sx={{ fontSize: ".875rem", fontWeight: 750 }}>{event.geofence_name}</Typography>
+                <Typography sx={muted}>{arrival ? "Arrival" : "Departure"} · Boundary v{event.geofence_version}</Typography>
+            </Box>
+        </Box>
+        <Box>
+            <Typography sx={{ fontSize: ".875rem", fontWeight: 700 }}>{event.vehicle}</Typography>
+            <Typography sx={muted}>Trip {event.trip_number} · {event.driver}</Typography>
+        </Box>
+        <Typography component="time" dateTime={event.occurred_at} sx={{ ...muted, [wide]: { justifySelf: "end" } }}>
+            {timestamp.format(new Date(event.occurred_at))}
+        </Typography>
+    </Box>;
 }

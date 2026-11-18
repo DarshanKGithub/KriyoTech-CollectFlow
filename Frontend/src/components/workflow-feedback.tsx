@@ -5,7 +5,7 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import { showNotice } from "@/components/product-dialogs";
 
-const confirmedSuccess = /^(Saved successfully\.|Payment recorded and allocated|Invoice fields and line items saved|Expense and receipt submitted|Vendor created\.|Tally CSV created and downloaded|Salary entry saved|Driver advance recorded|Effective-dated driver pay policy saved|Policy period closed|Salary draft updated|Salary payment recorded|Trip .*recorded\.|Trip marked complete\.|Trip sent for review\.|Trip approved\.|Connection saved\.|Sync started\.|.* offline update\(s\) synced\.)/;
+const confirmedSuccess = /^(Saved successfully\.|Payment recorded and allocated|Invoice fields and line items saved|Expense and receipt submitted|Vendor created\.|Salary entry saved|Driver advance recorded|Effective-dated driver pay policy saved|Policy period closed|Salary draft updated|Salary payment recorded|Trip .*recorded\.|Trip marked complete\.|Trip sent for review\.|Trip approved\.|Connection saved\.|Sync started\.|.* offline update\(s\) synced\.)/;
 
 export function WorkflowFeedback({ message, onRefresh, severity }: { message: string; onRefresh?: () => void | Promise<unknown>; severity?: "success" | "error" | "warning" | "info" }) {
   const last = useRef("");

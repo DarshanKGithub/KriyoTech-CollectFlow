@@ -1,11 +1,13 @@
 """Commercial grouping and independently controlled fleet capabilities."""
 SOLUTIONS = ("InvoiceFlow", "Procure", "Reconcile", "SettleView", "Transport", "DriverFinance")
 
+RETIRED_FEATURE_KEYS = ("tally_csv_export", "tally_xml_integration")
+
 FEATURE_SOLUTIONS = {
     "invoice_upload": "InvoiceFlow", "ai_extraction": "InvoiceFlow", "email_invoice_intake": "InvoiceFlow",
     "duplicate_detection": "InvoiceFlow", "approval_workflow": "InvoiceFlow", "multi_level_approval": "InvoiceFlow",
     "auto_approval": "InvoiceFlow", "credit_debit_notes": "InvoiceFlow", "custom_fields": "InvoiceFlow",
-    "bulk_actions": "InvoiceFlow", "tally_csv_export": "InvoiceFlow", "tally_xml_integration": "InvoiceFlow",
+    "bulk_actions": "InvoiceFlow",
     "api_access": "InvoiceFlow", "advanced_reports": "InvoiceFlow", "whatsapp_intake": "InvoiceFlow",
     "sso": "InvoiceFlow", "priority_support": "InvoiceFlow", "po_grn_matching": "Procure",
     "payment_tracking": "Reconcile", "fleet_management": "Transport",
@@ -47,8 +49,6 @@ STARTING_MONTHLY_PRICES = {
     "credit_debit_notes": 9900,
     "custom_fields": 4900,
     "bulk_actions": 4900,
-    "tally_csv_export": 0,
-    "tally_xml_integration": 29900,
     "api_access": 29900,
     "advanced_reports": 19900,
     "whatsapp_intake": 9900,
@@ -95,7 +95,7 @@ def fleet_feature_for_path(tail):
         "fleet_reports": {"operational-reports", "revenue-leakage"},
         "fleet_driver_app": {"my-trips"},
         "fleet_driver_finance": {"driver-salaries", "driver-advances", "driver-pay-policies", "driver-earnings", "driver-ledger.csv", "driver-salary-adjustments"},
-        "fleet_customer_billing": {"customer-invoices"},
+        "fleet_customer_billing": {"customer-invoices", "ar", "ready-to-bill"},
         "fleet_freight_reconciliation": {"freight-imports", "freight-import-rows"},
     }
     if root == "trips" and tail.endswith(("/location", "/location-history", "/eta-history", "/refresh-route")):

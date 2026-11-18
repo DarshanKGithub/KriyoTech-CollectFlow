@@ -94,6 +94,46 @@ class FleetMaintenanceRecord(models.Model):
         indexes = [models.Index(fields=["tenant", "vehicle", "service_date"]), models.Index(fields=["tenant", "next_due_date"])]
 
 
+class FleetMaintenanceWorkOrder(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        APPROVED = "APPROVED", "Booked"
+        COMPLETED = "COMPLETED", "Completed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="maintenance_work_orders")
+    vehicle = models.ForeignKey(FleetVehicle, on_delete=models.PROTECT, related_name="maintenance_work_orders")
+    source_service = models.OneToOneField(FleetMaintenanceRecord, on_delete=models.PROTECT, related_name="reminder_work_order")
+    completed_service = models.OneToOneField(FleetMaintenanceRecord, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="completed_work_order")
+    description = models.CharField(max_length=240)
+    due_odometer_km = models.DecimalField(max_digits=14, decimal_places=2)
+    trigger_odometer_km = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    workshop = models.CharField(max_length=180, blank=True)
+    notes = models.TextField(blank=True)
+    approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="approved_maintenance_work_orders")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    cancellation_reason = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["tenant", "vehicle", "status", "starts_at", "ends_at"], name="fleet_work_order_booking_idx")]
+        constraints = [
+            models.CheckConstraint(condition=~Q(status="APPROVED") | (
+                Q(starts_at__isnull=False, ends_at__isnull=False) & Q(ends_at__gt=models.F("starts_at"))
+            ), name="fleet_work_order_valid_booking"),
+            models.CheckConstraint(condition=~Q(status="COMPLETED") | Q(completed_service__isnull=False),
+                name="fleet_work_order_completed_service"),
+        ]
+
+
 class FleetDriver(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
@@ -1299,6 +1339,55 @@ class FleetReminderDelivery(models.Model):
         constraints = [models.UniqueConstraint(fields=["tenant", "recipient", "reminder_key", "reminder_date"], name="uniq_fleet_reminder_delivery")]
 
 
+class TripDeliveryProof(models.Model):
+    trip = models.OneToOneField(FleetTrip, on_delete=models.CASCADE, related_name="epod")
+    receiver_name = models.CharField(max_length=160)
+    shortage = models.CharField(max_length=500, blank=True)
+    damage = models.CharField(max_length=500, blank=True)
+    photo_count = models.PositiveSmallIntegerField()
+    pdf = models.BinaryField()
+    captured_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    captured_at = models.DateTimeField(auto_now_add=True)
+
+
+class CustomerBillingContract(models.Model):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    customer = models.ForeignKey(FleetCustomer, on_delete=models.PROTECT, related_name="billing_contracts")
+    reference = models.CharField(max_length=80)
+    starts_on = models.DateField()
+    ends_on = models.DateField(null=True, blank=True)
+    freight_rate = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_days = models.PositiveSmallIntegerField(default=30)
+    terms = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["customer", "reference"], name="fleet_unique_customer_contract_ref")]
+
+
+class CustomerServiceRate(models.Model):
+    contract = models.ForeignKey(CustomerBillingContract, on_delete=models.CASCADE, related_name="rates")
+    code = models.SlugField(max_length=40)
+    name = models.CharField(max_length=120)
+    unit = models.CharField(max_length=32)
+    unit_rate = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["contract", "code"], name="fleet_unique_contract_service_code")]
+
+
+class TripBillableService(models.Model):
+    trip = models.ForeignKey(FleetTrip, on_delete=models.CASCADE, related_name="billable_services")
+    order = models.ForeignKey(TransportOrder, on_delete=models.PROTECT)
+    rate = models.ForeignKey(CustomerServiceRate, on_delete=models.PROTECT)
+    quantity = models.DecimalField(max_digits=9, decimal_places=3)
+    note = models.CharField(max_length=240, blank=True)
+    recorded_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["trip", "order", "rate"], name="fleet_unique_trip_order_service")]
+
+
 class TransportInvoice(models.Model):
     """Customer receivable generated from a completed, evidenced transport trip."""
     class Status(models.TextChoices):
@@ -1317,6 +1406,7 @@ class TransportInvoice(models.Model):
     invoice_date = models.DateField(default=timezone.localdate)
     due_date = models.DateField(null=True, blank=True)
     amount = models.DecimalField(max_digits=18, decimal_places=2)
+    billing_snapshot = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
     notes = models.CharField(max_length=240, blank=True)
     issued_at = models.DateTimeField(null=True, blank=True)

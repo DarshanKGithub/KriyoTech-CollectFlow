@@ -1,16 +1,19 @@
 "use client";
 
-import { PageSkeleton } from "@/components/content-skeleton";
+import { Alert, Box, Button, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
+import { ContentSkeleton } from "@/components/content-skeleton";
 import { WorkflowFeedback } from "@/components/workflow-feedback";
-import { UiArticle, UiBox, UiButton, UiForm, UiH1, UiH2, UiH3, UiHeader, UiInput, UiLabel, UiMain, UiSection, UiSelect, UiSpan, UiStrong, UiText, UiTextarea } from "@/components/product-ui";
+import { UiForm, UiInput, UiSelect, UiTextarea } from "@/components/product-ui";
 import { useListPagination } from "@/components/list-pagination";
 import { apiFetch } from "@/lib/api";
+import { apiError, formatMoney } from "@/lib/finance";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import { ArrowRight, CalendarClock, CircleAlert, Clock3, Plus, RefreshCw, Search, Warehouse, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { CalendarClock, ChevronDown, CircleAlert, Clock3, ClipboardList, Plus, RefreshCw, Search, Truck, Warehouse, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 type Dock = { id: string; site_name: string; code: string; name: string; parallel_capacity: number };
 type Order = { id: string; order_number: string; customer: { name: string }; origin: string; destination: string; status: string };
@@ -24,19 +27,75 @@ type Appointment = {
 type AppointmentType = "PICKUP" | "DELIVERY";
 type DialogMode = "booking" | "dock" | null;
 
-const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-forest";
+const input = "w-full";
 const localInput = (date: Date) => { const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return adjusted.toISOString().slice(0, 16); };
 const initialStart = () => { const date = new Date(); date.setHours(date.getHours() + 1, 0, 0, 0); return localInput(date); };
 const initialEnd = () => { const date = new Date(); date.setHours(date.getHours() + 2, 0, 0, 0); return localInput(date); };
 const appointmentStatus = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 const dateTime = (value: string) => new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-const statusClass = (status: string) => status === "BOOKED" ? "bg-blue-50 text-blue-700" : status === "ARRIVED" ? "bg-amber-50 text-amber-800" : status === "LOADING" ? "bg-violet-50 text-violet-700" : status === "COMPLETED" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600";
+const count = new Intl.NumberFormat("en-IN");
+const appointmentStatuses = ["BOOKED", "ARRIVED", "LOADING", "COMPLETED", "CANCELLED"];
+const activeStatuses = new Set(["BOOKED", "ARRIVED", "LOADING"]);
+const statusTone: Record<string, { background: string; text: string }> = {
+    BOOKED: { background: "#E7EFED", text: "#245346" },
+    ARRIVED: { background: "#F8ECD9", text: "#794310" },
+    LOADING: { background: "#ECEAF6", text: "#52407F" },
+    COMPLETED: { background: "#E2F0E5", text: "#174C35" },
+    CANCELLED: { background: "#EDF0EB", text: "#53685C" },
+};
+const panel = { minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2, boxShadow: "0 2px 6px #20372B08", overflow: "hidden" };
+const wideSchedule = "@container dock-workspace (min-width: 860px)";
+const scheduleRow = {
+    display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+    px: { xs: 1.5, sm: 2 }, alignItems: "start",
+    [wideSchedule]: { gridTemplateColumns: "minmax(0, 1.4fr) minmax(155px, 1fr) minmax(155px, 1fr) 11rem" },
+};
+const formGrid = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 };
+
+function DockField({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+    return <Box component="label" sx={{ display: "grid", gap: .5, minWidth: 0, ...(wide && { gridColumn: "1 / -1" }) }}>
+        <Typography component="span" sx={{ color: "#53685C", fontSize: ".8125rem", fontWeight: 600 }}>{label}</Typography>
+        {children}
+    </Box>;
+}
+
+function DockDialog({ title, description, open, close, saving, submit, submitLabel, submitDisabled, onSubmit, error, children, wide = false }: {
+    title: string; description: string; open: boolean; close: () => void; saving: boolean;
+    submit: boolean; submitLabel: string; submitDisabled?: boolean; onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+    error: string; children: ReactNode; wide?: boolean;
+}) {
+    const mobile = useMediaQuery("(max-width: 639px)");
+    const titleId = wide ? "book-dock-title" : "add-dock-title";
+    return <Dialog open={open} onClose={() => { if (!saving) close(); }} fullWidth maxWidth={wide ? "md" : "sm"}
+        fullScreen={mobile} aria-labelledby={titleId} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 2.5 } } } }}>
+        <UiForm onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+            <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, bgcolor: "#F0F6ED", px: 2.5, py: 1.5 }}>
+                <Box component="span" sx={{ minWidth: 0 }}>
+                    <Typography id={titleId} component="span" sx={{ display: "block", fontSize: "1.125rem", fontWeight: 750 }}>{title}</Typography>
+                    <Typography component="span" variant="body2" color="text.secondary">{description}</Typography>
+                </Box>
+                <IconButton type="button" aria-label={"Close " + title.toLowerCase()} onClick={close} disabled={saving} size="small"><X size={18} aria-hidden /></IconButton>
+            </DialogTitle>
+            <DialogContent dividers sx={{ bgcolor: "#FAF9F5", px: { xs: 1.5, sm: 2.5 }, py: 1.5 }}>
+                {error && <Alert severity="error" sx={{ mb: 1.25 }}>{error}</Alert>}
+                {children}
+            </DialogContent>
+            <DialogActions sx={{ px: 2.5, py: 1.25 }}>
+                <Button type="button" variant="outlined" onClick={close} disabled={saving}>Cancel</Button>
+                {submit && <Button type="submit" variant="contained" disabled={saving || submitDisabled}>{submitLabel}</Button>}
+            </DialogActions>
+        </UiForm>
+    </Dialog>;
+}
 
 export default function DockSchedulePage() {
     const [docks, setDocks] = useState<Dock[]>([]);
     const [orders, setOrders] = useState<Order[]>([]);
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loaded, setLoaded] = useState(false);
+    const [loadError, setLoadError] = useState("");
+    const [formError, setFormError] = useState("");
     const [saving, setSaving] = useState("");
     const [message, setMessage] = useState("");
     const [dialog, setDialog] = useState<DialogMode>(null);
@@ -58,11 +117,12 @@ export default function DockSchedulePage() {
             setDocks(dockData);
             setOrders(orderData);
             setAppointments(appointmentData);
-            setMessage("");
+            setLoaded(true);
+            setLoadError("");
             return true;
         }
         catch (error) {
-            setMessage(error instanceof Error ? error.message : "Could not load the dock schedule.");
+            setLoadError(error instanceof Error ? error.message : "Could not load the dock schedule.");
             return false;
         }
         finally { setLoading(false); }
@@ -70,23 +130,29 @@ export default function DockSchedulePage() {
 
     useEffect(() => { void load(); }, [load]);
 
+    function openDialog(mode: DialogMode) {
+        setMessage("");
+        setFormError("");
+        setDialog(mode);
+    }
+
     async function createDock(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (saving) return;
         setSaving("dock");
-        setMessage("");
+        setFormError("");
         const formElement = event.currentTarget;
         const form = new FormData(formElement);
         try {
             const response = await apiFetch("/fleet/docks", { method: "POST", body: JSON.stringify({ site_name: form.get("site_name"), code: form.get("code"), name: form.get("name"), parallel_capacity: Number(form.get("parallel_capacity")) }) });
             const data = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(data?.error || "Could not add the dock. Check the details and try again.");
+            if (!response.ok) throw new Error(apiError(data, "Could not add the dock. Check the details and try again."));
             formElement.reset();
             setDialog(null);
             const refreshed = await load();
             setMessage(refreshed ? "Dock added to this workspace." : "Dock added, but the list did not refresh. Use Refresh to reload it.");
         }
-        catch (error) { setMessage(error instanceof Error ? error.message : "Could not add the dock."); }
+        catch (error) { setFormError(error instanceof Error ? error.message : "Could not add the dock."); }
         finally { setSaving(""); }
     }
 
@@ -96,21 +162,21 @@ export default function DockSchedulePage() {
         const start = new Date(startsAt);
         const end = new Date(endsAt);
         if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
-            setMessage("Choose a valid end time after the start time.");
+            setFormError("Choose a valid end time after the start time.");
             return;
         }
         if (end.getTime() - start.getTime() > 12 * 60 * 60 * 1000) {
-            setMessage("A dock slot can be no longer than 12 hours.");
+            setFormError("A dock slot can be no longer than 12 hours.");
             return;
         }
         setSaving("booking");
-        setMessage("");
+        setFormError("");
         const formElement = event.currentTarget;
         const form = new FormData(formElement);
         try {
             const response = await apiFetch("/fleet/dock-appointments", { method: "POST", body: JSON.stringify({ dock_id: form.get("dock_id"), order_id: form.get("order_id"), appointment_type: form.get("appointment_type"), starts_at: start.toISOString(), ends_at: end.toISOString(), idempotency_key: crypto.randomUUID(), notes: form.get("notes") }) });
             const data = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(data?.error || "Could not book this dock time. Check capacity and order status.");
+            if (!response.ok) throw new Error(apiError(data, "Could not book this dock time. Check capacity and order status."));
             formElement.reset();
             setStartsAt(initialStart());
             setEndsAt(initialEnd());
@@ -119,7 +185,7 @@ export default function DockSchedulePage() {
             const refreshed = await load();
             setMessage(refreshed ? "Dock time booked." : "Dock time booked, but the schedule did not refresh. Use Refresh to reload it.");
         }
-        catch (error) { setMessage(error instanceof Error ? error.message : "Could not book this dock time."); }
+        catch (error) { setFormError(error instanceof Error ? error.message : "Could not book this dock time."); }
         finally { setSaving(""); }
     }
 
@@ -159,7 +225,7 @@ export default function DockSchedulePage() {
     const estimatedDetention = detentionRows.reduce((total, row) => total + Number(row.detention_estimate || 0), 0);
     const selectedDetention = appointments.find(row => row.id === detentionAppointment);
     const checkedInCount = appointments.filter(row => row.checked_in_at && !row.checked_out_at).length;
-    const activeAppointmentsCount = appointments.filter(row => ["BOOKED", "ARRIVED", "LOADING"].includes(row.status)).length;
+    const activeAppointmentsCount = appointments.filter(row => activeStatuses.has(row.status)).length;
     const visibleAppointments = useMemo(() => {
         const query = search.trim().toLowerCase();
         return appointments.filter(row => {
@@ -168,69 +234,251 @@ export default function DockSchedulePage() {
             return matchesStatus && matchesSearch;
         });
     }, [appointments, search, statusFilter]);
-    const page = useListPagination(visibleAppointments, `${search}:${statusFilter}`);
+    const page = useListPagination(visibleAppointments, search + ":" + statusFilter, "Dock appointment pagination");
+    const filtered = Boolean(search.trim() || statusFilter);
+    const metrics = [
+        { label: "Active appointments", value: activeAppointmentsCount, icon: CalendarClock, note: "Booked, arrived, or loading" },
+        { label: "Trucks on site", value: checkedInCount, icon: Truck, note: "Checked in and still on site" },
+        { label: "Detention alerts", value: detentionRows.length, icon: CircleAlert, alert: detentionRows.length > 0,
+            note: "Estimated exposure " + estimatedDetention.toLocaleString("en-IN", { style: "currency", currency: "INR" }) },
+    ];
 
-    if (loading && appointments.length === 0 && docks.length === 0) return <PageSkeleton variant="table" label="Loading dock schedule"/>;
+    return <Box component="main" sx={{
+        minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+        px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+        containerType: "inline-size", containerName: "dock-workspace",
+    }}>
+        <Box component="header" sx={{
+            display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "flex-start", sm: "center" },
+            justifyContent: "space-between", gap: 1.5, minHeight: { sm: 110 }, borderRadius: 2.5,
+            px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+            background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+        }}>
+            <Box sx={{ minWidth: 0 }}>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Dock schedule</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Book dock windows, check trucks in, and track loading and time on site.</Typography>
+            </Box>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: .75 }}>
+                <Button type="button" variant="outlined" onClick={() => openDialog("dock")} disabled={Boolean(saving)}
+                    startIcon={<Warehouse size={16} aria-hidden />}
+                    sx={{ minHeight: 42, color: "#FFFFFF", borderColor: "#9EB9A7", "&:hover": { borderColor: "#FFFFFF", bgcolor: "#FFFFFF12" }, "&.Mui-focusVisible": { outlineColor: "#FFFFFF" }, "&.Mui-disabled": { color: "#AEC5B8", borderColor: "#9EB9A7" } }}>
+                    Add dock
+                </Button>
+                <Button type="button" variant="contained" onClick={() => openDialog("booking")} disabled={!loaded || Boolean(saving)}
+                    startIcon={<Plus size={17} aria-hidden />}
+                    sx={{
+                        minHeight: 42, bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#D7EBDD" },
+                        "&.Mui-focusVisible": { outlineColor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#D7E9DC", color: "#395849" },
+                    }}>Book dock time</Button>
+            </Box>
+        </Box>
 
-    return <UiMain className="w-full min-w-0 space-y-5 px-4 py-8 sm:px-6 lg:px-8">
-        <UiHeader className="flex flex-wrap items-end justify-between gap-4">
-            <UiBox><UiText className="text-xs font-bold uppercase tracking-widest text-forest">Fleet operations</UiText><UiH1 className="mt-1 text-2xl font-bold tracking-tight">Dock schedule</UiH1><UiText className="mt-1 max-w-2xl text-sm text-slate-500">Plan dock time, check trucks in, and keep loading progress in one clear view.</UiText></UiBox>
-            <UiBox className="flex flex-wrap gap-2"><UiButton type="button" disabled={loading || Boolean(saving)} onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm font-semibold"><RefreshCw size={15} className={loading ? "animate-spin" : ""}/>Refresh</UiButton><UiButton type="button" onClick={() => { setMessage(""); setDialog("dock"); }} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm font-semibold"><Warehouse size={15}/>Add dock</UiButton><UiButton type="button" onClick={() => { setMessage(""); setDialog("booking"); }} className="inline-flex items-center gap-2 rounded-lg bg-forest px-3.5 py-2.5 text-sm font-semibold text-white"><Plus size={16}/>Book dock time</UiButton></UiBox>
-        </UiHeader>
+        <Box component="section" aria-label="Dock schedule summary" sx={{
+            display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+            "& > :last-child": { gridColumn: "span 2" },
+            "@container dock-workspace (min-width: 620px)": {
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                "& > :last-child": { gridColumn: "auto" },
+            },
+        }}>
+            {metrics.map(({ label, value, icon: Icon, note, alert }) => <Box key={label} sx={{
+                ...panel, display: "flex", alignItems: "center", gap: 1, minHeight: 74, p: { xs: 1, sm: 1.5 },
+            }}>
+                <Box sx={{
+                    display: "grid", placeItems: "center", width: { xs: 28, sm: 36 }, height: { xs: 28, sm: 36 },
+                    flexShrink: 0, borderRadius: 1, bgcolor: alert ? "#F8ECD9" : "#E8F1E8", color: alert ? "#794310" : "#234A37",
+                }}><Icon size={17} aria-hidden /></Box>
+                <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ color: "#53685C", fontSize: ".8125rem", fontWeight: 600, lineHeight: 1.2 }}>{label}</Typography>
+                    <Typography sx={{ mt: .25, fontSize: { xs: "1.0625rem", sm: "1.375rem" }, fontWeight: 750, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>
+                        {loaded ? count.format(value) : "—"}
+                    </Typography>
+                    {loaded && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: .25, lineHeight: 1.3 }}>{note}</Typography>}
+                </Box>
+            </Box>)}
+        </Box>
 
-        {message && <WorkflowFeedback message={message} onRefresh={() => void load()}/>}
+        {loadError && <Alert severity="warning">{loadError}{loaded ? " Showing the previously loaded schedule." : ""}</Alert>}
+        {message && <WorkflowFeedback message={message} />}
 
-        <UiSection aria-label="Dock schedule summary" className="grid gap-3 sm:grid-cols-3">
-            {[
-                { label: "Active appointments", value: activeAppointmentsCount, note: "Booked, arrived, or loading", icon: CalendarClock, tint: "bg-blue-50 text-blue-700" },
-                { label: "Trucks on site", value: checkedInCount, note: "Checked in and not checked out", icon: Warehouse, tint: "bg-amber-50 text-amber-800" },
-                { label: "Detention alerts", value: detentionRows.length, note: `Estimated exposure ₹${estimatedDetention.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, icon: CircleAlert, tint: detentionRows.length ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-500" },
-            ].map(item => <UiArticle key={item.label} className="rounded-xl border border-line bg-white p-4"><UiBox className="flex items-center justify-between"><UiText className="text-xs font-medium text-slate-500">{item.label}</UiText><UiSpan className={`grid h-8 w-8 place-items-center rounded-lg ${item.tint}`}><item.icon size={16}/></UiSpan></UiBox><UiH2 className="mt-2 text-2xl font-bold tabular-nums">{loading ? "—" : item.value}</UiH2><UiText className="mt-1 text-xs text-slate-500">{item.note}</UiText></UiArticle>)}
-        </UiSection>
+        <Box component="section" aria-labelledby="appointments-heading" aria-busy={loading} sx={panel}>
+            <Box component="header" sx={{ px: { xs: 1.5, sm: 2 }, pt: 1.5, pb: 1.25 }}>
+                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .75 }}>
+                    <Box>
+                        <Typography id="appointments-heading" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 700 }}>Appointments</Typography>
+                        {loaded && <Typography variant="caption" color="text.secondary">
+                            {count.format(visibleAppointments.length)} {visibleAppointments.length === 1 ? "appointment" : "appointments"}{filtered ? " match your filters" : " on the schedule"}
+                        </Typography>}
+                    </Box>
+                    <Button type="button" size="small" onClick={() => void load()} disabled={loading || Boolean(saving)} startIcon={<RefreshCw size={15} aria-hidden />}>
+                        {loading ? "Refreshing…" : "Refresh"}
+                    </Button>
+                </Box>
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(190px, 24%)" }, gap: 1, mt: 1.25 }}>
+                    <TextField fullWidth size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder="Order, dock, site, or customer"
+                        slotProps={{
+                            htmlInput: { "aria-label": "Search appointments", maxLength: 150 },
+                            input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> },
+                        }} />
+                    <UiSelect className={input} value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter appointment status">
+                        <option value="">All statuses</option>{appointmentStatuses.map(status => <option key={status} value={status}>{appointmentStatus(status)}</option>)}
+                    </UiSelect>
+                </Box>
+            </Box>
 
-        <UiSection className="overflow-hidden rounded-xl border border-line bg-white">
-            <UiHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4 sm:p-5"><UiBox><UiH2 className="text-sm font-bold">Appointments</UiH2><UiText className="mt-1 text-xs text-slate-500">{visibleAppointments.length} {visibleAppointments.length === 1 ? "appointment" : "appointments"}{search || statusFilter ? " match your filters" : " on the schedule"}</UiText></UiBox><UiBox className="flex w-full flex-wrap gap-2 sm:w-auto"><UiLabel className="relative min-w-52 flex-1 sm:flex-none"><span className="sr-only">Search appointments</span><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><UiInput className={`${input} pl-9`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Search order, dock, customer" aria-label="Search appointments" maxLength={150}/></UiLabel><UiLabel className="flex items-center gap-2 text-xs font-semibold">Status<UiSelect className={input} value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter appointment status"><option value="">All</option>{["BOOKED", "ARRIVED", "LOADING", "COMPLETED", "CANCELLED"].map(status => <option key={status} value={status}>{appointmentStatus(status)}</option>)}</UiSelect></UiLabel></UiBox></UiHeader>
-            {page.rows.length === 0 ? <UiBox className="p-10 text-center"><UiSpan className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-500"><CalendarClock size={19}/></UiSpan><UiH3 className="mt-3 text-sm font-semibold">{search || statusFilter ? "No matching appointments" : "No dock appointments yet"}</UiH3><UiText className="mx-auto mt-1 max-w-md text-sm text-slate-500">{search || statusFilter ? "Try a different search or clear the status filter." : docks.length ? "Book a time slot for an eligible transport order." : "Add a dock first, then book a time slot for a transport order."}</UiText>{search || statusFilter ? <UiButton type="button" onClick={() => { setSearch(""); setStatusFilter(""); }} className="mt-3 rounded-lg border border-line px-3 py-2 text-xs font-semibold">Clear filters</UiButton> : <UiButton type="button" onClick={() => setDialog(docks.length ? "booking" : "dock")} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-forest px-3.5 py-2.5 text-sm font-semibold text-white"><Plus size={15}/>{docks.length ? "Book dock time" : "Add dock"}</UiButton>}</UiBox> : <>
-                <UiBox className="divide-y divide-line">
-                    {page.rows.map(row => <UiBox component="article" key={row.id} className="px-4 py-4 sm:px-5">
-                        <UiBox className="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(170px,.8fr)_minmax(190px,.8fr)_auto] lg:items-center">
-                            <UiBox className="min-w-0"><UiBox className="flex flex-wrap items-center gap-2"><UiH3 className="text-sm font-bold">{row.order_number}</UiH3><UiSpan className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusClass(row.status)}`}>{appointmentStatus(row.status)}</UiSpan><UiSpan className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-600">{row.appointment_type === "PICKUP" ? "Pickup" : "Delivery"}</UiSpan></UiBox><UiText className="mt-1 text-sm font-medium text-slate-700">{row.origin} <span className="px-1 text-slate-300">→</span> {row.destination}</UiText><UiText className="mt-1 truncate text-xs text-slate-500">{row.customer} · {row.site_name} · {row.dock_name}</UiText></UiBox>
-                            <UiBox><UiText className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Scheduled window</UiText><UiText className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-700"><Clock3 size={13} className="text-slate-400"/>{dateTime(row.starts_at)}</UiText><UiText className="mt-1 text-xs text-slate-500">Until {new Date(row.ends_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</UiText></UiBox>
-                            <UiBox><UiText className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Time on site</UiText>{row.wait_minutes === null ? <UiText className="mt-1 text-xs text-slate-500">Not checked in</UiText> : <><UiText className="mt-1 text-sm font-semibold text-slate-800">{row.wait_minutes} min</UiText><UiText className={`mt-1 text-[10px] ${row.chargeable_minutes > 0 ? "font-semibold text-amber-700" : "text-slate-500"}`}>{row.chargeable_minutes > 0 ? `${row.chargeable_minutes} min beyond free time · ₹${Number(row.detention_estimate).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} estimate` : `Within ${row.free_minutes} min free time`}</UiText></>}</UiBox>
-                            <UiBox className="flex flex-wrap gap-2 lg:justify-end">{row.status === "BOOKED" && <><UiButton type="button" disabled={Boolean(saving)} onClick={() => void updateAppointment(row, "arrive")} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold">{saving === row.id ? "Updating…" : "Check in"}</UiButton><UiButton type="button" disabled={Boolean(saving)} onClick={() => void updateAppointment(row, "cancel")} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-slate-600">Cancel</UiButton></>}{row.status === "ARRIVED" && <UiButton type="button" disabled={Boolean(saving)} onClick={() => void updateAppointment(row, "start")} className="rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white">{saving === row.id ? "Updating…" : "Start loading"}</UiButton>}{row.status === "LOADING" && <UiButton type="button" disabled={Boolean(saving)} onClick={() => void updateAppointment(row, "complete")} className="rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white">{saving === row.id ? "Updating…" : "Complete"}</UiButton>}{!["BOOKED", "ARRIVED", "LOADING"].includes(row.status) && <UiText className="text-xs text-slate-400">No action needed</UiText>}</UiBox>
-                        </UiBox>
-                        {(row.notes || row.delay_reason) && <UiBox className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-2 text-xs text-slate-500">{row.notes && <UiText>Note: {row.notes}</UiText>}{row.delay_reason && <UiText>Delay: {row.delay_reason}</UiText>}</UiBox>}
-                    </UiBox>)}
-                </UiBox>
+            {loading && !loaded ? <ContentSkeleton variant="table" label="Loading dock schedule" rows={4} /> : page.rows.length ? <>
+                <Box sx={{
+                    ...scheduleRow, display: "none", py: .75, bgcolor: "#F6F8F2", borderTop: "1px solid", borderColor: "divider",
+                    color: "#53685C", fontSize: ".75rem", fontWeight: 700, [wideSchedule]: { ...scheduleRow[wideSchedule], display: "grid" },
+                }}>
+                    <span>Order &amp; dock</span><span>Scheduled window</span><span>Time on site</span><Box component="span" sx={{ textAlign: "right" }}>Actions</Box>
+                </Box>
+                <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
+                    {page.rows.map(row => {
+                        const tone = statusTone[row.status] ?? statusTone.CANCELLED;
+                        const start = new Date(row.starts_at);
+                        const end = new Date(row.ends_at);
+                        const endLabel = start.toDateString() === end.toDateString()
+                            ? end.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
+                            : dateTime(row.ends_at);
+                        const action = row.status === "BOOKED" ? { key: "arrive", title: "Check in" } as const
+                            : row.status === "ARRIVED" ? { key: "start", title: "Start loading" } as const
+                            : row.status === "LOADING" ? { key: "complete", title: "Complete" } as const : null;
+                        return <Box component="li" key={row.id} sx={{ ...scheduleRow, py: 1.25, borderTop: "1px solid", borderColor: "divider", "&:hover, &:focus-within": { bgcolor: "#FAFCF8" } }}>
+                            <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, minWidth: 0, gridColumn: "1 / -1", [wideSchedule]: { gridColumn: "auto" } }}>
+                                <Box sx={{
+                                    display: "grid", placeItems: "center", width: 35, height: 35, flexShrink: 0, borderRadius: 1, bgcolor: "#E8F1E8", color: "#234A37",
+                                }}><Warehouse size={17} aria-hidden /></Box>
+                                <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                                    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .5 }}>
+                                        <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.order_number}</Typography>
+                                        <Box component="span" sx={{ px: .75, py: .25, borderRadius: 99, fontSize: ".75rem", fontWeight: 700, bgcolor: tone.background, color: tone.text }}>{appointmentStatus(row.status)}</Box>
+                                        <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{row.appointment_type === "PICKUP" ? "Pickup" : "Delivery"}</Typography>
+                                    </Box>
+                                    <Typography variant="body2" sx={{ mt: .25 }}>{row.origin} → {row.destination}</Typography>
+                                    <Typography variant="caption" color="text.secondary">{row.customer} · {row.site_name} · {row.dock_name}</Typography>
+                                </Box>
+                            </Box>
+                            <Box sx={{ minWidth: 0 }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: .5 }}>
+                                    <Clock3 size={13} aria-hidden /> <Box component="span">Scheduled window</Box>
+                                </Typography>
+                                <Typography component="time" dateTime={row.starts_at} variant="body2" sx={{ display: "block", fontWeight: 700 }}>{dateTime(row.starts_at)}</Typography>
+                                <Typography variant="caption" color="text.secondary">Until <time dateTime={row.ends_at}>{endLabel}</time></Typography>
+                            </Box>
+                            <Box sx={{ minWidth: 0 }}>
+                                <Typography variant="caption" color="text.secondary">Time on site</Typography>
+                                {row.wait_minutes === null ? <Typography variant="body2" color="text.secondary">Not checked in</Typography> : <>
+                                    <Typography variant="body2" sx={{ fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{count.format(row.wait_minutes)} min</Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: row.chargeable_minutes > 0 ? 700 : 400, color: row.chargeable_minutes > 0 ? "#794310" : "#53685C" }}>
+                                        {row.chargeable_minutes > 0
+                                            ? count.format(row.chargeable_minutes) + " min beyond free time · " + formatMoney(row.detention_estimate) + " estimate"
+                                            : "Within " + count.format(row.free_minutes) + " min free time"}
+                                    </Typography>
+                                </>}
+                            </Box>
+                            <Box sx={{
+                                gridColumn: "1 / -1", alignSelf: "center", display: "flex", justifyContent: "flex-end", flexWrap: "wrap", alignItems: "center", gap: .5,
+                                [wideSchedule]: { gridColumn: 4 },
+                            }}>
+                                {action ? <>
+                                    <Button type="button" size="small" variant={row.status === "BOOKED" ? "outlined" : "contained"} disabled={Boolean(saving)}
+                                        onClick={() => void updateAppointment(row, action.key)}>{saving === row.id ? "Updating…" : action.title}</Button>
+                                    {row.status === "BOOKED" && <Button type="button" size="small" disabled={Boolean(saving)} onClick={() => void updateAppointment(row, "cancel")}>Cancel</Button>}
+                                </> : <Typography variant="caption" color="text.secondary">No action needed</Typography>}
+                            </Box>
+                            {(row.notes || row.delay_reason) && <Box sx={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: 2, rowGap: .5, px: 1, py: .5, borderRadius: 1, bgcolor: "#F6F8F2" }}>
+                                {row.notes && <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: "anywhere" }}><strong>Note:</strong> {row.notes}</Typography>}
+                                {row.delay_reason && <Typography variant="caption" sx={{ color: "#794310", overflowWrap: "anywhere" }}><strong>Delay:</strong> {row.delay_reason}</Typography>}
+                            </Box>}
+                        </Box>;
+                    })}
+                </Box>
                 {page.controls}
-            </>}
-        </UiSection>
+            </> : <Box sx={{ textAlign: "center", px: 2, py: { xs: 3, sm: 4 }, borderTop: "1px solid", borderColor: "divider" }}>
+                <Box sx={{ mx: "auto", display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: 1.5, bgcolor: "#E8F1E8", color: "#234A37" }}><CalendarClock size={21} aria-hidden /></Box>
+                <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>{!loaded ? "Dock schedule unavailable" : filtered ? "No matching appointments" : "No dock appointments yet"}</Typography>
+                {loaded && (filtered ? <Button size="small" onClick={() => { setSearch(""); setStatusFilter(""); }} sx={{ mt: .5 }}>Clear filters</Button> : <>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{docks.length ? "Book a time slot for an eligible transport order." : "Add a dock first, then book a slot for an eligible order."}</Typography>
+                    <Button size="small" onClick={() => openDialog(docks.length ? "booking" : "dock")} startIcon={<Plus size={15} aria-hidden />} sx={{ mt: .75 }}>{docks.length ? "Book dock time" : "Add dock"}</Button>
+                </>)}
+            </Box>}
+        </Box>
 
-        <details className="overflow-hidden rounded-xl border border-line bg-white">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 sm:px-5"><UiBox><UiH2 className="text-sm font-bold">Detention evidence & billing</UiH2><UiText className="mt-1 text-xs text-slate-500">Record delay reasons, finish loading, and prepare a draft for trip approval.</UiText></UiBox><ArrowRight size={16} className="text-slate-400 transition open:rotate-90"/></summary>
-            <UiBox className="border-t border-line bg-slate-50/50 p-4 sm:p-5">
-                <UiText className="max-w-4xl text-xs leading-5 text-slate-600">Detention uses the free-time and rate terms captured at check-in. Draft charges need independent trip approval before customer billing; the estimate is operational evidence, not a confirmed receivable.</UiText>
-                <UiBox className="mt-4 grid gap-3 md:grid-cols-[minmax(220px,.8fr)_minmax(220px,1.2fr)]"><UiLabel className="text-xs font-semibold">Appointment<UiSelect value={detentionAppointment} onChange={event => setDetentionAppointment(event.target.value)} className={`${input} mt-1`} aria-label="Select appointment for detention review"><option value="">Select appointment</option>{appointments.filter(row => ["ARRIVED", "LOADING", "COMPLETED"].includes(row.status)).map(row => <option key={row.id} value={row.id}>{row.order_number} · {row.dock_name} · {appointmentStatus(row.status)}</option>)}</UiSelect></UiLabel><UiLabel className="text-xs font-semibold">Delay reason / billing evidence<UiInput value={delayReason} onChange={event => setDelayReason(event.target.value)} placeholder="Describe the delay and evidence" maxLength={500} className={`${input} mt-1`}/></UiLabel></UiBox>
-                {selectedDetention && <UiBox className="mt-3 rounded-lg border border-line bg-white p-3 text-xs text-slate-600"><UiText><UiStrong>Loading:</UiStrong> {selectedDetention.loading_started_at ? dateTime(selectedDetention.loading_started_at) : "Not started"} → {selectedDetention.loading_finished_at ? dateTime(selectedDetention.loading_finished_at) : "Not finished"}</UiText><UiText className="mt-1"><UiStrong>Waiting:</UiStrong> {selectedDetention.wait_minutes === null ? "Not checked in" : `${selectedDetention.wait_minutes} minutes · ${selectedDetention.chargeable_minutes} chargeable minutes`}</UiText>{selectedDetention.delay_reason && <UiText className="mt-1"><UiStrong>Saved reason:</UiStrong> {selectedDetention.delay_reason}</UiText>}</UiBox>}
-                <UiBox className="mt-3 flex flex-wrap gap-2"><UiButton type="button" disabled={Boolean(saving) || !detentionAppointment || !delayReason.trim()} onClick={() => void detentionAction("reason")} className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold">{saving === "detention:reason" ? "Saving…" : "Save reason"}</UiButton><UiButton type="button" disabled={Boolean(saving) || selectedDetention?.status !== "LOADING" || Boolean(selectedDetention?.loading_finished_at)} onClick={() => void detentionAction("finish-loading")} className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold">{saving === "detention:finish-loading" ? "Saving…" : "Mark loading finished"}</UiButton><UiButton type="button" disabled={Boolean(saving) || selectedDetention?.status !== "COMPLETED" || !delayReason.trim() || Number(selectedDetention?.detention_estimate || 0) <= 0} onClick={() => void detentionAction("prepare-billing")} className="rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white">{saving === "detention:prepare-billing" ? "Preparing…" : "Prepare draft for approval"}</UiButton></UiBox>
-                {detentionRows.length > 0 && <UiText className="mt-3 text-xs text-amber-800">{detentionRows.length} appointment(s) are beyond recorded free time. Review the contract and evidence before preparing a draft.</UiText>}
-            </UiBox>
-        </details>
+        <Box component="details" sx={{ ...panel, "&[open] .detention-chevron": { transform: "rotate(180deg)" } }}>
+            <Box component="summary" sx={{
+                display: "flex", alignItems: "center", gap: 1, px: { xs: 1.5, sm: 2 }, py: 1.5, cursor: "pointer",
+                listStyle: "none", "&::-webkit-details-marker": { display: "none" }, "&:hover": { bgcolor: "#F4F7F0" }, "&:focus-visible": { outlineOffset: -2 },
+            }}>
+                <Box component="span" sx={{ display: "grid", placeItems: "center", width: 35, height: 35, flexShrink: 0, borderRadius: 1, bgcolor: "#E8F1E8", color: "#234A37" }}><ClipboardList size={17} aria-hidden /></Box>
+                <Box component="span" sx={{ flex: 1 }}>
+                    <Typography component="strong" sx={{ display: "block", fontSize: "1rem", fontWeight: 700 }}>Detention evidence &amp; billing</Typography>
+                    <Typography component="span" variant="caption" color="text.secondary">Record delays and prepare drafts for trip approval.</Typography>
+                </Box>
+                <ChevronDown size={17} className="detention-chevron transition-transform" aria-hidden />
+            </Box>
+            <Box sx={{ borderTop: "1px solid", borderColor: "divider", bgcolor: "#F6F8F2", p: 1.5, display: "grid", gap: 1.25 }}>
+                <Typography variant="body2" color="text.secondary">Detention uses the free time and rate recorded at check-in. Draft charges need independent trip approval before customer billing. Estimates do not represent receivables.</Typography>
+                <Box sx={formGrid}>
+                    <DockField label="Appointment">
+                        <UiSelect value={detentionAppointment} onChange={event => setDetentionAppointment(event.target.value)} className={input} aria-label="Select appointment for detention review">
+                            <option value="">Select appointment</option>{appointments.filter(row => ["ARRIVED", "LOADING", "COMPLETED"].includes(row.status)).map(row =>
+                                <option key={row.id} value={row.id}>{row.order_number} · {row.dock_name} · {appointmentStatus(row.status)}</option>
+                            )}
+                        </UiSelect>
+                    </DockField>
+                    <DockField label="Delay reason / billing evidence"><UiInput value={delayReason} onChange={event => setDelayReason(event.target.value)} placeholder="Describe the delay and evidence" maxLength={500} className={input} /></DockField>
+                </Box>
+                {selectedDetention && <Box sx={{ ...panel, p: 1.25, display: "grid", gap: .5 }}>
+                    <Typography variant="body2"><strong>Loading:</strong> {selectedDetention.loading_started_at ? dateTime(selectedDetention.loading_started_at) : "Not started"} → {selectedDetention.loading_finished_at ? dateTime(selectedDetention.loading_finished_at) : "Not finished"}</Typography>
+                    <Typography variant="body2"><strong>Waiting:</strong> {selectedDetention.wait_minutes === null ? "Not checked in" : selectedDetention.wait_minutes + " minutes · " + selectedDetention.chargeable_minutes + " chargeable minutes"}</Typography>
+                    {selectedDetention.delay_reason && <Typography variant="body2"><strong>Saved reason:</strong> {selectedDetention.delay_reason}</Typography>}
+                </Box>}
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: .75 }}>
+                    <Button type="button" size="small" variant="outlined" disabled={Boolean(saving) || !detentionAppointment || !delayReason.trim()} onClick={() => void detentionAction("reason")}>{saving === "detention:reason" ? "Saving…" : "Save reason"}</Button>
+                    <Button type="button" size="small" variant="outlined" disabled={Boolean(saving) || selectedDetention?.status !== "LOADING" || Boolean(selectedDetention?.loading_finished_at)} onClick={() => void detentionAction("finish-loading")}>{saving === "detention:finish-loading" ? "Saving…" : "Mark loading finished"}</Button>
+                    <Button type="button" size="small" variant="contained" disabled={Boolean(saving) || selectedDetention?.status !== "COMPLETED" || !delayReason.trim() || Number(selectedDetention?.detention_estimate || 0) <= 0} onClick={() => void detentionAction("prepare-billing")}>{saving === "detention:prepare-billing" ? "Preparing…" : "Prepare draft for approval"}</Button>
+                </Box>
+                {detentionRows.length > 0 && <Typography variant="caption" sx={{ color: "#794310" }}>{count.format(detentionRows.length)} {detentionRows.length === 1 ? "appointment is" : "appointments are"} beyond recorded free time. Review the contract and evidence before preparing a draft.</Typography>}
+            </Box>
+        </Box>
 
-        <Dialog open={dialog === "dock"} onClose={() => !saving && setDialog(null)} fullWidth maxWidth="sm" aria-labelledby="add-dock-title"><UiForm onSubmit={createDock}>
-            <DialogTitle id="add-dock-title" sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2 }}><UiBox><UiH2 className="text-lg font-bold">Add dock</UiH2><UiText className="mt-1 text-xs font-normal text-slate-500">Create a bookable bay at a warehouse or site.</UiText></UiBox><UiButton type="button" aria-label="Close add dock" onClick={() => !saving && setDialog(null)} disabled={Boolean(saving)} className="min-w-0 p-2 text-slate-500"><X size={17}/></UiButton></DialogTitle>
-            <DialogContent dividers><UiBox className="grid gap-3 sm:grid-cols-2"><UiLabel className="text-xs font-semibold sm:col-span-2">Warehouse / site<UiInput name="site_name" required maxLength={160} className={`${input} mt-1`} placeholder="e.g. Mumbai North Hub"/></UiLabel><UiLabel className="text-xs font-semibold">Dock code<UiInput name="code" required maxLength={40} className={`${input} mt-1`} placeholder="D-01"/></UiLabel><UiLabel className="text-xs font-semibold">Dock name<UiInput name="name" required maxLength={120} className={`${input} mt-1`} placeholder="Main loading bay"/></UiLabel><UiLabel className="text-xs font-semibold">Parallel truck capacity<UiInput name="parallel_capacity" required type="number" min="1" max="100" defaultValue="1" className={`${input} mt-1`}/></UiLabel></UiBox></DialogContent>
-            <DialogActions sx={{ p: 2, gap: 1 }}><UiButton type="button" onClick={() => setDialog(null)} disabled={Boolean(saving)} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold">Cancel</UiButton><UiButton type="submit" disabled={Boolean(saving)} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">{saving === "dock" ? "Adding…" : "Add dock"}</UiButton></DialogActions>
-        </UiForm></Dialog>
+        <DockDialog title="Add dock" description="Create a bookable bay at a warehouse or site."
+            open={dialog === "dock"} close={() => setDialog(null)} saving={Boolean(saving)} onSubmit={createDock}
+            submit submitLabel={saving === "dock" ? "Adding…" : "Add dock"} error={formError}>
+            <Box sx={{ ...panel, p: 1.5, ...formGrid }}>
+                <DockField label="Warehouse / site" wide><UiInput name="site_name" required maxLength={160} className={input} placeholder="e.g. Mumbai North Hub" /></DockField>
+                <DockField label="Dock code"><UiInput name="code" required maxLength={40} className={input} placeholder="D-01" /></DockField>
+                <DockField label="Dock name"><UiInput name="name" required maxLength={120} className={input} placeholder="Main loading bay" /></DockField>
+                <DockField label="Parallel truck capacity"><UiInput name="parallel_capacity" required type="number" min="1" max="100" defaultValue="1" className={input} /></DockField>
+            </Box>
+        </DockDialog>
 
-        <Dialog open={dialog === "booking"} onClose={() => !saving && setDialog(null)} fullWidth maxWidth="md" aria-labelledby="book-dock-title"><UiForm onSubmit={bookAppointment}>
-            <DialogTitle id="book-dock-title" sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2 }}><UiBox><UiH2 className="text-lg font-bold">Book dock time</UiH2><UiText className="mt-1 text-xs font-normal text-slate-500">The system checks order eligibility and dock capacity before confirming the slot.</UiText></UiBox><UiButton type="button" aria-label="Close booking" onClick={() => !saving && setDialog(null)} disabled={Boolean(saving)} className="min-w-0 p-2 text-slate-500"><X size={17}/></UiButton></DialogTitle>
-            <DialogContent dividers>{docks.length === 0 ? <UiBox className="rounded-lg border border-amber-200 bg-amber-50 p-4"><UiText className="text-sm font-semibold text-amber-900">There are no active docks yet.</UiText><UiText className="mt-1 text-xs text-amber-800">Add a dock first, then return here to book a time slot.</UiText><UiButton type="button" onClick={() => setDialog("dock")} className="mt-3 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold">Add dock</UiButton></UiBox> : <UiBox className="grid gap-3 sm:grid-cols-2"><UiLabel className="text-xs font-semibold">Dock<UiSelect name="dock_id" required defaultValue="" className={`${input} mt-1`}><option value="" disabled>Select dock</option>{docks.map(dock => <option key={dock.id} value={dock.id}>{dock.site_name} · {dock.code} · {dock.name} · capacity {dock.parallel_capacity}</option>)}</UiSelect></UiLabel><UiLabel className="text-xs font-semibold">Appointment type<UiSelect name="appointment_type" value={appointmentType} onChange={event => setAppointmentType(event.target.value as AppointmentType)} className={`${input} mt-1`}><option value="PICKUP">Pickup</option><option value="DELIVERY">Delivery</option></UiSelect></UiLabel><UiLabel className="text-xs font-semibold sm:col-span-2">Eligible order<UiSelect name="order_id" required defaultValue="" className={`${input} mt-1`}><option value="" disabled>Select order</option>{schedulableOrders.map(order => <option key={order.id} value={order.id}>{order.order_number} · {order.customer.name} · {order.status}</option>)}</UiSelect><UiText className="mt-1 block text-[10px] font-normal text-slate-500">{appointmentType === "PICKUP" ? "Pickups can be booked for open or assigned orders." : "Deliveries can be booked for in-transit orders."}</UiText></UiLabel><UiLabel className="text-xs font-semibold">Start time<DateTimeInput value={startsAt} onChange={setStartsAt}/></UiLabel><UiLabel className="text-xs font-semibold">End time<DateTimeInput value={endsAt} onChange={setEndsAt}/></UiLabel><UiLabel className="text-xs font-semibold sm:col-span-2">Handling notes<UiTextarea name="notes" maxLength={500} rows={2} className={`${input} mt-1`} placeholder="Optional instructions for the dock team"/></UiLabel></UiBox>}</DialogContent>
-            <DialogActions sx={{ p: 2, gap: 1 }}><UiButton type="button" onClick={() => setDialog(null)} disabled={Boolean(saving)} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold">Cancel</UiButton>{docks.length > 0 && <UiButton type="submit" disabled={Boolean(saving) || !schedulableOrders.length} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">{saving === "booking" ? "Booking…" : "Confirm booking"}</UiButton>}</DialogActions>
-        </UiForm></Dialog>
-    </UiMain>;
-}
-
-function DateTimeInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-    return <UiInput type="datetime-local" required value={value} onChange={event => onChange(event.target.value)} className={`${input} mt-1`}/>;
+        <DockDialog title="Book dock time" description="The system checks order eligibility and dock capacity before confirming the slot."
+            open={dialog === "booking"} close={() => setDialog(null)} saving={Boolean(saving)} onSubmit={bookAppointment}
+            submit={docks.length > 0} submitDisabled={!schedulableOrders.length} submitLabel={saving === "booking" ? "Booking…" : "Confirm booking"} error={formError} wide>
+            {!docks.length ? <Alert severity="warning" action={<Button color="inherit" onClick={() => openDialog("dock")}>Add dock</Button>}>Add a dock before booking a time slot.</Alert>
+                : <Box sx={{ ...panel, p: 1.5, ...formGrid }}>
+                    <DockField label="Dock">
+                        <UiSelect name="dock_id" required defaultValue="" className={input}><option value="" disabled>Select dock</option>
+                            {docks.map(dock => <option key={dock.id} value={dock.id}>{dock.site_name} · {dock.code} · {dock.name} · capacity {dock.parallel_capacity}</option>)}
+                        </UiSelect>
+                    </DockField>
+                    <DockField label="Appointment type">
+                        <UiSelect name="appointment_type" value={appointmentType} onChange={event => setAppointmentType(event.target.value as AppointmentType)} className={input}><option value="PICKUP">Pickup</option><option value="DELIVERY">Delivery</option></UiSelect>
+                    </DockField>
+                    <DockField label="Eligible order" wide>
+                        <UiSelect name="order_id" key={appointmentType} required defaultValue="" className={input}><option value="" disabled>Select order</option>
+                            {schedulableOrders.map(order => <option key={order.id} value={order.id}>{order.order_number} · {order.customer.name} · {order.status}</option>)}
+                        </UiSelect>
+                        <Typography component="span" variant="caption" color="text.secondary">
+                            {appointmentType === "PICKUP" ? "Pickups can be booked for open or assigned orders." : "Deliveries can be booked for in-transit orders."}
+                        </Typography>
+                    </DockField>
+                    <DockField label="Start time"><UiInput type="datetime-local" required value={startsAt} onChange={event => setStartsAt(event.target.value)} className={input} /></DockField>
+                    <DockField label="End time"><UiInput type="datetime-local" required value={endsAt} onChange={event => setEndsAt(event.target.value)} className={input} /></DockField>
+                    <DockField label="Handling notes" wide><UiTextarea name="notes" maxLength={500} rows={2} className={input} placeholder="Optional instructions for the dock team" /></DockField>
+                </Box>}
+        </DockDialog>
+    </Box>;
 }

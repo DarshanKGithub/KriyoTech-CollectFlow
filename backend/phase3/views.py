@@ -120,7 +120,6 @@ class MonthEndChecklistAPI(APIView):
         "tds_certificates": "TDS certificate references checked",
         "bank_reconciliation": "Bank statement items reconciled or followed up",
         "grn_quality": "Goods receipt quality statuses reviewed",
-        "tally_export": "Eligible invoices checked for accounting export",
     }
     def _period(self, request):
         value = request.query_params.get("period") if request.method == "GET" else request.data.get("period")
@@ -142,7 +141,6 @@ class MonthEndChecklistAPI(APIView):
         }
         from procurement.models import GRN
         counts["grn_quality"] = GRN.objects.filter(tenant=request.tenant, received_at__gte=period, received_at__lt=next_month, quality_status=GRN.QualityStatus.PENDING).count()
-        counts["tally_export"] = sum(invoice.status in (Invoice.Status.APPROVED, Invoice.Status.PAYMENT_READY) for invoice in invoices)
         saved = {row.item_key: row for row in MonthEndChecklist.objects.filter(tenant=request.tenant, period=period.strftime("%Y-%m"))}
         return [{"key": key, "title": title, "outstanding_count": counts.get(key, 0), "status": saved[key].status if key in saved else "OPEN", "review_note": saved[key].review_note if key in saved else "", "reviewed_by": saved[key].reviewed_by.get_full_name() if key in saved and saved[key].reviewed_by else None, "reviewed_at": saved[key].reviewed_at if key in saved else None} for key, title in self.item_titles.items()]
     def get(self, request):

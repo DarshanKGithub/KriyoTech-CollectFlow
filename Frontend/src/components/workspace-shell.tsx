@@ -1,18 +1,17 @@
 "use client";
-import { ProductName } from "@/components/partner-brand";
 import { authStorage } from "@/lib/partner";
 import Image from "next/image";
 
 import { WorkspaceAccessContext } from "@/components/workspace-access-context";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { ProductBreadcrumbs } from "@/components/product-breadcrumbs";
 import { NotificationBell } from "@/components/notification-bell";
-import { UiBox, UiIconButton, UiLabel, UiSection, UiSelect, UiSpan, UiStrong } from "@/components/product-ui";
+import { UiBox, UiSection } from "@/components/product-ui";
 import { AppLink as Link } from "@/components/product-ui";
 import Drawer from "@mui/material/Drawer";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
 import Avatar from "@mui/material/Avatar";
+import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
 import ListItemText from "@mui/material/ListItemText";
 import MenuListPopover from "@mui/material/Menu";
@@ -57,6 +56,46 @@ type NavItem = {
     alert?: boolean;
     children?: NavItem[];
 };
+const sidebarSurface = {
+    '--rail-base': '#FAF9F5',
+    '--rail-text': '#20372B',
+    '--rail-muted': '#53685C',
+    '--rail-accent': '#174C35',
+    '--rail-line': '#DDE5DC',
+    '--rail-hover': '#F0F3EC',
+    '--rail-highlight': '#16734A',
+    bgcolor: 'var(--rail-base)',
+    backgroundImage: 'linear-gradient(160deg, #F0F4EB 0%, var(--rail-base) 250px)',
+    color: 'var(--rail-text)',
+    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    '& :focus-visible, & .Mui-focusVisible': { outline: '2px solid var(--rail-highlight)', outlineOffset: -2 },
+};
+const sidebarControl = {
+    color: 'var(--rail-muted)',
+    borderRadius: 1.5,
+    '&:hover': { color: 'var(--rail-text)', bgcolor: 'var(--rail-hover)' },
+};
+const sidebarSectionTitle = {
+    bgcolor: 'transparent', color: 'var(--rail-muted)', px: 1.25, mb: .5,
+    fontFamily: 'inherit', fontSize: '.6875rem', fontWeight: 700, lineHeight: '24px', textTransform: 'uppercase', letterSpacing: '.11em',
+};
+const navbarControl = {
+    minHeight: 44,
+    borderRadius: 1.5,
+    border: '1px solid #DDE5DC',
+    bgcolor: '#FFFFFF',
+    color: '#20372B',
+    '&:hover, &[aria-expanded="true"]': { bgcolor: '#E2F0E5', borderColor: '#C7DFCD' },
+};
+const workspaceSelectStyle = {
+    appearance: 'none',
+    pr: 3,
+    backgroundImage: 'linear-gradient(45deg, transparent 50%, var(--rail-muted, #526659) 50%), linear-gradient(135deg, var(--rail-muted, #526659) 50%, transparent 50%)',
+    backgroundPosition: 'right 12px center, right 8px center',
+    backgroundSize: '4px 4px',
+    backgroundRepeat: 'no-repeat',
+    '& option': { bgcolor: 'var(--brand-surface)', color: 'var(--brand-text)' },
+};
 const groups: {
     title: string;
     items: NavItem[];
@@ -80,13 +119,16 @@ const groups: {
                     { label: "Fleet assets", href: "/fleet/trucks", icon: BriefcaseBusiness, children: [
                         { label: "Truck documents", href: "/fleet/truck-documents", icon: FolderOpen },
                         { label: "Maintenance", href: "/fleet/maintenance", icon: Wrench },
+                        { label: "Work orders", href: "/fleet/maintenance/work-orders", icon: FileCheck2 },
                         { label: "Sites & geofences", href: "/fleet/geofences", icon: MapPin },
                         { label: "Reliability", href: "/fleet/reliability", icon: ChartNoAxesColumn },
                         { label: "Reminder settings", href: "/fleet/settings", icon: Settings2 },
                     ] },
                     { label: "Customers & freight", href: "/fleet/customers", icon: UsersRound, children: [
                         { label: "Booking history", href: "/fleet/booking-history", icon: Truck },
+                        { label: "Ready to Bill", href: "/fleet/ready-to-bill", icon: FileCheck2 },
                         { label: "Customer invoices", href: "/fleet/customer-invoices", icon: ReceiptIndianRupee },
+                        { label: "AR Automation", href: "/fleet/ar-automation", icon: ReceiptIndianRupee },
                         { label: "Customer shipment portal", href: "/fleet/customer-portal", icon: Files },
                         { label: "Customer notifications", href: "/fleet/customer-notifications", icon: Bell },
                         { label: "Freight reconciliation", href: "/fleet/freight-reconciliation", icon: Files },
@@ -127,15 +169,11 @@ const groups: {
     { title: "Insights & controls", items: [
             { label: "Reports", href: "/reports", icon: ChartNoAxesColumn },
             { label: "Audit log", href: "/audit", icon: Activity },
-            { label: "Tally export", href: "/exports", icon: ShieldCheck },
             { label: "Tax review", href: "/compliance", icon: ShieldCheck },
             { label: "Bank reconciliation", href: "/bank-reconciliation", icon: ReceiptIndianRupee },
             { label: "Settlement sources", href: "/settlements", icon: ReceiptIndianRupee },
             { label: "AI review", href: "/ai-review", icon: Sparkles },
-            { label: "Integrations", href: "/integrations", icon: Plug, children: [
-                    { label: "API & webhooks", href: "/integrations", icon: Plug },
-                    { label: "ERP & accounting", href: "/integrations/erp", icon: Plug },
-                ] },
+            { label: "Integrations", href: "/integrations", icon: Plug },
             { label: "WhatsApp", href: "/whatsapp", icon: MessageCircle },
             { label: "Custom fields", href: "/custom-fields", icon: Files },
             { label: "Notifications", href: "/notifications", icon: Bell },
@@ -189,50 +227,75 @@ function WorkspaceNav({ pathname, summary, collapsed, access, onNavigate }: {
         const count = item.count ? summary?.[item.count] : undefined;
         const childId = `${navigationId}-${item.href.replace(/[^a-zA-Z0-9]/g, "-")}`;
         const link = <ListItemButton component={Link} href={item.href} prefetch={false} onClick={() => { setSearch(""); onNavigate?.(); }} onPointerDown={() => router.prefetch(item.href)} onMouseEnter={() => router.prefetch(item.href)} onFocus={() => router.prefetch(item.href)} selected={active} aria-label={collapsed ? item.label : undefined} aria-current={pathname === item.href ? "page" : undefined} sx={{
-            borderRadius: 1.5, minHeight: nested ? 31 : 36, py: .45, px: collapsed ? .45 : 1,
-            gap: .75, position: "relative", justifyContent: collapsed ? "center" : "flex-start",
-            color: branchActive ? "primary.main" : "text.secondary",
-            "&.Mui-selected": {
-              bgcolor: "action.selected", color: "primary.main",
-              "&::before": { content: '""', position: "absolute", left: 0, top: 6, bottom: 6, width: 3, borderRadius: 2, bgcolor: "primary.main" },
-              "&:hover": { bgcolor: "action.focus" },
-            },
+            borderRadius: 1.25, minHeight: nested ? 37 : 42, py: .5, px: collapsed ? .5 : 1.125,
+            gap: 1.25, justifyContent: collapsed ? "center" : "flex-start",
+            color: active || branchActive ? 'var(--rail-accent)' : nested ? 'var(--rail-muted)' : 'var(--rail-text)',
+            '&:hover, &.Mui-selected, &.Mui-selected:hover': { bgcolor: 'transparent' },
           }}>
-          <ListItemIcon sx={{ minWidth: collapsed ? 0 : 20, color: "inherit" }}><Icon size={nested ? 14 : 17}/></ListItemIcon>
-          {!collapsed && <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: nested ? 12 : 13, lineHeight: 1.25, fontWeight: active || branchActive ? 700 : 500 } } }}/>}
-          {!collapsed && typeof count === "number" && count > 0 && <Chip label={count} size="small" color={item.alert && count > 0 ? "error" : "default"} sx={{ height: 18, fontSize: 10, ml: .25, fontWeight: 700, "& .MuiChip-label": { px: .65 } }}/>}
+          <ListItemIcon sx={{ minWidth: collapsed ? 0 : 20, flexShrink: 0, color: active || branchActive ? 'var(--rail-highlight)' : 'var(--rail-muted)' }}><Icon size={nested && !collapsed ? 16 : 19} strokeWidth={active ? 2.25 : 1.75}/></ListItemIcon>
+          {!collapsed && <ListItemText primary={item.label} sx={{ my: 0 }} slotProps={{ primary: { sx: { fontFamily: 'inherit', fontSize: nested ? '.875rem' : '1rem', lineHeight: 1.3, fontWeight: active || branchActive ? 700 : 500, overflowWrap: 'anywhere' } } }}/>}
+          {!collapsed && typeof count === "number" && count > 0 && <Chip label={count} size="small" sx={{ height: 22, flexShrink: 0, fontSize: '.75rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', bgcolor: item.alert ? '#F7E6DF' : '#E9EFE5', color: item.alert ? '#8A372C' : 'var(--rail-accent)', '& .MuiChip-label': { px: .75 } }}/>}
         </ListItemButton>;
         return <UiBox key={`${item.href}-${item.label}`}>
-          <UiBox className="flex items-center gap-1"><UiBox className="min-w-0 flex-1"><Tooltip title={collapsed ? item.label : ""} placement="right" arrow>{link}</Tooltip></UiBox>
-            {item.children && <Tooltip title={`${openItems.has(item.label) ? "Close" : "Open"} ${item.label}`}><IconButton size="small" sx={{ width: collapsed ? 18 : 28, height: 28, p: 0, flexShrink: 0 }} type="button" aria-label={`${openItems.has(item.label) ? "Close" : "Open"} ${item.label} sub-features`} aria-expanded={openItems.has(item.label)} aria-controls={childId} onClick={() => { const next = new Set(openItems); if (next.has(item.label)) next.delete(item.label); else next.add(item.label); setOpenItems(next); try { authStorage.setItem("kriyopay_navigation_open_groups", JSON.stringify([...next])); } catch { /* Navigation remains usable if storage is unavailable. */ } }}>
-              <ChevronDown size={13} style={{ transition: "transform 140ms", transform: openItems.has(item.label) ? "rotate(0)" : "rotate(-90deg)"}}/>
+          <UiBox sx={{
+            display: 'flex', alignItems: 'center', gap: .25, position: 'relative', mb: .25,
+            border: '1px solid', borderColor: active ? '#C7DFCD' : 'transparent', borderRadius: 1.5,
+            bgcolor: active ? '#E2F0E5' : branchActive ? '#F0F5ED' : 'transparent',
+            '&:hover': { bgcolor: active ? '#D9EBDD' : 'var(--rail-hover)' },
+            ...(active && { '&::before': {
+              content: '""', position: 'absolute', left: -1, top: '30%', bottom: '30%',
+              width: 3, borderRadius: 2, bgcolor: 'var(--rail-highlight)', pointerEvents: 'none',
+            } }),
+          }}><UiBox className="min-w-0 flex-1"><Tooltip title={collapsed ? item.label : ""} placement="right" arrow>{link}</Tooltip></UiBox>
+            {item.children && <Tooltip title={`${openItems.has(item.label) ? "Close" : "Open"} ${item.label}`}><IconButton size="small" sx={{
+              ...sidebarControl, width: collapsed ? 20 : 32, height: 36, p: 0, flexShrink: 0,
+              ...(collapsed && { position: 'absolute', insetInlineEnd: 0, top: '50%', transform: 'translateY(-50%)' }),
+            }} type="button" aria-label={`${openItems.has(item.label) ? "Close" : "Open"} ${item.label} sub-features`} aria-expanded={openItems.has(item.label)} aria-controls={childId} onClick={() => { const next = new Set(openItems); if (next.has(item.label)) next.delete(item.label); else next.add(item.label); setOpenItems(next); try { authStorage.setItem("kriyopay_navigation_open_groups", JSON.stringify([...next])); } catch { /* Navigation remains usable if storage is unavailable. */ } }}>
+              <ChevronDown size={collapsed ? 12 : 15} style={{ transition: "transform 140ms", transform: openItems.has(item.label) ? "rotate(0)" : "rotate(-90deg)"}}/>
             </IconButton></Tooltip>}
           </UiBox>
-          {item.children && <Collapse in={openItems.has(item.label)} timeout="auto" unmountOnExit id={childId}><List component="div" disablePadding sx={{ ml: collapsed ? 0 : 1.5, pl: collapsed ? 0 : .75, borderLeft: collapsed ? 0 : "1px solid", borderColor: "divider" }}>{item.children.map(child => renderItem(child, true))}</List></Collapse>}
+          {item.children && <Collapse in={openItems.has(item.label)} timeout="auto" unmountOnExit id={childId}><List component="div" disablePadding sx={{
+            my: .25,
+            ...(collapsed
+              ? { boxShadow: 'inset 1px 0 var(--rail-line)' }
+              : { ml: 1.5, pl: .75, borderLeft: '1px solid var(--rail-line)' }),
+          }}>{item.children.map(child => renderItem(child, true))}</List></Collapse>}
         </UiBox>;
     }
-    return <List component="nav" aria-label="Workspace navigation" disablePadding sx={{ pb: 1 }}>
-      {!collapsed && <UiBox sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.default", px: .25, pb: .75 }}>
+    return <>
+      {!collapsed && <UiBox sx={{ flexShrink: 0, pb: 1.25 }}>
         <TextField fullWidth size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a page"
           slotProps={{ htmlInput: { "aria-label": "Find a page" }, input: {
-            startAdornment: <InputAdornment position="start"><Search size={15} /></InputAdornment>,
-            endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="Clear page search" onClick={() => setSearch("")}><X size={13} /></IconButton></InputAdornment> : undefined,
+            startAdornment: <InputAdornment position="start" sx={{ color: 'var(--rail-muted)' }}><Search size={17} /></InputAdornment>,
+            endAdornment: search ? <InputAdornment position="end"><IconButton size="small" sx={sidebarControl} aria-label="Clear page search" onClick={() => setSearch("")}><X size={15} /></IconButton></InputAdornment> : undefined,
           } }}
-          sx={{ "& .MuiInputBase-root": { fontSize: 12, bgcolor: "background.paper" }, "& input": { py: .9 } }} />
+          sx={{
+            '& .MuiInputBase-root': { fontSize: '.9375rem', minHeight: 42, borderRadius: 1.5, bgcolor: '#FFFFFF', color: 'var(--rail-text)' },
+            '& input': { py: 1, '&::placeholder': { color: 'var(--rail-muted)', opacity: 1 } },
+            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--rail-line)' },
+            '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#668E77' },
+            '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--rail-highlight)' },
+          }} />
       </UiBox>}
+      <List component="nav" aria-label="Workspace navigation" disablePadding sx={{
+        '--scrollbar-size': '8px',
+        flex: 1, minHeight: 0, overflowY: 'auto',
+        scrollbarGutter: collapsed ? 'stable both-edges' : undefined, pb: 1,
+      }}>
       {query ? <UiSection aria-label="Matching pages">
-        {matches.length ? matches.map(item => renderItem(item)) : <UiBox role="status" className="px-2 py-3 text-xs">No matching pages</UiBox>}
+        {matches.length ? matches.map(item => renderItem(item)) : <UiBox role="status" sx={{ px: 1.25, py: 1.5, fontSize: '.875rem', color: 'var(--rail-muted)' }}>No matching pages</UiBox>}
       </UiSection> : <>
-      {visibleGroups.map(group => <UiSection key={group.title} className="mt-1.5 border-t border-line pt-1.5 first-of-type:mt-0 first-of-type:border-0">
-        {!collapsed && <ListSubheader component="div" disableSticky sx={{ bgcolor: "transparent", px: 1, fontSize: 10, fontWeight: 750, lineHeight: "24px", textTransform: "uppercase", letterSpacing: 1 }}>{group.title}</ListSubheader>}
+      {visibleGroups.map(group => <UiBox component="section" key={group.title} sx={{ '&:not(:first-of-type)': { mt: 1.25, pt: 1, borderTop: '1px solid var(--rail-line)' } }}>
+        {!collapsed && <ListSubheader component="div" disableSticky sx={sidebarSectionTitle}>{group.title}</ListSubheader>}
         {group.items.map(item => renderItem(item))}
-      </UiSection>)}
-      {administration.length > 0 && <UiSection className="mt-1.5 border-t border-line pt-1.5">
-        {!collapsed && <ListSubheader component="div" disableSticky sx={{ bgcolor: "transparent", px: 1, fontSize: 10, fontWeight: 750, lineHeight: "24px", textTransform: "uppercase", letterSpacing: 1 }}>Administration</ListSubheader>}
+      </UiBox>)}
+      {administration.length > 0 && <UiBox component="section" sx={{ mt: 1.25, pt: 1, borderTop: '1px solid var(--rail-line)' }}>
+        {!collapsed && <ListSubheader component="div" disableSticky sx={sidebarSectionTitle}>Administration</ListSubheader>}
         {administration.map(item => renderItem(item))}
-      </UiSection>}
+      </UiBox>}
       </>}
-    </List>;
+      </List>
+    </>;
 }
 export function WorkspaceShell({ children }: {
     children: React.ReactNode;
@@ -332,54 +395,130 @@ export function WorkspaceShell({ children }: {
         return <>{children}</>;
     const userName = profile?.name || profile?.email?.split("@")[0] || "Workspace member";
     const initials = userName.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(item => item[0].toUpperCase()).join("") || "KP";
+    const roleLabel = profile?.role.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
     function getBreadcrumbPaths(items: NavItem[]): string[] {
         return items.flatMap(item => [item.href, ...getBreadcrumbPaths(item.children || [])]);
     }
     const closeProfile = () => setProfileAnchor(null);
     const breadcrumbPaths = groups.flatMap(group => getBreadcrumbPaths(filterNavigation(group.items, profile)));
-    return <WorkspaceAccessContext.Provider value={profile}><UiBox sx={{ "--workspace-navbar-height": "56px", ...(pathname === "/" ? { "@media (min-width: 900px)": { height: "100dvh", minHeight: 0, display: "flex", flexDirection: "column", "& > header, & > .border-b": { flexShrink: 0 } } } : {}) }} className={`min-h-screen transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[68px]" : "lg:pl-[248px]"}`}>
-    <Drawer variant="permanent" sx={{ display: { xs: "none", lg: "block" }, "& .MuiDrawer-paper": { width: sidebarCollapsed ? 68 : 248, boxSizing: "border-box", display: "flex", flexDirection: "column", overflow: "hidden", py: 1.25, px: sidebarCollapsed ? .75 : 1.25, bgcolor: "background.default", borderRight: "1px solid", borderColor: "divider", transition: "width 200ms" } }}>
-      <UiBox sx={{ flexShrink: 0 }} className={`flex items-center ${sidebarCollapsed ? "justify-center" : "justify-between"}`}><Link href="/" title="KriyoPay overview" aria-label="KriyoTech KriyoPay overview" className={`flex min-w-0 items-center ${sidebarCollapsed ? "justify-center" : "gap-2 px-1"}`}>{sidebarCollapsed ? <Image src="/kriyotech-monogram-ivory.jpg" alt="KriyoTech" width={40} height={40} className="h-10 w-10 rounded-xl object-cover" priority/> : <UiSpan className="flex min-w-0 flex-col items-start gap-1"><UiSpan className="inline-flex rounded-md bg-white px-2 py-1"><Image src="/kriyotech-logistics-wordmark.png" alt="KriyoTech" width={140} height={38} className="h-auto w-[140px]" priority/></UiSpan><UiSpan className="pl-1 text-[9px] font-semibold tracking-[.12em] text-slate-500"><ProductName/> · TRANSPORT ERP</UiSpan></UiSpan>}</Link>{!sidebarCollapsed && <UiIconButton type="button" onClick={toggleSidebar} title="Collapse sidebar" aria-label="Collapse sidebar" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><PanelLeftClose size={17}/></UiIconButton>}</UiBox>
-      {sidebarCollapsed ? <UiBox className="mt-3 flex shrink-0 justify-center" title={profile?.tenant || "Your workspace"}><UiSpan className="grid h-8 w-8 place-items-center rounded-lg bg-mint text-[10px] font-bold text-forest">{(profile?.tenant || "KP").slice(0, 2).toUpperCase()}</UiSpan></UiBox> : <UiBox sx={{ bgcolor: "background.paper", flexShrink: 0 }} className="mt-3 rounded-lg border border-line px-3 py-2"><UiStrong className="block truncate text-xs">{profile?.tenant || "Your workspace"}</UiStrong><UiSpan className="text-[10px] text-slate-400">{profile?.workspace_key || savedWorkspaceKey || "Sign in to connect"}</UiSpan>{workspaces.length > 1 && <UiLabel className="mt-2 block text-[10px] font-semibold text-slate-500">Switch company<UiSelect aria-label="Switch workspace" value={profile?.workspace_key || savedWorkspaceKey} onChange={e => switchWorkspace(e.target.value)} className="mt-1 w-full rounded-md border border-line bg-white px-2 py-1.5 text-xs text-ink">{workspaces.map(item => <option key={item.workspace_key} value={item.workspace_key}>{item.tenant}</option>)}</UiSelect></UiLabel>}</UiBox>}
-      {sidebarCollapsed && <UiIconButton type="button" onClick={toggleSidebar} title="Expand sidebar" aria-label="Expand sidebar" className="mt-2 grid h-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><PanelLeftOpen size={17}/></UiIconButton>}
-      <UiBox sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", mt: 1.25 }}><WorkspaceNav access={profile} pathname={pathname} summary={summary} collapsed={sidebarCollapsed}/></UiBox>
+    const workspaceName = profile?.tenant || "Your workspace";
+    const selectedWorkspaceKey = profile?.workspace_key || savedWorkspaceKey;
+    const workspaceInitials = workspaceName.split(/\s+/).slice(0, 2).map(word => word.charAt(0).toUpperCase()).join("");
+    const workspaceAvatar = <Avatar aria-hidden sx={{
+      width: 40, height: 40, flexShrink: 0, borderRadius: 1.5, bgcolor: '#234A37',
+      color: '#FFFFFF', fontFamily: 'inherit', fontSize: '.875rem', fontWeight: 700,
+    }}>{workspaceInitials}</Avatar>;
+    const workspaceCard = <UiBox sx={{
+      p: 1.5, borderRadius: 2, background: 'linear-gradient(120deg, #FFFFFF, #F6F8F1)',
+      border: '1px solid var(--rail-line)', boxShadow: '0 2px 6px rgba(32, 55, 43, .05)',
+    }}>
+      <UiBox sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
+        {workspaceAvatar}
+        <UiBox sx={{ minWidth: 0 }}>
+          <UiBox component="span" sx={{ display: 'block', fontSize: '.75rem', fontWeight: 600, color: 'var(--rail-muted)', mb: .25 }}>Current workspace</UiBox>
+          <UiBox component="strong" className="line-clamp-2" title={workspaceName} sx={{
+            fontSize: '.9375rem', lineHeight: 1.25, fontWeight: 700, overflowWrap: 'anywhere',
+          }}>{workspaceName}</UiBox>
+        </UiBox>
+      </UiBox>
+      {workspaces.length > 1 && <UiBox component="label" sx={{ display: 'block', mt: 1.25, fontSize: '.8125rem', fontWeight: 500, color: 'var(--rail-muted)' }}>Switch workspace
+        <UiBox component="select" value={selectedWorkspaceKey} onChange={event => switchWorkspace(event.currentTarget.value)} sx={{ mt: .5, width: '100%', borderRadius: 1, border: '1px solid var(--rail-line)', bgcolor: 'var(--rail-base)', color: 'var(--rail-text)', pl: 1, py: .75, fontSize: '.875rem', ...workspaceSelectStyle }}>
+          {workspaces.map(item => <option key={item.workspace_key} value={item.workspace_key}>{item.tenant}</option>)}
+        </UiBox>
+      </UiBox>}
+    </UiBox>;
+    const wordmark = <Image src="/kriyotech-logistics-wordmark.png" alt="KriyoTech" width={160} height={42} className="block h-auto w-40 max-w-full" priority />;
+    const sidebarWidth = sidebarCollapsed ? '5rem' : '17.5rem';
+    return <WorkspaceAccessContext.Provider value={profile}><UiBox sx={{ "--workspace-navbar-height": { xs: "60px", sm: "68px" }, pl: { lg: sidebarWidth } }} className="min-h-screen transition-[padding] duration-200 motion-reduce:transition-none">
+    <Drawer variant="permanent" sx={{ display: { xs: "none", lg: "block" }, "& .MuiDrawer-paper": { ...sidebarSurface, width: sidebarWidth, boxSizing: "border-box", overflow: "hidden", pt: 1.5, pb: .5, px: sidebarCollapsed ? .75 : 1.5, borderRight: '1px solid var(--rail-line)', transition: "width 200ms", '@media (prefers-reduced-motion: reduce)': { transition: 'none' } } }}>
+      <UiBox sx={{ flexShrink: 0, mb: 1.5 }}>
+        <UiBox sx={{
+          display: 'flex', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'space-between',
+          gap: 1, minHeight: 48, mb: 1.5, pl: sidebarCollapsed ? 0 : .5,
+        }}>
+          <Link href="/" aria-label="KriyoTech overview" className="block min-w-0 rounded-md">
+            {sidebarCollapsed ? (
+              <UiBox sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: 'hidden' }}>
+                <Image src="/kriyotech-monogram-ivory.jpg" alt="KriyoTech" width={40} height={40} className="block" />
+              </UiBox>
+            ) : wordmark}
+          </Link>
+          {!sidebarCollapsed && <Tooltip title="Collapse sidebar"><IconButton type="button" size="small" aria-label="Collapse sidebar" onClick={toggleSidebar} sx={{ ...sidebarControl, width: 36, height: 36, flexShrink: 0, border: '1px solid var(--rail-line)' }}><PanelLeftClose size={18} /></IconButton></Tooltip>}
+        </UiBox>
+        {sidebarCollapsed ? <UiBox className="flex justify-center" title={workspaceName}>{workspaceAvatar}</UiBox> : workspaceCard}
+      </UiBox>
+      {sidebarCollapsed && <Tooltip title="Expand sidebar" placement="right"><IconButton type="button" onClick={toggleSidebar} aria-label="Expand sidebar" sx={{ ...sidebarControl, alignSelf: 'center', width: 40, height: 40, mb: 1, flexShrink: 0 }}><PanelLeftOpen size={18}/></IconButton></Tooltip>}
+      <WorkspaceNav access={profile} pathname={pathname} summary={summary} collapsed={sidebarCollapsed}/>
     </Drawer>
     <AppBar component="header" position="sticky" color="inherit" elevation={0} sx={{
-      bgcolor: "background.paper", borderBottom: "1px solid", borderColor: "divider", zIndex: theme => theme.zIndex.appBar,
+      bgcolor: '#FAF9F5',
+      backgroundImage: 'linear-gradient(105deg, #FAF9F5, #FFFFFF 72%)',
+      borderBottom: '1px solid #DDE5DC',
+      boxShadow: '0 2px 8px rgba(32, 55, 43, .04)',
+      fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+      '& :focus-visible, & .Mui-focusVisible': { outline: '2px solid var(--brand-green)', outlineOffset: 2 },
     }}>
-      <Toolbar disableGutters sx={{ height: "calc(var(--workspace-navbar-height) - 1px)", minHeight: { xs: 0, sm: 0 }, px: { xs: 1, sm: 2 }, gap: 1, justifyContent: "space-between" }}>
-        <UiBox sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: 0 }}>
+      <Toolbar disableGutters sx={{
+        height: 'calc(var(--workspace-navbar-height) - 1px)',
+        minHeight: { xs: 0, sm: 0 },
+        px: { xs: 1.25, sm: 2.5, lg: 3 },
+        gap: { xs: 1, sm: 2 },
+        justifyContent: 'space-between',
+      }}>
+        <UiBox sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: 1, minWidth: 0 }}>
           <Tooltip title={menuOpen ? "Close menu" : "Open menu"}>
             <IconButton type="button" size="small" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={menuOpen} aria-controls={menuOpen ? "mobile-workspace-menu" : undefined} onClick={() => setMenuOpen(open => !open)}
-              sx={{ display: { xs: "inline-flex", lg: "none" }, flexShrink: 0, border: "1px solid", borderColor: "divider", borderRadius: 1.5, width: 35, height: 35 }}>
-              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              sx={{ ...navbarControl, display: { xs: 'inline-flex', lg: 'none' }, flexShrink: 0, width: 44 }}>
+              {menuOpen ? <X size={19} /> : <Menu size={19} />}
             </IconButton>
           </Tooltip>
           <ProductBreadcrumbs compact allowedPaths={breadcrumbPaths} />
         </UiBox>
-        <UiBox sx={{ display: "flex", alignItems: "center", flexShrink: 0, gap: .75 }}>
-          {sidebarCollapsed && profile?.tenant && <UiBox sx={{ display: { xs: "none", lg: "block" }, mr: .5, pr: 1.25, borderRight: "1px solid", borderColor: "divider" }}>
-            {workspaces.length > 1 ? <UiSelect aria-label="Switch workspace" value={profile.workspace_key || savedWorkspaceKey} onChange={event => switchWorkspace(event.target.value)}
-              className="max-w-48 rounded-md border border-line px-2 py-1 text-xs">{workspaces.map(item => <option key={item.workspace_key} value={item.workspace_key}>{item.tenant}</option>)}</UiSelect>
-              : <UiSpan className="block max-w-48 truncate text-xs font-semibold" title={profile.tenant}>{profile.tenant}</UiSpan>}
+        <UiBox sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, gap: { xs: .75, sm: 1.25 } }}>
+          {sidebarCollapsed && profile?.tenant && <UiBox sx={{
+            ...navbarControl,
+            display: { xs: 'none', lg: 'flex' },
+            alignItems: 'center',
+            gap: .75,
+            px: 1.25,
+            fontSize: '.875rem',
+            fontWeight: 600,
+          }}>
+            <BriefcaseBusiness size={17} aria-hidden />
+            {workspaces.length > 1 ? <UiBox component="select" aria-label="Switch workspace" value={selectedWorkspaceKey}
+              onChange={event => switchWorkspace(event.currentTarget.value)}
+              sx={{ maxWidth: 160, minHeight: 42, font: 'inherit', color: 'inherit', bgcolor: 'transparent', ...workspaceSelectStyle }}>
+              {workspaces.map(item => <option key={item.workspace_key} value={item.workspace_key}>{item.tenant}</option>)}
+            </UiBox> : <UiBox component="span" className="max-w-40 truncate" title={workspaceName}>{workspaceName}</UiBox>}
           </UiBox>}
-          <ThemeToggle />
           <NotificationBell access={profile} />
           {profile && <>
-            <Tooltip title="Profile menu">
-              <IconButton type="button" id={`${profileMenuId}-button`} aria-label="Open profile menu" aria-haspopup="menu"
+            <Tooltip title={userName}>
+              <ButtonBase type="button" id={`${profileMenuId}-button`} aria-label={`Open profile menu for ${userName}`} aria-haspopup="menu"
                 aria-expanded={Boolean(profileAnchor)} aria-controls={profileAnchor ? profileMenuId : undefined}
-                onClick={event => setProfileAnchor(event.currentTarget)} size="small" sx={{ p: .25, ml: .25 }}>
-                <Avatar sx={{ width: 34, height: 34, bgcolor: "primary.main", color: "primary.contrastText", fontSize: 12, fontWeight: 700 }}>{initials}</Avatar>
-              </IconButton>
+                onClick={event => setProfileAnchor(event.currentTarget)} sx={{
+                  ...navbarControl, minWidth: 44, p: .5, pr: { xs: .5, sm: 1.25 }, gap: 1, textAlign: 'left',
+                  fontFamily: 'inherit', borderColor: 'transparent', bgcolor: 'transparent',
+                  '&:hover, &[aria-expanded="true"]': { bgcolor: '#F0F3EC', borderColor: '#DDE5DC' },
+                }}>
+                <Avatar aria-hidden sx={{ width: 34, height: 34, borderRadius: 1.25, bgcolor: '#234A37', color: '#FFFFFF', fontFamily: 'inherit', fontSize: '.8125rem', fontWeight: 700 }}>{initials}</Avatar>
+                <UiBox component="span" sx={{ display: { xs: 'none', sm: 'grid' }, maxWidth: 144, lineHeight: 1.2 }}>
+                  <UiBox component="strong" className="truncate" sx={{ fontSize: '.875rem', fontWeight: 700 }}>{userName}</UiBox>
+                  {roleLabel && <UiBox component="span" className="truncate" sx={{ color: '#526659', fontSize: '.75rem', mt: .25 }}>{roleLabel}</UiBox>}
+                </UiBox>
+                <UiBox component="span" sx={{ display: { xs: 'none', sm: 'flex' }, color: '#526659' }}><ChevronDown size={15} aria-hidden /></UiBox>
+              </ButtonBase>
             </Tooltip>
             <MenuListPopover anchorEl={profileAnchor} open={Boolean(profileAnchor)} onClose={closeProfile}
               anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-              slotProps={{ list: { id: profileMenuId, "aria-labelledby": `${profileMenuId}-button` }, paper: { sx: { minWidth: 208, maxWidth: 280, mt: .75 } } }}>
-              <UiBox sx={{ px: 2, py: .75 }}>
-                <UiStrong className="block truncate text-sm">{userName}</UiStrong>
-                <UiSpan className="block truncate text-xs text-slate-500">{profile.tenant}</UiSpan>
+              slotProps={{
+                list: { id: profileMenuId, 'aria-labelledby': `${profileMenuId}-button`, sx: { p: .75 } },
+                paper: { sx: { minWidth: 224, maxWidth: 280, mt: 1, border: '1px solid var(--brand-border)', borderRadius: 2, boxShadow: '0 12px 32px rgba(31, 61, 43, .12)' } },
+              }}>
+              <UiBox sx={{ px: 1.25, py: 1, bgcolor: '#F0F4EB', borderRadius: 1 }}>
+                <UiBox component="strong" className="block truncate text-sm">{userName}</UiBox>
+                <UiBox className="truncate text-xs" sx={{ color: '#526659', mt: .25 }}>{profile.tenant}</UiBox>
               </UiBox>
               <Divider sx={{ my: .5 }} />
               {canShowNavigation("/settings", profile) && <MenuItem component={Link} href="/settings" onClick={closeProfile}>
@@ -393,9 +532,12 @@ export function WorkspaceShell({ children }: {
         </UiBox>
       </Toolbar>
     </AppBar>
-    <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} anchor="right" sx={{ display: { lg: "none" } }} slotProps={{ paper: { sx: { width: "min(88vw,360px)", p: 2 } } }}><UiBox id="mobile-workspace-menu" aria-label="Mobile workspace menu">
-      <UiBox className="mb-4 flex items-start justify-between gap-3"><Link href="/" title="KriyoPay overview" aria-label="KriyoTech KriyoPay overview" onClick={() => setMenuOpen(false)} className="flex min-w-0 flex-col items-start gap-1"><UiSpan className="inline-flex rounded-md bg-white px-2 py-1"><Image src="/kriyotech-logistics-wordmark.png" alt="KriyoTech" width={150} height={40} className="h-auto w-[150px]" priority/></UiSpan><UiSpan className="pl-1 text-[9px] font-semibold tracking-[.12em] text-slate-500"><ProductName/> · TRANSPORT ERP</UiSpan></Link><UiIconButton aria-label="Close navigation menu" onClick={() => setMenuOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-slate-100"><X size={18}/></UiIconButton></UiBox>
-      <UiBox sx={{ bgcolor: "background.default" }} className="mb-4 rounded-lg border border-line px-3 py-2"><UiStrong className="block truncate text-sm">{profile?.tenant || "Your workspace"}</UiStrong><UiSpan className="text-[11px] text-slate-500">{profile?.role || "Member"}</UiSpan></UiBox>
+    <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} anchor="right" sx={{ display: { lg: "none" } }} slotProps={{ paper: { sx: { ...sidebarSurface, width: 'min(88vw, 360px)', p: 2, overflow: 'hidden' } } }}><UiBox id="mobile-workspace-menu" aria-label="Mobile workspace menu" sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+      <UiBox className="mb-3 flex shrink-0 items-center justify-between gap-3">
+        <Link href="/" aria-label="KriyoTech overview" onClick={() => setMenuOpen(false)} className="block min-w-0 rounded-md">{wordmark}</Link>
+        <IconButton type="button" aria-label="Close navigation menu" onClick={() => setMenuOpen(false)} sx={{ ...sidebarControl, width: 40, height: 40, border: '1px solid var(--rail-line)' }}><X size={19} /></IconButton>
+      </UiBox>
+      <UiBox className="mb-3 shrink-0">{workspaceCard}</UiBox>
       <WorkspaceNav access={profile} pathname={pathname} summary={summary} collapsed={false} onNavigate={() => setMenuOpen(false)}/>
     </UiBox></Drawer>
     {accessError || (profile && !canShowNavigation(pathname, profile)) ? <UiBox role="status" sx={{m:3,p:4,border:"1px solid",borderColor:"divider",borderRadius:3,bgcolor:"background.paper"}}><ShieldCheck size={28}/><h1 className="mt-4 text-xl font-semibold">Access unavailable</h1><p className="mt-2 text-sm text-slate-500">{accessError || "Your company’s feature access or your role has changed. This page is no longer available to your account. Contact your company administrator if you need access."}</p><p className="mt-2 text-xs text-slate-500">Access refreshes automatically. If it is enabled again, this page will reopen.</p></UiBox> : children}

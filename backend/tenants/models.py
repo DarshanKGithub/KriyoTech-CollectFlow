@@ -33,12 +33,15 @@ class Branch(models.Model):
 
 
 def default_branch_for(tenant_id):
+    existing = Branch.objects.filter(tenant_id=tenant_id, is_default=True).first()
+    if existing:
+        return existing
     branch, _ = Branch.objects.get_or_create(
         tenant_id=tenant_id,
         code="main",
         defaults={"name": "Main branch", "active": True, "is_default": True},
     )
-    if not branch.is_default:
+    if not branch.is_default and not Branch.objects.filter(tenant_id=tenant_id, is_default=True).exists():
         branch.is_default = True
         branch.save(update_fields=["is_default"])
     return branch

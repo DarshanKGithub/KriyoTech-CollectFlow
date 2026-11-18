@@ -13,12 +13,17 @@ import Paper from "@mui/material/Paper";
 import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
+import FormControl from "@mui/material/FormControl";
+import InputLabel from "@mui/material/InputLabel";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
 import { Upload } from "lucide-react";
 
-export function InvoiceUploadDialog({open,onClose,onUpload,busy,automatic}: {
-  open:boolean;onClose:()=>void;onUpload:(file:File)=>Promise<boolean>;busy:boolean;automatic:boolean;
+export function InvoiceUploadDialog({open,onClose,onUpload,branches,busy,automatic}: {
+  open:boolean;onClose:()=>void;onUpload:(file:File,branchId:string)=>Promise<boolean>;branches:{id:string;name:string;code:string}[];busy:boolean;automatic:boolean;
 }) {
   const [file,setFile]=useState<File|null>(null);
+  const [branchId,setBranchId]=useState("");
   const [error,setError]=useState("");
   const input=useRef<HTMLInputElement>(null);
   function choose(files:FileList|null) {
@@ -31,9 +36,10 @@ export function InvoiceUploadDialog({open,onClose,onUpload,busy,automatic}: {
   }
   function close(){if(busy)return;setFile(null);setError("");onClose();}
   return <Dialog open={open} onClose={close} fullWidth maxWidth="sm" aria-labelledby="invoice-upload-title">
-    <Box component="form" onSubmit={async event=>{event.preventDefault();if(!file||busy)return;if(await onUpload(file)){setFile(null);setError("");onClose();}else setError("Upload could not finish. Check the workspace message and retry.");}}>
+    <Box component="form" onSubmit={async event=>{event.preventDefault();if(!file||busy)return;if(await onUpload(file,branchId || branches[0]?.id || "")){setFile(null);setError("");onClose();}else setError("Upload could not finish. Check the workspace message and retry.");}}>
       <DialogTitle id="invoice-upload-title">Upload an invoice</DialogTitle>
       <DialogContent><DialogContentText sx={{mb:2}}>Choose a supplier invoice to add to your workspace.</DialogContentText>
+        {branches.length>0&&<FormControl fullWidth size="small" sx={{mb:2}}><InputLabel id="invoice-branch-label">Owning branch</InputLabel><Select labelId="invoice-branch-label" label="Owning branch" value={branchId || branches[0].id} onChange={event=>setBranchId(String(event.target.value))}>{branches.map(branch=><MenuItem key={branch.id} value={branch.id}>{branch.name} · {branch.code}</MenuItem>)}</Select></FormControl>}
         <Paper variant="outlined" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(!busy)choose(event.dataTransfer.files);}} sx={{p:4,textAlign:"center",borderStyle:"dashed",bgcolor:"action.hover",color:"text.primary",borderColor:"divider"}}>
           <Box sx={{display:"flex",justifyContent:"center",mb:2,color:"primary.main"}}><Upload size={28}/></Box>
           <Button component="label" variant="outlined" disabled={busy}>Choose invoice<input ref={input} hidden type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif" onChange={event=>{choose(event.target.files);event.target.value="";}}/></Button>

@@ -21,6 +21,57 @@ def maintain_extraction_queue():
     client.set("kriyopay:extraction-worker-heartbeat", timezone.now().isoformat(), ex=180)
     return {"recovered": recovered}
 
+
+@shared_task
+def escalate_overdue_invoice_exceptions(batch_size=500):
+    """Advance overdue AP exceptions on a durable, deduplicated SLA schedule."""
+    from datetime import timedelta
+    from accounts.workspace_access import workspace_is_operational
+    from exceptions_app.models import ExceptionEscalation, ExceptionSLA, InvoiceException
+    from .phase2_extended import notify
+
+    now = timezone.now()
+    candidates = InvoiceException.objects.filter(
+        status__in=[InvoiceException.Status.OPEN, InvoiceException.Status.ASSIGNED],
+        sla_due_at__lte=now,
+    ).order_by("sla_due_at", "id").values_list("id", flat=True)[:max(1, min(int(batch_size), 2000))]
+    escalated = 0
+    for exception_id in candidates:
+        with transaction.atomic():
+            exc = InvoiceException.objects.select_for_update(of=("self",)).select_related("tenant", "invoice", "assigned_to").filter(pk=exception_id).first()
+            if not exc or exc.status not in {InvoiceException.Status.OPEN, InvoiceException.Status.ASSIGNED} or not exc.sla_due_at or exc.sla_due_at > now:
+                continue
+            if not workspace_is_operational(exc.tenant):
+                continue
+            sla = ExceptionSLA.objects.filter(tenant=exc.tenant, exception_code=exc.code, active=True).first()
+            roles = (sla.escalation_roles if sla and sla.escalation_roles else ["OWNER", "FINANCE"])
+            recipient = Membership.objects.filter(tenant=exc.tenant, is_active=True, role__in=roles).exclude(
+                user_id=exc.assigned_to_id
+            ).select_related("user").order_by("user_id").first()
+            level = exc.escalation_level + 1
+            event, created = ExceptionEscalation.objects.get_or_create(
+                tenant=exc.tenant, exception=exc, level=level,
+                defaults={"escalated_to": recipient.user if recipient else None, "reason": "Automated SLA deadline exceeded"},
+            )
+            if not created:
+                continue
+            exc.escalation_level = level
+            exc.priority = "CRITICAL" if level >= 3 else "HIGH"
+            # Keep the escalation cadence bounded by the SLA interval; a missed
+            # worker run cannot generate a burst of repeated alerts.
+            interval = max(1, sla.due_after_hours if sla else 24)
+            exc.sla_due_at = now + timedelta(hours=interval)
+            exc.save(update_fields=["escalation_level", "priority", "sla_due_at"])
+            if recipient:
+                notify(exc.tenant, recipient.user, "AP exception escalated",
+                    f"{exc.code} is overdue for invoice {exc.invoice.invoice_number or exc.invoice_id}.", "/exceptions")
+            AuditLog.objects.create(
+                tenant=exc.tenant, action="INVOICE_EXCEPTION_SLA_ESCALATED", object_type="Exception",
+                object_id=str(exc.id), metadata={"level": level, "recipient_id": str(recipient.user_id) if recipient else None},
+            )
+            escalated += 1
+    return {"escalated": escalated}
+
 def _confidence_at_least(value, threshold):
     try:
         return float(value) >= threshold

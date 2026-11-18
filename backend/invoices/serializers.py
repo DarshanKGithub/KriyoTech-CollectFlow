@@ -13,6 +13,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
     lines = InvoiceLineSerializer(many=True, required=False)
     vendor_name = serializers.CharField(source="vendor.name", read_only=True)
     vendor_phone = serializers.CharField(source="vendor.contact_phone", read_only=True)
+    branch_name = serializers.CharField(source="branch.name", read_only=True)
+    branch_code = serializers.CharField(source="branch.code", read_only=True)
     extraction_confidence = serializers.SerializerMethodField()
     class Meta:
         model = Invoice
@@ -24,6 +26,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
         tenant = getattr(self.context.get("request"), "tenant", None)
         self.fields["vendor"].queryset = Vendor.objects.filter(tenant=tenant) if tenant else Vendor.objects.none()
         self.fields["document"].queryset = Document.objects.filter(tenant=tenant) if tenant else Document.objects.none()
+        from tenants.models import Branch
+        self.fields["branch"].queryset = Branch.objects.filter(tenant=tenant, active=True) if tenant else Branch.objects.none()
 
     def validate(self, attrs):
         tenant = getattr(self.context.get("request"), "tenant", None)

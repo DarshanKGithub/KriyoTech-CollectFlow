@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
-import { FileSpreadsheet, RefreshCw, Upload } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, TextField, Typography } from "@mui/material";
+import { ChevronDown, CircleCheck, CircleMinus, FileSpreadsheet, RefreshCw, Search, TriangleAlert, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { PageSkeleton } from "@/components/content-skeleton";
+import { ContentSkeleton } from "@/components/content-skeleton";
+import { EmptyState } from "@/components/empty-state";
 import { useListPagination } from "@/components/list-pagination";
-import { UiInput, UiLabel, UiSelect } from "@/components/product-ui";
+import { UiForm, UiInput, UiLabel, UiSelect } from "@/components/product-ui";
 
 type Row = {
   id: string; filename: string; row_number: number; trip_id: string | null; trip_number: string;
@@ -18,17 +19,40 @@ type Row = {
 type Trip = { id: string; trip_number: string; origin: string; destination: string };
 
 const statuses = [
-  { value: "NEEDS_REVIEW", label: "Needs review", color: "warning" },
-  { value: "RECONCILED", label: "Draft created", color: "success" },
-  { value: "IGNORED", label: "Ignored", color: "default" },
+  { value: "", label: "All rows", bgcolor: "#E5EFE6", color: "#214735", icon: FileSpreadsheet },
+  { value: "NEEDS_REVIEW", label: "Needs review", bgcolor: "#F8ECD9", color: "#794310", icon: TriangleAlert },
+  { value: "RECONCILED", label: "Draft created", bgcolor: "#E2F0E5", color: "#174C35", icon: CircleCheck },
+  { value: "IGNORED", label: "Ignored", bgcolor: "#EEF0ED", color: "#48564D", icon: CircleMinus },
 ] as const;
 const categories = ["OTHER", "FUEL", "TOLL", "LOADING", "ALLOWANCE", "PERMIT", "REPAIR", "PARKING", "COMMISSION"];
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+
+const number = new Intl.NumberFormat("en-IN");
+const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
+const panel = {
+  minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2.5,
+  boxShadow: "0 2px 6px #20372B08",
+};
+const muted = { color: "#53685C", fontSize: ".8125rem", lineHeight: 1.45 };
+const iconTile = {
+  width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0,
+  borderRadius: 2, bgcolor: "#E5EFE6", color: "#214735",
+};
+const wide = "@container freight-reconciliation (min-width: 940px)";
+const registerRow = {
+  display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", alignItems: "start",
+  px: { xs: 1.5, sm: 2 }, gap: { xs: 1, sm: 1.5 },
+  [wide]: { gridTemplateColumns: "minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) 140px 120px", alignItems: "center" },
+};
+const mobileLabel = { ...muted, fontSize: ".75rem", fontWeight: 700, [wide]: { display: "none" } };
+const formGrid = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 };
+const readable = (value: string) => value.replaceAll("_", " ").toLowerCase().replace(/^./, char => char.toUpperCase());
 
 export default function FreightReconciliationPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -48,6 +72,7 @@ export default function FreightReconciliationPage() {
       if (!imports.ok) throw new Error(importData.error || "Could not load imported rows.");
       if (!tripList.ok) throw new Error(tripData.error || "Could not load the trip list.");
       setRows(importData.rows || []);
+      setLoaded(true);
       setTrips(Array.isArray(tripData) ? tripData : []);
       setBatchFile(null);
       setNotice("");
@@ -62,7 +87,7 @@ export default function FreightReconciliationPage() {
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
-    if (!file) return;
+    if (!file || busy || loading) return;
     setBusy("upload"); setError(""); setNotice("");
     const form = new FormData();
     form.set("file", file);
@@ -82,6 +107,7 @@ export default function FreightReconciliationPage() {
   }
 
   async function action(row: Row, which: "reconcile" | "ignore", form?: HTMLFormElement) {
+    if (busy || loading) return;
     setBusy(which); setReviewError(""); setNotice("");
     const data = form ? Object.fromEntries(new FormData(form).entries()) : {};
     try {
@@ -102,109 +128,252 @@ export default function FreightReconciliationPage() {
   const filtered = rows.filter(row => (!filter || row.status === filter) &&
     [row.description, row.filename, row.trip_number, row.payment_reference, row.raw_data?.vehicle_registration]
       .join(" ").toLowerCase().includes(query));
-  const page = useListPagination(filtered, `${batchFile}:${filter}:${search}`, "Imported freight rows");
+  const page = useListPagination(filtered, `${batchFile}:${filter}:${query}`, "Imported freight rows");
 
-  if (loading) return <PageSkeleton variant="table" label="Loading freight reconciliation"/>;
+  const hasFilters = Boolean(filter || query);
+  const disabled = Boolean(busy || loading);
 
-  return <Box component="main" className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
-    <Stack direction={{ xs: "column", sm: "row" }} useFlexGap spacing={2} sx={{ alignItems: { sm: "flex-end" }, justifyContent: "space-between" }}>
+  return <Box component="main" sx={{
+    minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+    px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+    containerType: "inline-size", containerName: "freight-reconciliation",
+  }}>
+    <Box component="header" sx={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5,
+      minHeight: { sm: 110 }, borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+      background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+    }}>
       <Box>
-        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Finance</Typography>
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>Freight reconciliation</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>Import a freight file, match each row to a trip, and save it as a draft for approval.</Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
+          Freight Reconciliation
+        </Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
+          Import freight entries, match them to trips, and create ledger drafts for approval.
+        </Typography>
       </Box>
-      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
-        <Button variant="outlined" startIcon={<RefreshCw size={16}/>} disabled={Boolean(busy)} onClick={() => void load()}>{batchFile ? "Show all imports" : "Refresh"}</Button>
-        <Button variant="contained" startIcon={<Upload size={16}/>} disabled={Boolean(busy)} onClick={() => uploadInput.current?.click()}>{busy === "upload" ? "Importing…" : "Import CSV / Excel"}</Button>
-        <input ref={uploadInput} type="file" accept=".csv,.xlsx,.xlsm" hidden onChange={upload}/>
-      </Stack>
-    </Stack>
-    {error && <Alert severity="error">{error}</Alert>}
-    {notice && <Alert severity="success">{notice}</Alert>}
-    <Box role="group" aria-label="Filter imported rows by status" className="grid gap-3 sm:grid-cols-3">
-      {statuses.map(status => <Button key={status.value} variant="outlined" aria-pressed={filter === status.value}
-        onClick={() => setFilter(filter === status.value ? "" : status.value)}
-        sx={{ justifyContent: "space-between", p: 2, bgcolor: filter === status.value ? "action.selected" : "background.paper", borderColor: filter === status.value ? "primary.main" : "divider" }}>
-        {status.label} <Typography component="span" sx={{ fontWeight: 750 }}>{rows.filter(row => row.status === status.value).length}</Typography>
-      </Button>)}
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} disabled={disabled} onClick={() => void load()}
+          sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
+          {loading && loaded ? "Refreshing…" : batchFile ? "Show all imports" : "Refresh"}
+        </Button>
+        <Button variant="contained" disableElevation startIcon={<Upload size={16} aria-hidden />} disabled={disabled}
+          onClick={() => uploadInput.current?.click()}
+          sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
+          {busy === "upload" ? "Importing…" : "Import CSV / Excel"}
+        </Button>
+        <input ref={uploadInput} type="file" accept=".csv,.xlsx,.xlsm" aria-label="Freight file" hidden onChange={upload} />
+      </Box>
     </Box>
 
-    <Paper component="section" variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
-      <Stack direction={{ xs: "column", md: "row" }} useFlexGap spacing={2} sx={{ justifyContent: "space-between", p: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography component="h2" variant="h6">Imported rows</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>{batchFile ? `${batchFile} · ` : ""}{filtered.length} shown · {rows.length} total</Typography>
+    <Box role="group" aria-label="Filter imported rows by status" sx={{
+      display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+      "@container freight-reconciliation (min-width: 640px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
+    }}>
+      {statuses.map(({ value, label, bgcolor, color, icon: Icon }) => <ButtonBase key={value} type="button" disabled={!loaded}
+        aria-pressed={filter === value} onClick={() => setFilter(filter === value ? "" : value)} sx={{
+          ...panel, minHeight: 62, justifyContent: "flex-start", gap: 1, p: { xs: 1, sm: 1.5 }, textAlign: "left",
+          "&:hover": { bgcolor: "#F4F7F0" },
+          "&[aria-pressed=true]": { bgcolor: "#F0F7EF", borderColor: "#ABCBB5", boxShadow: "inset 0 -2px #16734A" },
+          "&.Mui-focusVisible": { outline: "2px solid #16734A", outlineOffset: -2 },
+        }}>
+        <Box component="span" sx={{ ...iconTile, width: { xs: 28, sm: 36 }, height: { xs: 28, sm: 36 }, bgcolor, color }}><Icon size={17} aria-hidden /></Box>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ ...muted, display: "block", fontWeight: 650 }}>{label}</Typography>
+          <Typography component="span" sx={{ display: "block", mt: .25, fontSize: "1.25rem", fontWeight: 750, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+            {loaded ? number.format(value ? rows.filter(row => row.status === value).length : rows.length) : "—"}
+          </Typography>
         </Box>
-        <Stack direction={{ xs: "column", sm: "row" }} useFlexGap spacing={1}>
-          <TextField size="small" label="Search rows" placeholder="Trip, truck, file, or reference" value={search} onChange={event => setSearch(event.target.value)}/>
-          <TextField select size="small" label="Status" value={filter} onChange={event => setFilter(event.target.value)} sx={{ minWidth: 150 }}>
-            <MenuItem value="">All rows</MenuItem>{statuses.map(status => <MenuItem key={status.value} value={status.value}>{status.label}</MenuItem>)}
-          </TextField>
-        </Stack>
-      </Stack>
-      {page.rows.map(row => {
-        const status = statuses.find(item => item.value === row.status);
-        const truck = row.raw_data?.vehicle_registration;
-        return <Box component="article" key={row.id} sx={{ p: 2, borderBottom: 1, borderColor: "divider", display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) auto" }, gap: 2, alignItems: "center" }}>
-          <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-              <Typography sx={{ fontWeight: 700 }}>{row.description || "Imported freight entry"}</Typography>
-              <Chip size="small" color={status?.color} label={status?.label || row.status}/>
-              {row.is_refund && <Chip size="small" variant="outlined" label="Fuel refund"/>}
-              {row.raw_data?.synthetic_demo && <Chip size="small" variant="outlined" label="Demo row"/>}
-            </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>
-              {row.trip_number ? `Trip ${row.trip_number}` : "No trip matched"}{typeof truck === "string" && truck ? ` · Truck ${truck}` : ""}{row.payment_reference ? ` · Ref ${row.payment_reference}` : ""}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">{row.filename} · Row {row.row_number}</Typography>
-            {row.review_note && <Typography variant="body2" sx={{ mt: .5 }} color={row.status === "NEEDS_REVIEW" ? "warning.dark" : "text.secondary"}>{row.review_note}</Typography>}
-          </Box>
-          <Stack direction="row" useFlexGap spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", justifyContent: { md: "flex-end" } }}>
-            <Typography variant="subtitle2">{row.amount ? money.format(Number(row.amount)) : "Amount missing"}</Typography>
-            {row.status === "NEEDS_REVIEW" && <Button variant="outlined" disabled={Boolean(busy)} onClick={() => { setReviewError(""); setSelected(row); }}>Review row</Button>}
-          </Stack>
-        </Box>;
-      })}
-      {!filtered.length && !error && <Stack sx={{ p: 5, alignItems: "center", textAlign: "center" }} useFlexGap spacing={1}>
-        <FileSpreadsheet size={24} aria-hidden="true"/>
-        <Typography sx={{ fontWeight: 700 }}>{rows.length ? "No matching rows" : "No freight rows to show"}</Typography>
-        <Typography variant="body2" color="text.secondary">{rows.length ? "Try another search or status." : "Import a CSV or Excel file to start reviewing freight entries."}</Typography>
-        {rows.length > 0 && <Button onClick={() => { setSearch(""); setFilter(""); }}>Clear filters</Button>}
-      </Stack>}
-      {filtered.length > 10 && page.controls}
-    </Paper>
+      </ButtonBase>)}
+    </Box>
 
-    <Dialog open={Boolean(selected)} onClose={() => { if (!busy) setSelected(null); }} fullWidth maxWidth="sm" aria-labelledby="freight-review-title">
-      <DialogTitle id="freight-review-title">Review freight row</DialogTitle>
-      <DialogContent dividers>
-        {selected && <form key={selected.id} id="freight-row-form" onSubmit={event => { event.preventDefault(); void action(selected, "reconcile", event.currentTarget); }} className="grid gap-4 sm:grid-cols-2">
-          <Box className="sm:col-span-2">
-            <Typography sx={{ fontWeight: 700 }}>{selected.description || "Imported freight entry"}</Typography>
-            <Typography variant="body2" color="text.secondary">{selected.filename} · Row {selected.row_number}</Typography>
+    {error && <Alert severity="error" onClose={loaded ? () => setError("") : undefined}>{error}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+
+    <Box component="section" aria-labelledby="freight-register" aria-busy={Boolean(loading || busy === "upload")} sx={{ ...panel, overflow: "hidden" }}>
+      <Box component="header" sx={{ p: { xs: 1.5, sm: 2 }, display: "grid", gap: .75 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25 }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography id="freight-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Imported rows</Typography>
+            {loaded && <Typography aria-live="polite" sx={muted}>
+              {hasFilters ? `${number.format(filtered.length)} of ${number.format(rows.length)} rows` : `${number.format(rows.length)} ${rows.length === 1 ? "row" : "rows"}`}
+            </Typography>}
           </Box>
-          {reviewError && <Alert className="sm:col-span-2" severity="error">{reviewError}</Alert>}
-          {selected.review_note && <Alert className="sm:col-span-2" severity="info">{selected.review_note}</Alert>}
-          <UiLabel className="text-sm sm:col-span-2">Trip<UiSelect name="trip_id" defaultValue={selected.trip_id || ""} required className="mt-1 w-full"><option value="">Choose trip</option>{trips.map(trip => <option key={trip.id} value={trip.id}>{trip.trip_number} · {trip.origin || "—"} → {trip.destination || "—"}</option>)}</UiSelect></UiLabel>
-          <UiLabel className="text-sm">Type<UiSelect name="kind" defaultValue={selected.kind} required className="mt-1 w-full"><option value="">Choose type</option><option value="REVENUE">Freight income</option><option value="EXPENSE">Trip expense</option></UiSelect></UiLabel>
-          <UiLabel className="text-sm">Category<UiSelect name="category" defaultValue={selected.category || "OTHER"} className="mt-1 w-full">{categories.map(category => <option key={category} value={category}>{category.charAt(0) + category.slice(1).toLowerCase()}</option>)}</UiSelect></UiLabel>
-          <UiLabel className="text-sm">Amount (₹)<UiInput name="amount" type="number" min="0.01" step="0.01" defaultValue={selected.amount || ""} required className="mt-1 w-full"/></UiLabel>
-          <UiLabel className="text-sm">Transaction date<UiInput name="incurred_at" type="date" defaultValue={selected.incurred_at || ""} className="mt-1 w-full"/></UiLabel>
-          <details className="rounded-lg border border-line px-3 py-2 sm:col-span-2" open={selected.category === "FUEL" || selected.is_refund ? true : undefined}>
-            <summary className="cursor-pointer text-sm font-semibold">Fuel details and transaction reference</summary>
-            <Box className="mt-3 grid gap-3 sm:grid-cols-2">
-              <UiLabel className="text-sm">Fuel litres<UiInput name="quantity_litres" type="number" min="0.01" step="0.01" defaultValue={selected.quantity_litres || ""} className="mt-1 w-full"/></UiLabel>
-              <UiLabel className="text-sm">Fill type<UiSelect name="fuel_fill_type" defaultValue={selected.fuel_fill_type || "UNKNOWN"} className="mt-1 w-full"><option value="UNKNOWN">Unknown</option><option value="FULL">Full tank</option><option value="PARTIAL">Partial fill</option></UiSelect></UiLabel>
-              <UiLabel className="text-sm">Truck reading (km)<UiInput name="odometer_km" type="number" min="0" step="0.1" defaultValue={selected.odometer_km || ""} className="mt-1 w-full"/></UiLabel>
-              <UiLabel className="text-sm">Transaction reference<UiInput name="payment_reference" maxLength={120} defaultValue={selected.payment_reference || ""} className="mt-1 w-full"/></UiLabel>
+          <Box sx={{ flex: "1 1 290px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1 }}>
+            <TextField size="small" placeholder="Trip, truck, file, or reference" value={search} onChange={event => setSearch(event.target.value)}
+              slotProps={{ htmlInput: { "aria-label": "Search rows" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
+              sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 300px" } }} />
+            {hasFilters && <Button size="small" onClick={() => { setSearch(""); setFilter(""); }}>Clear filters</Button>}
+          </Box>
+        </Box>
+        {batchFile && <Box sx={{ display: "flex", alignItems: "center", gap: .75, color: "#214735" }}>
+          <FileSpreadsheet size={16} aria-hidden />
+          <Typography sx={{ ...muted, overflowWrap: "anywhere" }}>Current import · {batchFile}</Typography>
+        </Box>}
+      </Box>
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading freight reconciliation" /> : page.rows.length ? <>
+        <Box role="table" aria-labelledby="freight-register" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+          <Box role="rowgroup" sx={{
+            position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
+            [wide]: { position: "static", width: "auto", height: "auto", clipPath: "none" },
+          }}>
+            <Box role="row" sx={{ ...registerRow, py: .9, bgcolor: "#F4F7F1", color: "#53685C", fontSize: ".8125rem", fontWeight: 700 }}>
+              {["Entry and source", "Trip match", "Amount", "Status", "Actions"].map(label => <Box role="columnheader" key={label}>{label}</Box>)}
             </Box>
-          </details>
-        </form>}
-      </DialogContent>
-      <DialogActions sx={{ flexWrap: "wrap", gap: .5 }}>
-        <Button disabled={Boolean(busy)} onClick={() => setSelected(null)}>Cancel</Button>
-        <Button color="inherit" disabled={Boolean(busy) || !selected} onClick={() => { if (selected) void action(selected, "ignore"); }}>{busy === "ignore" ? "Ignoring…" : "Ignore row"}</Button>
-        <Button type="submit" form="freight-row-form" variant="contained" disabled={Boolean(busy) || !selected}>{busy === "reconcile" ? "Saving…" : "Match and create draft"}</Button>
-      </DialogActions>
-    </Dialog>
+          </Box>
+          {page.rows.map(row => <FreightRow key={row.id} row={row} disabled={disabled}
+            onReview={() => { setReviewError(""); setSelected(row); }} />)}
+        </Box>
+        {filtered.length > 10 && page.controls}
+      </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+        {!loaded ? <EmptyState kind="error" title="Could not load imported rows" actionLabel="Retry" onAction={() => void load()} />
+          : hasFilters ? <EmptyState kind="search" title="No matching rows" description="Try a different trip, truck, file, or status." />
+          : <EmptyState title="No freight rows to show" description="Import a CSV or Excel file to start reviewing freight entries." />}
+      </Box>}
+    </Box>
+
+    <ReviewDialog row={selected} trips={trips} busy={busy} error={reviewError} onClose={() => setSelected(null)} onAction={action} />
+  </Box>;
+}
+
+function FreightRow({ row, disabled, onReview }: { row: Row; disabled: boolean; onReview: () => void }) {
+  const status = statuses.find(item => item.value === row.status);
+  const truck = row.raw_data?.vehicle_registration;
+  const kind = row.kind === "REVENUE" ? "Freight income" : row.kind === "EXPENSE" ? "Trip expense" : "";
+  return <Box role="rowgroup" sx={{ "& + &": { borderTop: "1px solid", borderColor: "divider" }, overflowWrap: "anywhere" }}>
+    <Box role="row" sx={{ ...registerRow, py: 1.25, [wide]: { ...registerRow[wide], py: 1.1 } }}>
+      <Box role="rowheader" sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
+        <Box sx={iconTile}><FileSpreadsheet size={17} aria-hidden /></Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.description || "Imported freight entry"}</Typography>
+          <Typography sx={muted}>{row.filename} · Row {number.format(row.row_number)}</Typography>
+          {row.payment_reference && <Typography sx={muted}>Ref {row.payment_reference}</Typography>}
+          {(row.is_refund || row.raw_data?.synthetic_demo) && <Box sx={{ display: "flex", flexWrap: "wrap", gap: .5, mt: .35 }}>
+            {row.is_refund && <Chip size="small" variant="outlined" label="Fuel refund" />}
+            {row.raw_data?.synthetic_demo && <Chip size="small" variant="outlined" label="Demo row" />}
+          </Box>}
+        </Box>
+      </Box>
+      <Box role="cell">
+        <Typography aria-hidden sx={mobileLabel}>Trip match</Typography>
+        <Typography sx={{ fontSize: ".875rem", fontWeight: 700, color: row.trip_number ? "inherit" : "#794310" }}>
+          {row.trip_number || "No trip matched"}
+        </Typography>
+        {typeof truck === "string" && truck && <Typography sx={muted}>Truck {truck}</Typography>}
+      </Box>
+      <Box role="cell">
+        <Typography aria-hidden sx={mobileLabel}>Amount</Typography>
+        <Typography sx={{ fontSize: ".875rem", fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>
+          {row.amount ? money.format(Number(row.amount)) : "Amount missing"}
+        </Typography>
+        {(kind || row.category) && <Typography sx={muted}>{[kind, row.category && readable(row.category)].filter(Boolean).join(" · ")}</Typography>}
+        {row.incurred_at && <Typography component="time" dateTime={row.incurred_at} sx={muted}>{date.format(new Date(row.incurred_at))}</Typography>}
+      </Box>
+      <Box role="cell">
+        <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>Status</Typography>
+        <Chip size="small" label={status?.label ?? readable(row.status)}
+          sx={{ bgcolor: status?.bgcolor ?? "#EEF0ED", color: status?.color ?? "#48564D", fontWeight: 700 }} />
+      </Box>
+      <Box role="cell">
+        {row.status === "NEEDS_REVIEW" && <Button size="small" variant="outlined" disabled={disabled} aria-haspopup="dialog" onClick={onReview}>Review row</Button>}
+      </Box>
+    </Box>
+    {row.review_note && <Box role="row" sx={{ px: { xs: 1.5, sm: 2 }, pb: 1 }}>
+      <Typography role="cell" aria-colspan={5} sx={{ ...muted, px: 1, py: .6, borderRadius: 1.5,
+        ...(row.status === "NEEDS_REVIEW" ? { bgcolor: "#FDF5E8", color: "#794310" } : { bgcolor: "#F6F8F3" }) }}>
+        {row.review_note}
+      </Typography>
+    </Box>}
+  </Box>;
+}
+
+function ReviewDialog({ row, trips, busy, error, onClose, onAction }: {
+  row: Row | null; trips: Trip[]; busy: string; error: string; onClose: () => void;
+  onAction: (row: Row, which: "reconcile" | "ignore", form?: HTMLFormElement) => Promise<void>;
+}) {
+  return <Dialog open={Boolean(row)} onClose={() => { if (!busy) onClose(); }} fullWidth maxWidth="sm" aria-labelledby="freight-review-title">
+    <DialogTitle id="freight-review-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
+      <Box component="span" sx={iconTile}><FileSpreadsheet size={18} aria-hidden /></Box> Review freight row
+    </DialogTitle>
+    <DialogContent dividers>
+      {row && <UiForm key={row.id} id="freight-row-form" onSubmit={event => {
+        event.preventDefault();
+        void onAction(row, "reconcile", event.currentTarget);
+      }}>
+        <Box sx={{ ...formGrid, "& .MuiOutlinedInput-root": { bgcolor: "#FFFFFF" } }}>
+          <Box sx={{ gridColumn: "1 / -1", bgcolor: "#F6F8F3", p: 1.25, borderRadius: 1.75, overflowWrap: "anywhere" }}>
+            <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.description || "Imported freight entry"}</Typography>
+            <Typography sx={muted}>{row.filename} · Row {number.format(row.row_number)}</Typography>
+          </Box>
+          {error && <Alert sx={{ gridColumn: "1 / -1" }} severity="error">{error}</Alert>}
+          {row.review_note && <Alert sx={{ gridColumn: "1 / -1" }} severity="info">{row.review_note}</Alert>}
+          <Field id="freight-trip" label="Trip" fullWidth>
+            <UiSelect id="freight-trip" name="trip_id" defaultValue={row.trip_id || ""} required>
+              <option value="">Choose trip</option>
+              {trips.map(trip => <option key={trip.id} value={trip.id}>{trip.trip_number} · {trip.origin || "—"} → {trip.destination || "—"}</option>)}
+            </UiSelect>
+          </Field>
+          <Field id="freight-kind" label="Type">
+            <UiSelect id="freight-kind" name="kind" defaultValue={row.kind} required>
+              <option value="">Choose type</option><option value="REVENUE">Freight income</option><option value="EXPENSE">Trip expense</option>
+            </UiSelect>
+          </Field>
+          <Field id="freight-category" label="Category">
+            <UiSelect id="freight-category" name="category" defaultValue={row.category || "OTHER"}>
+              {categories.map(category => <option key={category} value={category}>{readable(category)}</option>)}
+            </UiSelect>
+          </Field>
+          <Field id="freight-amount" label="Amount (₹)">
+            <UiInput id="freight-amount" name="amount" type="number" min="0.01" step="0.01" defaultValue={row.amount || ""} required />
+          </Field>
+          <Field id="freight-date" label="Transaction date">
+            <UiInput id="freight-date" name="incurred_at" type="date" defaultValue={row.incurred_at || ""} />
+          </Field>
+          <Box component="details" open={row.category === "FUEL" || row.is_refund ? true : undefined} sx={{
+            gridColumn: "1 / -1", border: "1px solid", borderColor: "divider", borderRadius: 1.75, bgcolor: "#F6F8F3",
+            "&[open] summary svg": { transform: "rotate(180deg)" },
+          }}>
+            <Box component="summary" sx={{
+              display: "flex", alignItems: "center", justifyContent: "space-between", gap: .75, listStyle: "none",
+              px: 1.25, py: 1, color: "#214735", fontSize: ".8125rem", fontWeight: 750, cursor: "pointer",
+              "&::-webkit-details-marker": { display: "none" }, "&:focus-visible": { outline: "2px solid #16734A", outlineOffset: -2 },
+            }}>
+              Fuel details and transaction reference <ChevronDown size={16} aria-hidden />
+            </Box>
+            <Box sx={{ ...formGrid, p: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
+              <Field id="freight-fuel-litres" label="Fuel litres">
+                <UiInput id="freight-fuel-litres" name="quantity_litres" type="number" min="0.01" step="0.01" defaultValue={row.quantity_litres || ""} />
+              </Field>
+              <Field id="freight-fill-type" label="Fill type">
+                <UiSelect id="freight-fill-type" name="fuel_fill_type" defaultValue={row.fuel_fill_type || "UNKNOWN"}>
+                  <option value="UNKNOWN">Unknown</option><option value="FULL">Full tank</option><option value="PARTIAL">Partial fill</option>
+                </UiSelect>
+              </Field>
+              <Field id="freight-odometer" label="Truck reading (km)">
+                <UiInput id="freight-odometer" name="odometer_km" type="number" min="0" step="0.1" defaultValue={row.odometer_km || ""} />
+              </Field>
+              <Field id="freight-reference" label="Transaction reference">
+                <UiInput id="freight-reference" name="payment_reference" maxLength={120} defaultValue={row.payment_reference || ""} />
+              </Field>
+            </Box>
+          </Box>
+        </Box>
+      </UiForm>}
+    </DialogContent>
+    <DialogActions sx={{ px: 3, py: 1.5, flexWrap: "wrap", gap: .5 }}>
+      <Button disabled={Boolean(busy)} onClick={onClose}>Cancel</Button>
+      <Button color="inherit" disabled={Boolean(busy) || !row} onClick={() => { if (row) void onAction(row, "ignore"); }}>
+        {busy === "ignore" ? "Ignoring…" : "Ignore row"}
+      </Button>
+      <Button type="submit" form="freight-row-form" variant="contained" disableElevation disabled={Boolean(busy) || !row}>
+        {busy === "reconcile" ? "Saving…" : "Match and create draft"}
+      </Button>
+    </DialogActions>
+  </Dialog>;
+}
+
+function Field({ id, label, children, fullWidth }: { id: string; label: string; children: ReactNode; fullWidth?: boolean }) {
+  return <Box sx={{ gridColumn: fullWidth ? "1 / -1" : undefined, minWidth: 0, display: "grid", alignContent: "start", gap: .5 }}>
+    <UiLabel htmlFor={id}>{label}</UiLabel>
+    {children}
   </Box>;
 }

@@ -46,6 +46,32 @@ def _plan(client, orders, starts_at, ends_at):
     }, format="json")
 
 
+def test_maintenance_booking_excludes_truck_and_invalidates_existing_option(dispatch_workspace):
+    from .models import FleetMaintenanceRecord, FleetMaintenanceWorkOrder
+
+    tenant, _, client, _, truck, _, orders, starts_at, ends_at = dispatch_workspace
+    plan = _plan(client, orders, starts_at, ends_at)
+    assert plan.status_code == 201, plan.data
+    service = FleetMaintenanceRecord.objects.create(tenant=tenant, vehicle=truck,
+        description="Scheduled service", service_date=timezone.localdate(), next_due_odometer_km=5000)
+    work_order = FleetMaintenanceWorkOrder.objects.create(tenant=tenant, vehicle=truck, source_service=service,
+        description=service.description, due_odometer_km=5000, trigger_odometer_km=5100)
+    approval = client.post(f"/api/v1/fleet/maintenance/work-orders/{work_order.pk}/approve",
+        {"starts_at": starts_at, "ends_at": ends_at, "workshop": "Test workshop"}, format="json")
+    assert approval.status_code == 200, approval.data
+    body = {"option_id": plan.data["options"][0]["option_id"], "fingerprint": plan.data["fingerprint"], "trip_number": "MAINTENANCE-CONFLICT"}
+    confirmation = client.post(f"/api/v1/fleet/dispatch-plans/{plan.data['plan_id']}/confirm", body, format="json")
+    assert confirmation.status_code == 409 and "maintenance" in confirmation.data["error"]
+    replanned = _plan(client, orders, starts_at, ends_at)
+    assert replanned.status_code == 200
+    assert replanned.data["options"] == []
+    assert replanned.data["maintenance_conflicts"][0]["work_order_id"] == str(work_order.pk)
+    suggestions = client.get("/api/v1/fleet/dispatch-recommendations", {"order_id": orders[0].pk})
+    assert suggestions.status_code == 200
+    assert suggestions.data["excluded"]["maintenance_bookings"] == 1
+    assert suggestions.data["vehicles"] == []
+
+
 @pytest.mark.django_db
 def test_dispatch_plan_confirms_multi_stop_manifest_and_is_idempotent(dispatch_workspace):
     tenant, _, client, _, _, _, orders, starts_at, ends_at = dispatch_workspace

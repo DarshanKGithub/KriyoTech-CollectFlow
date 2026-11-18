@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
-import { ClipboardList, Pencil, Plus, RefreshCw, UsersRound } from "lucide-react";
-import { AppLink } from "@/components/product-ui";
+import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, TextField, Typography } from "@mui/material";
+import { CircleCheck, ClipboardList, Pencil, Plus, RefreshCw, Search, UserRoundMinus, UsersRound } from "lucide-react";
+import { ContentSkeleton } from "@/components/content-skeleton";
+import { EmptyState } from "@/components/empty-state";
+import Link from "next/link";
 import { useListPagination } from "@/components/list-pagination";
 import { apiFetch } from "@/lib/api";
 
@@ -21,8 +23,31 @@ type Customer = {
   detention_rate_per_hour: string | null;
 };
 type DialogView = "add" | "edit" | "details" | "terms";
-const statuses = [{ value: "", label: "All customers" }, { value: "ACTIVE", label: "Active" }, { value: "INACTIVE", label: "Inactive" }];
+const statuses = [
+  { value: "", label: "All customers", icon: UsersRound, tone: {} },
+  { value: "ACTIVE", label: "Active customers", icon: CircleCheck, tone: { bgcolor: "#E2F0E5", color: "#174C35" } },
+  { value: "INACTIVE", label: "Inactive customers", icon: UserRoundMinus, tone: { bgcolor: "#EEF0ED", color: "#48564D" } },
+] as const;
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+
+const number = new Intl.NumberFormat("en-IN");
+const panel = {
+  minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2.5,
+  boxShadow: "0 2px 6px #20372B08",
+};
+const muted = { color: "#53685C", fontSize: ".8125rem", lineHeight: 1.45 };
+const iconTile = {
+  width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0,
+  borderRadius: 2, bgcolor: "#E5EFE6", color: "#214735",
+};
+const wide = "@container fleet-customers (min-width: 1030px)";
+const registerRow = {
+  display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", alignItems: "start",
+  px: { xs: 1.5, sm: 2 }, gap: { xs: 1, sm: 1.5 },
+  [wide]: { gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1.35fr) minmax(0, .9fr) minmax(0, 1fr) 205px", alignItems: "center" },
+};
+const mobileLabel = { ...muted, fontSize: ".75rem", fontWeight: 700, [wide]: { display: "none" } };
+const dialogGrid = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 };
 
 function responseError(data: Record<string, unknown> | null, fallback: string) {
   if (!data) return fallback;
@@ -36,6 +61,7 @@ function responseError(data: Record<string, unknown> | null, fallback: string) {
 export default function FleetCustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dialogError, setDialogError] = useState("");
@@ -54,6 +80,7 @@ export default function FleetCustomersPage() {
       const result = await response.json().catch(() => null);
       if (!response.ok || !Array.isArray(result)) throw new Error(responseError(result, "Could not load customers."));
       setCustomers(result);
+      setLoaded(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load customers.");
     } finally {
@@ -110,119 +137,226 @@ export default function FleetCustomersPage() {
   const query = search.trim().toLowerCase();
   const filtered = customers.filter(customer => (!status || customer.status === status) &&
     [customer.name, customer.contact_name, customer.email, customer.phone, customer.gstin].join(" ").toLowerCase().includes(query));
-  const page = useListPagination(filtered, `${search}:${status}`, "Customer directory pages");
+  const page = useListPagination(filtered, `${query}:${status}`, "Customer directory pages");
   const activeCount = customers.filter(customer => customer.status === "ACTIVE").length;
 
-  return <Box component="main" className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
+  const counts = { "": customers.length, ACTIVE: activeCount, INACTIVE: customers.filter(customer => customer.status === "INACTIVE").length };
+  const hasFilters = Boolean(status || query);
+  const clearFilters = () => { setStatus(""); setSearch(""); };
+
+  return <Box component="main" sx={{
+    minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+    px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+    containerType: "inline-size", containerName: "fleet-customers",
+  }}>
+    <Box component="header" sx={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5,
+      minHeight: { sm: 110 }, borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+      background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+    }}>
       <Box>
-        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Customers</Typography>
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>Customers</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>Find customer contacts, billing details, and waiting charges for transport orders.</Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Customers</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
+          Manage contacts, billing details, and dock waiting charges for transport customers.
+        </Typography>
       </Box>
-      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
-        <Button component={AppLink} href="/fleet/orders" variant="outlined" startIcon={<ClipboardList size={16}/>}>Transport orders</Button>
-        <Button variant="outlined" startIcon={<RefreshCw size={16}/>} disabled={loading || busy} onClick={() => void refresh()}>Refresh</Button>
-        <Button variant="contained" startIcon={<Plus size={16}/>} disabled={loading || busy} onClick={() => openDialog("add")}>Add customer</Button>
-      </Stack>
-    </Stack>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} disabled={loading || busy} onClick={() => void refresh()}
+          sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
+          {loading && loaded ? "Refreshing…" : "Refresh"}
+        </Button>
+        <Button component={Link} href="/fleet/orders" variant="outlined" startIcon={<ClipboardList size={16} aria-hidden />}
+          sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" } }}>Transport orders</Button>
+        <Button variant="contained" disableElevation startIcon={<Plus size={17} aria-hidden />} disabled={loading || busy}
+          onClick={() => openDialog("add")} aria-haspopup="dialog"
+          sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
+          Add customer
+        </Button>
+      </Box>
+    </Box>
 
-    {error && <Alert severity="error">{error}</Alert>}
-    {notice && <Alert severity="success">{notice}</Alert>}
-
-    <Paper component="section" variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ justifyContent: "space-between", p: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Box>
-          <Typography component="h2" variant="h6">Customer directory</Typography>
-          <Typography variant="body2" color="text.secondary" aria-live="polite">
-            {loading ? "Loading customers…" : `${filtered.length} shown · ${customers.length} total · ${activeCount} active`}
+    <Box role="group" aria-label="Filter customers by status" sx={{
+      display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+      "@container fleet-customers (min-width: 500px)": { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
+    }}>
+      {statuses.map(({ value, label, icon: Icon, tone }) => <ButtonBase key={value} type="button" disabled={!loaded}
+        aria-pressed={status === value} onClick={() => setStatus(value)} sx={{
+          ...panel, minHeight: 62, justifyContent: "flex-start", gap: 1, p: { xs: 1, sm: 1.5 }, textAlign: "left",
+          "&:hover": { bgcolor: "#F4F7F0" },
+          "&[aria-pressed=true]": { bgcolor: "#F0F7EF", borderColor: "#ABCBB5", boxShadow: "inset 0 -2px #16734A" },
+          "&.Mui-focusVisible": { outline: "2px solid #16734A", outlineOffset: -2 },
+        }}>
+        <Box component="span" sx={{ ...iconTile, width: { xs: 28, sm: 36 }, height: { xs: 28, sm: 36 }, ...tone }}>
+          <Icon size={17} aria-hidden />
+        </Box>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ ...muted, display: "block", fontWeight: 650 }}>{label}</Typography>
+          <Typography component="span" sx={{ display: "block", mt: .25, fontSize: "1.25rem", fontWeight: 750, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+            {loaded ? number.format(counts[value]) : "—"}
           </Typography>
         </Box>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-          <TextField size="small" label="Search customers" placeholder="Name, contact, phone, or GSTIN" value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { sm: 245 } }}/>
-          <TextField select size="small" label="Status" value={status} onChange={event => setStatus(event.target.value)} sx={{ minWidth: 150 }}>
-            {statuses.map(item => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
-          </TextField>
-        </Stack>
-      </Stack>
-      {loading && <LinearProgress aria-label="Loading customer directory"/>}
+      </ButtonBase>)}
+    </Box>
 
-      {page.rows.map(customer => <Box component="article" key={customer.id} sx={{ p: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr) auto" }, gap: 2, alignItems: "center" }}>
-          <Stack direction="row" spacing={1.5} sx={{ minWidth: 0, alignItems: "center" }}>
-            <Box className="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-forest"><UsersRound size={18} aria-hidden="true"/></Box>
-            <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>{customer.name}</Typography>
-              <Chip size="small" color={customer.status === "ACTIVE" ? "success" : "default"} label={customer.status === "ACTIVE" ? "Active" : "Inactive"}/>
-            </Box>
-          </Stack>
-          <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            {customer.contact_name && <Typography variant="body2" sx={{ fontWeight: 600 }}>{customer.contact_name}</Typography>}
-            {customer.phone && <Typography variant="body2" color="text.secondary">{customer.phone}</Typography>}
-            {customer.email && <Typography variant="body2" color="text.secondary">{customer.email}</Typography>}
-            {!customer.contact_name && !customer.phone && !customer.email && <Typography variant="body2" color="text.secondary">No contact details</Typography>}
-          </Box>
-          <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
-            <Button size="small" onClick={() => openDialog("details", customer)} aria-label={`View details for ${customer.name}`}>View details</Button>
-            <Button variant="outlined" size="small" startIcon={<Pencil size={14}/>} disabled={loading || busy}
-              onClick={() => openDialog("edit", customer)} aria-label={`Edit customer ${customer.name}`}>Edit customer</Button>
-          </Stack>
+    {error && <Alert severity={loaded ? "warning" : "error"}>{error}{loaded ? " Showing the previously loaded customers." : ""}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+
+    <Box component="section" aria-labelledby="customer-directory" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
+      <Box component="header" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
+        <Box>
+          <Typography id="customer-directory" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Customer directory</Typography>
+          {loaded && <Typography aria-live="polite" sx={muted}>
+            {hasFilters ? `${number.format(filtered.length)} of ${number.format(customers.length)} customers`
+              : `${number.format(customers.length)} ${customers.length === 1 ? "customer" : "customers"}`}
+          </Typography>}
         </Box>
-      </Box>)}
-
-      {!loading && !error && !filtered.length && <Stack spacing={1} sx={{ p: 5, textAlign: "center", alignItems: "center" }}>
-        <UsersRound size={24} aria-hidden="true"/>
-        <Typography variant="subtitle2">{customers.length ? "No matching customers" : "No customers yet"}</Typography>
-        <Typography variant="body2" color="text.secondary">{customers.length ? "Try another search or status." : "Add your first customer to start creating transport orders."}</Typography>
-        {customers.length ? <Button onClick={() => { setSearch(""); setStatus(""); }}>Clear filters</Button> :
-          <Button variant="outlined" onClick={() => openDialog("add")}>Add customer</Button>}
-      </Stack>}
-      {filtered.length > 10 && page.controls}
-    </Paper>
-
-    <Dialog open={Boolean(view)} onClose={() => { if (!busy) setView(null); }} fullWidth maxWidth="sm" aria-labelledby="customer-dialog-title">
-      <DialogTitle id="customer-dialog-title">{view === "add" ? "Add customer" : view === "edit" ? "Edit customer" : view === "terms" ? "Edit waiting charges" : selected?.name || "Customer details"}</DialogTitle>
-      <DialogContent dividers>
-        {dialogError && <Alert severity="error" sx={{ mb: 2 }}>{dialogError}</Alert>}
-        {(view === "add" || (view === "edit" && selected)) && <Stack id="customer-form" key={`${view}:${selectedId}`} component="form" spacing={2} onSubmit={save}>
-          {view === "add" ? <TextField autoFocus required label="Business or customer name" name="name" slotProps={{ htmlInput: { maxLength: 180 } }}/> :
-            <Typography variant="subtitle2">{selected?.name}</Typography>}
-          <TextField autoFocus={view === "edit"} label="Contact person" name="contact_name" defaultValue={selected?.contact_name ?? ""} slotProps={{ htmlInput: { maxLength: 160 } }}/>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-            <TextField fullWidth label="Phone" name="phone" type="tel" defaultValue={selected?.phone ?? ""} slotProps={{ htmlInput: { maxLength: 32 } }}/>
-            <TextField fullWidth label="Email" name="email" type="email" defaultValue={selected?.email ?? ""}/>
-          </Stack>
-          <TextField label="GSTIN" name="gstin" defaultValue={selected?.gstin ?? ""} slotProps={{ htmlInput: { maxLength: 15 } }}/>
-          <TextField label="Billing address" name="billing_address" defaultValue={selected?.billing_address ?? ""} multiline minRows={2}/>
-          {view === "add" && <TextField label="Notes" name="notes" multiline minRows={2}/>}
-        </Stack>}
-        {view === "details" && selected && <Stack spacing={2}>
-          <Box component="dl" className="m-0 grid gap-3 sm:grid-cols-2">
-            {[["Contact person", selected.contact_name], ["Phone", selected.phone], ["Email", selected.email],
-              ["GSTIN", selected.gstin], ["Billing address", selected.billing_address], ["Notes", selected.notes]].map(([label, value]) =>
-              <Box key={label} sx={{ minWidth: 0, p: 1.25, borderRadius: 2, bgcolor: "action.hover" }}>
-                <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
-                <Typography component="dd" variant="body2" sx={{ m: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{value || "Not added"}</Typography>
-              </Box>)}
+        <Box sx={{ flex: "1 1 300px", display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+          <TextField size="small" placeholder="Name, contact, phone, or GSTIN" value={search} onChange={event => setSearch(event.target.value)}
+            slotProps={{ htmlInput: { "aria-label": "Search customers" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
+            sx={{ minWidth: 0, flex: "1 1 200px", [wide]: { flex: "0 1 320px" } }} />
+          {hasFilters && <Button size="small" onClick={clearFilters}>Clear filters</Button>}
+        </Box>
+      </Box>
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading customer directory" /> : page.rows.length > 0 ? <>
+        <Box role="table" aria-labelledby="customer-directory" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+          <Box role="rowgroup" sx={{
+            position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
+            [wide]: { position: "static", width: "auto", height: "auto", clipPath: "none" },
+          }}>
+            <Box role="row" sx={{ ...registerRow, py: .9, bgcolor: "#F4F7F1", color: "#53685C", fontSize: ".8125rem", fontWeight: 700 }}>
+              {["Customer", "Contact", "GSTIN", "Waiting charges", "Actions"].map(label => <Box role="columnheader" key={label}>{label}</Box>)}
+            </Box>
           </Box>
-          <Box sx={{ borderTop: 1, borderColor: "divider", pt: 2 }}>
-            <Typography variant="subtitle2">Waiting charges</Typography>
-            <Typography variant="body2" color="text.secondary">Free waiting time · {selected.dock_free_minutes == null ? "Workspace default" : `${selected.dock_free_minutes} min`}</Typography>
-            <Typography variant="body2" color="text.secondary">Charge after free time · {selected.detention_rate_per_hour == null ? "Workspace default" : `${currency.format(Number(selected.detention_rate_per_hour))} per hour`}</Typography>
+          <Box role="rowgroup">
+            {page.rows.map(customer => <CustomerRow key={customer.id} customer={customer} busy={loading || busy} onOpen={openDialog} />)}
           </Box>
-        </Stack>}
-        {view === "terms" && selected && <Stack id="customer-form" key={selected.id} component="form" spacing={2} onSubmit={save}>
-          <Typography variant="body2" sx={{ fontWeight: 700 }}>{selected.name}</Typography>
-          <Typography variant="body2" color="text.secondary">These terms apply to new dock check-ins. Leave a field blank to use the workspace default.</Typography>
-          <TextField type="number" label="Free waiting time (minutes)" name="free" defaultValue={selected.dock_free_minutes ?? ""} slotProps={{ htmlInput: { min: 0, max: 1440, step: 1 } }}/>
-          <TextField type="number" label="Waiting charge (₹ per hour)" name="rate" defaultValue={selected.detention_rate_per_hour ?? ""} slotProps={{ htmlInput: { min: 0, max: 100000, step: 0.01 } }}/>
-        </Stack>}
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={busy} onClick={() => { setDialogError(""); setView(view === "terms" ? "details" : null); }}>{view === "details" ? "Close" : "Cancel"}</Button>
-        {view === "details" ? <Button variant="outlined" disabled={loading || busy || !selected} onClick={() => setView("terms")}>Edit waiting charges</Button> :
-          <Button variant="contained" type="submit" form="customer-form" disabled={busy}>{busy ? "Saving…" : view === "edit" ? "Save changes" : view === "terms" ? "Save waiting charges" : "Save customer"}</Button>}
-      </DialogActions>
-    </Dialog>
+        </Box>
+        {filtered.length > 10 && page.controls}
+      </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+        {!loaded ? <EmptyState kind="error" title="Could not load customers" actionLabel="Retry" onAction={() => void refresh()} />
+          : hasFilters ? <EmptyState kind="search" title="No matching customers" description="Try another name, contact, GSTIN, or status." />
+          : <EmptyState title="No customers yet" description="Add a customer to start creating transport orders." />}
+      </Box>}
+    </Box>
+
+    <CustomerDialog view={view} selected={selected} busy={busy} loading={loading} error={dialogError} onSave={save}
+      onChangeView={next => { setDialogError(""); setView(next); }} />
   </Box>;
+}
+
+function formattedTerms(customer: Customer) {
+  return {
+    free: customer.dock_free_minutes == null ? "Workspace default" : `${number.format(customer.dock_free_minutes)} min`,
+    rate: customer.detention_rate_per_hour == null ? "Workspace default" : `${currency.format(Number(customer.detention_rate_per_hour))} per hour`,
+  };
+}
+
+function CustomerRow({ customer, busy, onOpen }: {
+  customer: Customer; busy: boolean; onOpen: (view: DialogView, customer: Customer) => void;
+}) {
+  const active = customer.status === "ACTIVE";
+  const hasContact = Boolean(customer.contact_name || customer.phone || customer.email);
+  const terms = formattedTerms(customer);
+  return <Box role="row" sx={{
+    ...registerRow, py: 1.25, overflowWrap: "anywhere", "& + &": { borderTop: "1px solid", borderColor: "divider" },
+    [wide]: { ...registerRow[wide], py: 1.1, "&:hover": { bgcolor: "#F8FAF6" } },
+  }}>
+    <Box role="rowheader" sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
+      <Box sx={iconTile}><UsersRound size={17} aria-hidden /></Box>
+      <Box>
+        <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{customer.name}</Typography>
+        <Chip size="small" label={active ? "Active" : "Inactive"} sx={{
+          mt: .25, bgcolor: active ? "#E2F0E5" : "#EEF0ED", color: active ? "#174C35" : "#48564D", fontWeight: 700,
+        }} />
+      </Box>
+    </Box>
+    <Box role="cell" sx={{ minWidth: 0 }}>
+      <Typography aria-hidden sx={mobileLabel}>Contact</Typography>
+      {customer.contact_name && <Typography sx={{ fontSize: ".875rem", fontWeight: 650 }}>{customer.contact_name}</Typography>}
+      {customer.phone && <Typography sx={muted}>{customer.phone}</Typography>}
+      {customer.email && <Typography sx={muted}>{customer.email}</Typography>}
+      {!hasContact && <Typography sx={muted}>No contact details</Typography>}
+    </Box>
+    <Box role="cell" sx={{ minWidth: 0 }}>
+      <Typography aria-hidden sx={mobileLabel}>GSTIN</Typography>
+      <Typography sx={{ fontSize: ".8125rem", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{customer.gstin || "—"}</Typography>
+    </Box>
+    <Box role="cell" sx={{ minWidth: 0, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
+      <Typography aria-hidden sx={mobileLabel}>Waiting charges</Typography>
+      {customer.dock_free_minutes == null && customer.detention_rate_per_hour == null ? <Typography sx={muted}>Workspace defaults</Typography> : <>
+        <Typography sx={muted}>Free time · {terms.free}</Typography>
+        <Typography sx={muted}>Charge · {terms.rate}</Typography>
+      </>}
+    </Box>
+    <Box role="cell" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .5, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
+      <Button size="small" onClick={() => onOpen("details", customer)} aria-label={`View details for ${customer.name}`} aria-haspopup="dialog">View details</Button>
+      <Button size="small" variant="outlined" startIcon={<Pencil size={14} aria-hidden />} disabled={busy}
+        onClick={() => onOpen("edit", customer)} aria-label={`Edit customer ${customer.name}`} aria-haspopup="dialog">Edit customer</Button>
+    </Box>
+  </Box>;
+}
+
+function CustomerDialog({ view, selected, busy, loading, error, onSave, onChangeView }: {
+  view: DialogView | null; selected?: Customer; busy: boolean; loading: boolean; error: string;
+  onSave: (event: FormEvent<HTMLFormElement>) => Promise<void>; onChangeView: (view: DialogView | null) => void;
+}) {
+  const title = view === "add" ? "Add customer" : view === "edit" ? "Edit customer"
+    : view === "terms" ? "Edit waiting charges" : selected?.name || "Customer details";
+  const terms = selected && formattedTerms(selected);
+  return <Dialog open={Boolean(view)} onClose={() => { if (!busy) onChangeView(null); }} fullWidth maxWidth="sm" aria-labelledby="customer-dialog-title">
+    <DialogTitle id="customer-dialog-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750, overflowWrap: "anywhere" }}>
+      <Box component="span" sx={iconTile}><UsersRound size={18} aria-hidden /></Box>{title}
+    </DialogTitle>
+    <DialogContent dividers>
+      {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
+      {(view === "add" || (view === "edit" && selected)) && <Box id="customer-form" key={`${view}:${selected?.id ?? ""}`} component="form" onSubmit={onSave} sx={dialogGrid}>
+        {view === "add" ? <TextField autoFocus required size="small" label="Business or customer name" name="name"
+          slotProps={{ htmlInput: { maxLength: 180 } }} sx={{ gridColumn: "1 / -1" }} />
+          : <Typography sx={{ gridColumn: "1 / -1", fontSize: ".9375rem", fontWeight: 700 }}>{selected?.name}</Typography>}
+        <TextField autoFocus={view === "edit"} size="small" label="Contact person" name="contact_name" defaultValue={selected?.contact_name ?? ""}
+          slotProps={{ htmlInput: { maxLength: 160 } }} sx={{ gridColumn: "1 / -1" }} />
+        <TextField fullWidth size="small" label="Phone" name="phone" type="tel" defaultValue={selected?.phone ?? ""} slotProps={{ htmlInput: { maxLength: 32 } }} />
+        <TextField fullWidth size="small" label="Email" name="email" type="email" defaultValue={selected?.email ?? ""} />
+        <TextField size="small" label="GSTIN" name="gstin" defaultValue={selected?.gstin ?? ""} slotProps={{ htmlInput: { maxLength: 15 } }} />
+        <TextField size="small" label="Billing address" name="billing_address" defaultValue={selected?.billing_address ?? ""}
+          multiline minRows={2} sx={{ gridColumn: "1 / -1" }} />
+        {view === "add" && <TextField size="small" label="Notes" name="notes" multiline minRows={2} sx={{ gridColumn: "1 / -1" }} />}
+      </Box>}
+      {view === "details" && selected && terms && <Box sx={{ display: "grid", gap: 1.5 }}>
+        <Box component="dl" sx={{ ...dialogGrid, m: 0 }}>
+          {[["Contact person", selected.contact_name], ["Phone", selected.phone], ["Email", selected.email],
+            ["GSTIN", selected.gstin], ["Billing address", selected.billing_address], ["Notes", selected.notes]].map(([label, value]) => (
+            <Box key={label} sx={{ minWidth: 0, p: 1, borderRadius: 1.5, border: "1px solid", borderColor: "divider", bgcolor: "#FAFBF8" }}>
+              <Typography component="dt" sx={muted}>{label}</Typography>
+              <Typography component="dd" sx={{ m: 0, fontSize: ".875rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{value || "Not added"}</Typography>
+            </Box>
+          ))}
+        </Box>
+        <Box sx={{ bgcolor: "#F0F7EF", border: "1px solid #DCE8DA", borderRadius: 2, p: 1.25 }}>
+          <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750, mb: .75 }}>Waiting charges</Typography>
+          <Box component="dl" sx={{ ...dialogGrid, m: 0 }}>
+            <Box><Typography component="dt" sx={muted}>Free waiting time</Typography><Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontWeight: 700 }}>{terms.free}</Typography></Box>
+            <Box><Typography component="dt" sx={muted}>Charge after free time</Typography><Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontWeight: 700 }}>{terms.rate}</Typography></Box>
+          </Box>
+        </Box>
+      </Box>}
+      {view === "terms" && selected && <Box id="customer-form" key={selected.id} component="form" onSubmit={onSave} sx={dialogGrid}>
+        <Box sx={{ gridColumn: "1 / -1" }}>
+          <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{selected.name}</Typography>
+          <Typography sx={muted}>These terms apply to new dock check-ins. Leave a field blank to use the workspace default.</Typography>
+        </Box>
+        <TextField size="small" type="number" label="Free waiting time (minutes)" name="free" defaultValue={selected.dock_free_minutes ?? ""}
+          slotProps={{ htmlInput: { min: 0, max: 1440, step: 1 } }} />
+        <TextField size="small" type="number" label="Waiting charge (₹ per hour)" name="rate" defaultValue={selected.detention_rate_per_hour ?? ""}
+          slotProps={{ htmlInput: { min: 0, max: 100000, step: .01 } }} />
+      </Box>}
+    </DialogContent>
+    <DialogActions sx={{ px: 3, py: 1.5 }}>
+      <Button disabled={busy} onClick={() => onChangeView(view === "terms" ? "details" : null)}>{view === "details" ? "Close" : "Cancel"}</Button>
+      {view === "details" ? <Button variant="contained" disableElevation disabled={loading || busy || !selected} onClick={() => onChangeView("terms")}>Edit waiting charges</Button>
+        : <Button variant="contained" disableElevation type="submit" form="customer-form" disabled={busy}>
+          {busy ? "Saving…" : view === "edit" ? "Save changes" : view === "terms" ? "Save waiting charges" : "Save customer"}
+        </Button>}
+    </DialogActions>
+  </Dialog>;
 }

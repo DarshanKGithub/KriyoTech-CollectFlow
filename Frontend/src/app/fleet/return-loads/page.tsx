@@ -1,13 +1,14 @@
 "use client";
 
 import { EmptyState } from "@/components/empty-state";
-import { PageSkeleton } from "@/components/content-skeleton";
+import { ContentSkeleton } from "@/components/content-skeleton";
 import { WorkflowFeedback } from "@/components/workflow-feedback";
 import { AppLink } from "@/components/product-ui";
-import { UiBox, UiButton, UiH1, UiHeader, UiMain, UiSection, UiText } from "@/components/product-ui";
 import { apiFetch } from "@/lib/api";
-import { ArrowRight, MapPin, Truck } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleAlert, Clock3, MapPin, RefreshCw, Route, Truck, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+
+import styles from "./return-loads.module.css";
 
 type Suggestion = {
     id: string;
@@ -22,9 +23,21 @@ type Suggestion = {
     offer: { id: string; status: "OFFERED" | "DECLINED" | "BOOKED"; proposed_amount: string; notes: string; booked_trip_id: string | null } | null;
 };
 
+const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+const offerStatuses = {
+    SUGGESTED: { label: "Suggested", tone: styles.suggested },
+    OFFERED: { label: "Awaiting customer", tone: styles.caution },
+    DECLINED: { label: "Declined", tone: styles.neutral },
+    BOOKED: { label: "Booked", tone: styles.positive },
+};
+
 export default function ReturnLoadsPage() {
     const [rows, setRows] = useState<Suggestion[]>([]);
-    const [message, setMessage] = useState("");
+    const [feedback, setFeedback] = useState<{ message: string; severity: "success" | "error" }>();
+    const [loadError, setLoadError] = useState("");
+    const [loaded, setLoaded] = useState(false);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [actingOn, setActingOn] = useState("");
@@ -36,9 +49,10 @@ export default function ReturnLoadsPage() {
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.error || payload.detail || "Could not load return-load suggestions.");
             setRows(payload.suggestions || []);
-            setMessage("");
+            setLoaded(true);
+            setLoadError("");
         } catch (error) {
-            setMessage(error instanceof Error ? error.message : "Could not load return-load suggestions.");
+            setLoadError(error instanceof Error ? error.message : "Could not load return-load suggestions.");
         } finally {
             setBusy(false);
             setLoading(false);
@@ -48,6 +62,7 @@ export default function ReturnLoadsPage() {
     async function recordOffer(event: FormEvent<HTMLFormElement>, item: Suggestion) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
+        setFeedback(undefined);
         setActingOn(`${item.id}:offer`);
         try {
             const response = await apiFetch(`/fleet/return-loads/${item.source_trip.id}/${item.order.id}/offer`, {
@@ -56,17 +71,25 @@ export default function ReturnLoadsPage() {
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "Could not record the customer offer.");
             await load();
-            setMessage("Offer recorded. Contact the customer through your usual channel; KriyoPay has not sent a message.");
-        } catch (error) { setMessage(error instanceof Error ? error.message : "Could not record the offer."); }
+            setFeedback({ message: "Offer recorded. Contact the customer through your usual channel.", severity: "success" });
+        } catch (error) {
+            setFeedback({ message: error instanceof Error ? error.message : "Could not record the offer.", severity: "error" });
+        }
         finally { setActingOn(""); }
     }
 
     async function offerAction(item: Suggestion, action: "confirm" | "decline", formElement?: HTMLFormElement) {
         const form = formElement ? new FormData(formElement) : null;
+        setFeedback(undefined);
         setActingOn(`${item.id}:${action}`);
         try {
             const body = action === "confirm"
-                ? { customer_accepted: form?.get("customer_accepted") === "on", suitability_confirmed:form?.get("suitability_confirmed")==="on", accepted_amount: form?.get("accepted_amount"), notes: form?.get("notes") }
+                ? {
+                    customer_accepted: form?.get("customer_accepted") === "on",
+                    suitability_confirmed: form?.get("suitability_confirmed") === "on",
+                    accepted_amount: form?.get("accepted_amount"),
+                    notes: form?.get("notes"),
+                }
                 : { notes: form?.get("notes") };
             const response = await apiFetch(`/fleet/return-loads/${item.source_trip.id}/${item.order.id}/${action}`, {
                 method: "POST", body: JSON.stringify(body),
@@ -74,50 +97,169 @@ export default function ReturnLoadsPage() {
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "Could not update this return-load offer.");
             await load();
-            setMessage(action === "confirm" ? `Customer acceptance recorded. ${result.trip_number} is assigned and ready for dispatch.` : "Offer marked as declined.");
-        } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update the offer."); }
+            setFeedback({
+                message: action === "confirm" ? `Customer acceptance recorded. ${result.trip_number} is assigned and ready for dispatch.` : "Offer marked as declined.",
+                severity: "success",
+            });
+        } catch (error) {
+            setFeedback({ message: error instanceof Error ? error.message : "Could not update the offer.", severity: "error" });
+        }
         finally { setActingOn(""); }
     }
 
     useEffect(() => { void load(); }, [load]);
-    if (loading) return <PageSkeleton variant="table" label="Finding possible return loads" />;
 
-    return <UiMain className="w-full min-w-0 space-y-5 px-5 py-8">
-        <UiHeader className="flex flex-wrap items-end justify-between gap-3">
-            <UiBox>
-                <UiText className="text-xs font-bold uppercase tracking-widest text-forest">Fleet · Dispatch</UiText>
-                <UiH1 className="mt-1 text-2xl font-bold">Find a return load</UiH1>
-                <UiText className="mt-1 max-w-3xl text-sm text-slate-500">Find open loads near a delivered truck’s last stop. Suggestions rank location similarity, pickup gap, capacity and historical lane times; review before dispatch.</UiText>
-            </UiBox>
-            <UiButton type="button" onClick={() => void load()} disabled={busy} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold">{busy ? "Refreshing…" : "Refresh"}</UiButton>
-        </UiHeader>
+    const metrics = [
+        { label: "Possible matches", value: rows.length, icon: Route },
+        { label: "Awaiting customer", value: rows.filter(item => item.offer?.status === "OFFERED").length, icon: Clock3 },
+        { label: "Matches with warnings", value: rows.filter(item => item.warnings.length > 0).length, icon: CircleAlert },
+    ];
 
-        {message && <WorkflowFeedback message={message} onRefresh={() => void load()} />}
-        <UiSection className="rounded-xl border border-line bg-white p-4">
-            <UiText className="text-sm font-semibold">{rows.length} possible match{rows.length === 1 ? "" : "es"}</UiText>
-            <UiText className="mt-1 text-xs text-slate-500">These are suggestions only. Check the load, route, driver hours, truck capacity, pickup time, and customer requirements before assigning a truck.</UiText>
-        </UiSection>
+    return <main className={styles.page}>
+        <header className={styles.hero}>
+            <div>
+                <h1>Return Loads</h1>
+                <p>Match open transport orders with trucks near their last delivery stop.</p>
+            </div>
+            <div className={styles.actions}>
+                <AppLink href="/fleet/orders" className={styles.heroLink}>Transport orders <ArrowRight size={15} aria-hidden /></AppLink>
+                <button type="button" className={styles.heroButton} onClick={() => void load()} disabled={loading || busy || Boolean(actingOn)}>
+                    <RefreshCw size={15} aria-hidden />{busy ? "Refreshing…" : "Refresh matches"}
+                </button>
+            </div>
+        </header>
 
-        {rows.length === 0 ? <EmptyState title="No return load found" description="A suggestion appears when an open order begins near a truck’s last delivery stop. Add an open transport order or try again after a delivery." actionLabel="Open transport orders" onAction={() => window.location.assign("/fleet/orders")} /> : <UiBox className="grid gap-4">
-            {rows.map(item => <UiSection key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-sm">
-                <UiBox className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5"><UiBox className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><Truck size={16}/></span><UiText className="text-sm font-semibold text-slate-900">Possible return load</UiText><UiText className="text-xs text-slate-500">Order {item.order.order_number}</UiText></UiBox><UiText className={`rounded-full px-3 py-1 text-xs font-semibold ${item.offer?.status === "BOOKED" ? "bg-emerald-100 text-emerald-800" : item.offer?.status === "OFFERED" ? "bg-amber-100 text-amber-900" : item.offer?.status === "DECLINED" ? "bg-slate-100 text-slate-700" : "bg-blue-50 text-blue-700"}`}>{item.offer?.status === "BOOKED" ? "Booked" : item.offer?.status === "OFFERED" ? "Waiting for customer" : item.offer?.status === "DECLINED" ? "Offer declined" : "Suggested"}</UiText></UiBox>
-                <UiBox className="grid gap-4 p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-                    <UiBox className="min-w-0">
-                        <UiBox className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] md:items-stretch">
-                            <UiBox className="rounded-xl border border-slate-200 p-4"><UiText className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Truck is here</UiText><UiText className="mt-2 text-base font-bold text-slate-900">{item.source_trip.destination}</UiText><UiText className="mt-1 text-xs text-slate-600">{item.source_trip.vehicle} · {item.source_trip.driver}</UiText><UiText className="mt-2 text-[11px] text-slate-500">After trip {item.source_trip.trip_number} · {new Date(item.source_trip.delivered_at).toLocaleString()}</UiText></UiBox>
-                            <UiBox className="hidden items-center justify-center text-emerald-700 md:flex"><ArrowRight size={20}/></UiBox>
-                            <UiBox className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4"><UiText className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Open load</UiText><UiText className="mt-2 text-base font-bold text-slate-900">{item.order.customer}</UiText><UiText className="mt-1 text-sm font-medium text-slate-700">Pick up: {item.order.origin}</UiText><UiText className="mt-1 text-sm font-medium text-slate-700">Deliver to: {item.order.destination}</UiText><UiText className="mt-2 text-[11px] text-slate-500">{item.order.load_quantity ? `${item.order.load_quantity} ${item.order.load_unit}` : "Load size not provided"}{item.order.pickup_due_at ? ` · Pickup ${new Date(item.order.pickup_due_at).toLocaleString()}` : " · Pickup time not set"}</UiText></UiBox>
-                        </UiBox>
-                        <UiBox className="mt-3 flex flex-wrap gap-2"><UiText className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800">{Math.round(item.location_match_score * 100)}% location match</UiText>{item.availability_gap_minutes !== null && <UiText className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">Pickup in about {(item.availability_gap_minutes / 60).toFixed(1)} hours</UiText>}{item.historical_lane.median_travel_minutes !== null && <UiText className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">Past travel time about {Math.round(item.historical_lane.median_travel_minutes / 60)} hours</UiText>}</UiBox>
-                        {item.warnings.length > 0 && <UiBox className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3"><UiText className="mb-1 text-xs font-semibold text-amber-900">Check before assigning</UiText>{item.warnings.map(warning => <UiText key={warning} className="mt-1 text-xs leading-5 text-amber-900">{warning}</UiText>)}</UiBox>}
-                    </UiBox>
-                    <UiBox className="self-start rounded-xl border border-slate-200 bg-slate-50 p-4"><UiText className="text-xs font-semibold text-slate-700">Estimated money for this load</UiText>{item.profitability.status === "ESTIMATED" ? <><UiBox className="mt-3 grid grid-cols-2 gap-3"><UiBox><UiText className="text-[10px] text-slate-500">Estimated cost</UiText><UiText className="mt-1 text-sm font-semibold text-slate-900">₹{Number(item.profitability.estimated_cost).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</UiText></UiBox><UiBox><UiText className="text-[10px] text-slate-500">Estimated profit</UiText><UiText className={`mt-1 text-sm font-bold ${Number(item.profitability.estimated_profit) < 0 ? "text-rose-700" : "text-emerald-800"}`}>₹{Number(item.profitability.estimated_profit).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</UiText></UiBox></UiBox><UiText className="mt-3 border-t border-slate-200 pt-3 text-[11px] text-slate-600">About {item.profitability.estimated_margin_percent}% profit · Based on {item.profitability.sample_count} similar past trips.</UiText></> : <UiText className="mt-2 text-xs leading-5 text-slate-600">No estimate yet. There is not enough past trip information for this route.</UiText>}<UiText className="mt-2 text-[10px] leading-4 text-slate-500">Estimate only. {item.profitability.basis}.</UiText></UiBox>
-                </UiBox>
-                {item.offer?.status === "BOOKED" ? <UiBox className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 bg-emerald-50/50 px-4 py-3 sm:px-5"><UiText className="text-xs font-medium text-emerald-900">Customer accepted. The truck and driver are assigned to a new trip.</UiText><AppLink href="/fleet/dispatch" className="inline-flex items-center gap-2 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white"><Truck size={14}/>Open dispatch</AppLink></UiBox> : <UiBox className="grid gap-3 border-t border-slate-100 bg-slate-50/50 p-4 sm:p-5 lg:grid-cols-2">
-                    <details className="rounded-xl border border-slate-200 bg-white"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-800">{item.offer?.status === "OFFERED" ? "Change customer offer" : "Make an offer"}<UiText className="mt-1 text-xs font-normal text-slate-500">KriyoPay records this; it does not contact the customer.</UiText></summary><UiBox className="border-t border-slate-100 p-4"><form onSubmit={event => void recordOffer(event, item)} className="grid gap-2"><label className="text-xs font-medium text-slate-600">Offer amount<input name="amount" required type="number" min="0.01" step="0.01" defaultValue={item.offer?.proposed_amount || item.order.agreed_amount || ""} aria-label="Proposed freight amount" placeholder="Amount in rupees" className="mt-1 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm"/></label><input name="notes" maxLength={500} defaultValue={item.offer?.notes || ""} aria-label="Offer notes" placeholder="Optional note" className="rounded-lg border border-line bg-white px-3 py-2 text-sm"/><button disabled={Boolean(actingOn)} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold">{actingOn === `${item.id}:offer` ? "Saving…" : "Save offer"}</button></form></UiBox></details>
-                    {item.offer?.status === "OFFERED" && <UiBox className="rounded-xl border border-emerald-200 bg-white p-4"><UiText className="text-sm font-semibold text-slate-900">Customer has replied?</UiText><UiText className="mt-1 text-xs text-slate-500">Confirm only after the customer agrees and you have checked the truck and driver.</UiText><form onSubmit={event => { event.preventDefault(); void offerAction(item, "confirm", event.currentTarget); }} className="mt-3 grid gap-2"><label className="text-xs font-medium text-slate-600">Accepted amount<input name="accepted_amount" required type="number" min="0.01" step="0.01" defaultValue={item.offer.proposed_amount} className="mt-1 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm"/></label><input name="notes" maxLength={500} placeholder="Optional note" aria-label="Acceptance notes" className="rounded-lg border border-line bg-white px-3 py-2 text-sm"/><label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input name="customer_accepted" type="checkbox" required className="mt-0.5"/>Customer agreed to this amount.</label><label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input name="suitability_confirmed" type="checkbox" required className="mt-0.5"/>I checked the truck, load size, route rules, and driver hours.</label><UiBox className="flex flex-wrap gap-2"><button disabled={Boolean(actingOn)} className="rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white">{actingOn === `${item.id}:confirm` ? "Booking…" : "Confirm and assign"}</button><button type="button" disabled={Boolean(actingOn)} onClick={() => void offerAction(item, "decline")} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold">{actingOn === `${item.id}:decline` ? "Saving…" : "Mark declined"}</button></UiBox></form></UiBox>}
-                </UiBox>}
-            </UiSection>)}
-        </UiBox>}
-    </UiMain>;
+        <dl className={styles.metrics} aria-label="Return load summary">
+            {metrics.map(({ label, value, icon: Icon }) => <div key={label} className={styles.metric}>
+                <span className={styles.iconTile}><Icon size={18} aria-hidden /></span>
+                <div><dt>{label}</dt><dd>{loaded ? value : "—"}</dd></div>
+            </div>)}
+        </dl>
+
+        {loadError && <WorkflowFeedback message={loadError} severity="error" />}
+        {feedback && <WorkflowFeedback {...feedback} />}
+
+        <section aria-labelledby="return-load-matches" aria-busy={loading || busy} className={styles.matches}>
+            <header className={styles.sectionHeader}>
+                <h2 id="return-load-matches">Suggested matches</h2>
+                <p>Review the route, load, truck capacity, and driver hours before assigning.</p>
+            </header>
+            {loading ? <ContentSkeleton variant="table" rows={4} label="Finding possible return loads" /> : loaded && (
+                rows.length > 0 ? rows.map(item => <ReturnLoadCard
+                    key={item.id}
+                    item={item}
+                    actingOn={actingOn}
+                    busy={busy}
+                    onOffer={recordOffer}
+                    onAction={offerAction}
+                />) : <div className={styles.card}>
+                    <EmptyState title="No return loads found" description="Matches appear when an open transport order has a pickup near a truck’s last delivery stop." />
+                </div>
+            )}
+        </section>
+    </main>;
+}
+
+function ReturnLoadCard({ item, busy, actingOn, onOffer, onAction }: {
+    item: Suggestion;
+    busy: boolean;
+    actingOn: string;
+    onOffer: (event: FormEvent<HTMLFormElement>, item: Suggestion) => Promise<void>;
+    onAction: (item: Suggestion, action: "confirm" | "decline", form?: HTMLFormElement) => Promise<void>;
+}) {
+    const { order, source_trip: trip, profitability, offer } = item;
+    const status = offerStatuses[offer?.status ?? "SUGGESTED"];
+    const disabled = busy || Boolean(actingOn);
+    const pickup = order.pickup_due_at ? dateTime.format(new Date(order.pickup_due_at)) : "Not scheduled";
+
+    return <article className={styles.card}>
+        <header className={styles.cardHeader}>
+            <div className={styles.identity}>
+                <span className={styles.iconTile}><Route size={18} aria-hidden /></span>
+                <div>
+                    <h3>{order.order_number}</h3>
+                    <p>{order.customer}</p>
+                </div>
+            </div>
+            <div className={styles.tags}>
+                <span className={`${styles.tag} ${styles.suggested}`}>{Math.round(item.location_match_score * 100)}% location match</span>
+                <span className={`${styles.tag} ${status.tone}`}>{status.label}</span>
+            </div>
+        </header>
+
+        <div className={styles.details}>
+            <section className={styles.detail}>
+                <h4><Truck size={16} aria-hidden /> Truck’s last stop</h4>
+                <p className={styles.place}>{trip.destination}</p>
+                <p className={styles.meta}>{trip.vehicle} · {trip.driver}</p>
+                <p className={styles.meta}>Trip {trip.trip_number} · Delivered {dateTime.format(new Date(trip.delivered_at))}</p>
+            </section>
+            <section className={styles.detail}>
+                <h4><MapPin size={16} aria-hidden /> Return route</h4>
+                <p className={styles.route}><span>{order.origin}</span><ArrowRight size={15} role="img" aria-label="to" /><span>{order.destination}</span></p>
+                <p className={styles.meta}>{order.load_quantity ? `${order.load_quantity} ${order.load_unit}` : "Load size pending"}</p>
+                <p className={styles.schedule}>
+                    <span>Pickup</span>
+                    <span className={`${styles.tag} ${order.pickup_due_at ? styles.positive : styles.caution}`}>{pickup}</span>
+                </p>
+                {item.availability_gap_minutes !== null && <p className={styles.meta}>
+                    {Number((item.availability_gap_minutes / 60).toFixed(1))} hr between delivery and pickup
+                </p>}
+                {item.historical_lane.median_travel_minutes !== null && <p className={styles.meta}>
+                    Typical travel time · {Number((item.historical_lane.median_travel_minutes / 60).toFixed(1))} hr
+                </p>}
+            </section>
+            <section className={`${styles.detail} ${styles.financial}`}>
+                <h4><Wallet size={16} aria-hidden /> Freight &amp; profitability</h4>
+                <dl className={styles.money}>
+                    <div><dt>Agreed freight</dt><dd>{order.agreed_amount === null ? "Pending" : currency.format(Number(order.agreed_amount))}</dd></div>
+                    {profitability.status === "ESTIMATED" && <>
+                        <div><dt>Estimated cost</dt><dd>{profitability.estimated_cost === null ? "—" : currency.format(Number(profitability.estimated_cost))}</dd></div>
+                        {profitability.estimated_profit !== null && <div>
+                            <dt>Estimated profit</dt>
+                            <dd className={Number(profitability.estimated_profit) < 0 ? styles.loss : styles.profit}>{currency.format(Number(profitability.estimated_profit))}</dd>
+                        </div>}
+                    </>}
+                </dl>
+                {profitability.status === "ESTIMATED" ? <p className={styles.meta}>
+                    {profitability.estimated_margin_percent !== null && `${profitability.estimated_margin_percent}% margin · `}
+                    Based on {profitability.sample_count} similar trips
+                </p> : <p className={styles.meta}>More trip history is needed for a cost estimate.</p>}
+                <details className={styles.estimate}><summary>Estimate basis</summary><p>{profitability.basis}</p></details>
+            </section>
+        </div>
+
+        {item.warnings.length > 0 && <aside className={styles.warnings}>
+            <h4><CircleAlert size={16} aria-hidden /> Check before assigning</h4>
+            <ul>{item.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+        </aside>}
+
+        {offer?.status === "BOOKED" ? <div className={styles.booked}>
+            <p>Customer accepted. The truck and driver are assigned.</p>
+            <AppLink href="/fleet/dispatch" className={styles.primaryButton}>Open dispatch <ArrowRight size={15} aria-hidden /></AppLink>
+        </div> : <div className={styles.offerArea}>
+            <details className={styles.offerPanel}>
+                <summary>{offer?.status === "OFFERED" ? "Change customer offer" : "Make an offer"}<ChevronDown size={17} aria-hidden /></summary>
+                <form onSubmit={event => void onOffer(event, item)} className={styles.form}>
+                    <p className={styles.meta}>KriyoPay records the offer. Contact the customer through your usual channel.</p>
+                    <label>Offer amount (₹)<input name="amount" required type="number" min="0.01" step="0.01" defaultValue={offer?.proposed_amount || order.agreed_amount || ""} /></label>
+                    <label>Offer notes<input name="notes" maxLength={500} defaultValue={offer?.notes || ""} placeholder="Optional note" /></label>
+                    <button type="submit" disabled={disabled} className={styles.primaryButton}>{actingOn === `${item.id}:offer` ? "Saving…" : "Save offer"}</button>
+                </form>
+            </details>
+            {offer?.status === "OFFERED" && <details className={styles.offerPanel}>
+                <summary>Record customer response<ChevronDown size={17} aria-hidden /></summary>
+                <form onSubmit={event => { event.preventDefault(); void onAction(item, "confirm", event.currentTarget); }} className={styles.form}>
+                    <label>Accepted amount (₹)<input name="accepted_amount" required type="number" min="0.01" step="0.01" defaultValue={offer.proposed_amount} /></label>
+                    <label>Acceptance notes<input name="notes" maxLength={500} placeholder="Optional note" /></label>
+                    <label className={styles.check}><input name="customer_accepted" type="checkbox" required />Customer agreed to this amount.</label>
+                    <label className={styles.check}><input name="suitability_confirmed" type="checkbox" required />I checked the truck, load size, route rules, and driver hours.</label>
+                    <div className={styles.actions}>
+                        <button type="submit" disabled={disabled} className={styles.primaryButton}>{actingOn === `${item.id}:confirm` ? "Booking…" : "Confirm and assign"}</button>
+                        <button type="button" disabled={disabled} onClick={() => void onAction(item, "decline")} className={styles.secondaryButton}>{actingOn === `${item.id}:decline` ? "Saving…" : "Mark declined"}</button>
+                    </div>
+                </form>
+            </details>}
+        </div>}
+    </article>;
 }

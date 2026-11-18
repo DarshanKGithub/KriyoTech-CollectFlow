@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from "@mui/material";
-import { Bell, Clock3, Gauge, RefreshCw } from "lucide-react";
-import { AppLink } from "@/components/product-ui";
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Switch, TextField, Typography } from "@mui/material";
+import { ArrowRight, Bell, Gauge, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { ContentSkeleton } from "@/components/content-skeleton";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 
 type Settings = {
@@ -25,26 +26,95 @@ const sections = {
 } satisfies Record<string, Array<keyof Settings>>;
 type Section = keyof typeof sections;
 
-function SettingsPanel({ title, description, icon, children, onSubmit, dirty, disabled, saving, error, notice }: {
-  title: string; description: string; icon: ReactNode; children: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+const panel = {
+  minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2.5,
+  boxShadow: "0 2px 6px #20372B08",
+};
+const muted = { color: "#53685C", fontSize: ".8125rem", lineHeight: 1.45 };
+const fieldGrid = {
+  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: 1.25,
+};
+const groupStyle = { minWidth: 0, border: 0, m: 0, p: 0 };
+
+function SettingsPanel({ section, title, description, icon, link, children, onSubmit, dirty, disabled, saving, error, notice }: {
+  section: Section; title: string; description: string; icon: ReactNode; link?: { href: string; label: string };
+  children: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   dirty: boolean; disabled: boolean; saving: boolean; error?: string; notice?: string;
 }) {
-  return <Paper component="form" variant="outlined" onSubmit={onSubmit} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3 }}>
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start", mb: 2.5 }}>
-      <Box className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-forest">{icon}</Box>
-      <Box><Typography component="h2" variant="h6">{title}</Typography><Typography variant="body2" color="text.secondary">{description}</Typography></Box>
-    </Stack>
-    <fieldset disabled={disabled} className="m-0 min-w-0 space-y-4 border-0 p-0">{children}</fieldset>
-    {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-    {notice && <Alert severity="success" sx={{ mt: 2 }}>{notice}</Alert>}
-    <Stack direction="row" useFlexGap spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
-      <Button type="submit" variant="contained" disabled={disabled || !dirty}>{saving ? "Saving…" : "Save changes"}</Button>
-      {dirty && <Typography variant="caption" color="text.secondary">Unsaved changes</Typography>}
-    </Stack>
-  </Paper>;
+  const headingId = `fleet-settings-${section}`;
+  return <Box component="form" onSubmit={onSubmit} aria-labelledby={headingId} aria-busy={saving}
+    sx={{ ...panel, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Box component="header" sx={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.25,
+      px: { xs: 1.5, sm: 2 }, py: 1.25, bgcolor: "#F4F7F1", borderBottom: "1px solid", borderColor: "divider",
+    }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+        <Box sx={{ flexShrink: 0, width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "#E5EFE6", color: "#214735" }}>
+          {icon}
+        </Box>
+        <Box>
+          <Typography component="h2" id={headingId} sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{title}</Typography>
+          <Typography sx={muted}>{description}</Typography>
+        </Box>
+      </Box>
+      {link && <Button component={Link} href={link.href} size="small" endIcon={<ArrowRight size={15} aria-hidden />}>{link.label}</Button>}
+    </Box>
+
+    <Box component="fieldset" aria-labelledby={headingId} disabled={disabled}
+      sx={{ ...groupStyle, flex: 1, display: "flex", flexDirection: "column", gap: 1.5, p: { xs: 1.5, sm: 2 } }}>
+      {children}
+      {error && <Alert severity="error">{error}</Alert>}
+      {notice && <Alert severity="success" role="status">{notice}</Alert>}
+    </Box>
+
+    <Box sx={{
+      display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 1, mt: "auto",
+      px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: "#FAFBF8", borderTop: "1px solid", borderColor: "divider",
+    }}>
+      {dirty && !saving && <Chip size="small" label="Unsaved changes" sx={{ bgcolor: "#F8ECD9", color: "#794310", fontWeight: 650 }} />}
+      <Button type="submit" variant="contained" size="small" disableElevation disabled={disabled || !dirty}>
+        {saving ? "Saving…" : "Save changes"}
+      </Button>
+    </Box>
+  </Box>;
 }
 
-export default function FleetReminderSettingsPage() {
+function NotificationOptions({ title, options, selected, onToggle }: {
+  title: string; options: string[][]; selected: string[]; onToggle: (value: string) => void;
+}) {
+  return <Box component="fieldset" sx={groupStyle}>
+    <Typography component="legend" sx={{ mb: .75, fontSize: ".875rem", fontWeight: 750 }}>{title}</Typography>
+    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: .625 }}>
+      {options.map(([value, label]) => {
+        const checked = selected.includes(value);
+        return <FormControlLabel key={value}
+          control={<Checkbox size="small" checked={checked} onChange={() => onToggle(value)} sx={{ p: .75 }} />}
+          label={label} sx={{
+            m: 0, minHeight: 36, pr: .5, border: "1px solid", borderColor: checked ? "#ABCBB5" : "divider", borderRadius: 1.5,
+            bgcolor: checked ? "#F0F7EF" : "#FFFFFF", "& .MuiFormControlLabel-label": { fontSize: ".8125rem", fontWeight: 600, overflowWrap: "anywhere" },
+          }} />;
+      })}
+    </Box>
+  </Box>;
+}
+
+function FleetDefault({ label, description, checked, onChange }: {
+  label: string; description: string; checked: boolean; onChange: (value: boolean) => void;
+}) {
+  return <FormControlLabel labelPlacement="start"
+    control={<Switch checked={checked} onChange={event => onChange(event.target.checked)} slotProps={{ input: { role: "switch" } }} />}
+    label={<Box component="span" sx={{ display: "grid", gap: .25 }}>
+      <Typography component="span" sx={{ fontSize: ".875rem", fontWeight: 700 }}>{label}</Typography>
+      <Typography component="span" sx={muted}>{description}</Typography>
+    </Box>}
+    sx={{
+      m: 0, p: 1, gap: .75, display: "flex", justifyContent: "space-between", borderRadius: 1.5,
+      border: "1px solid", borderColor: "divider", bgcolor: "#F6F8F3",
+      "& .MuiFormControlLabel-label": { minWidth: 0 }, "& .MuiSwitch-root": { flexShrink: 0 },
+    }} />;
+}
+
+export default function FleetSettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [saved, setSaved] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,70 +189,96 @@ export default function FleetReminderSettingsPage() {
     update(key, list.includes(value) ? list.filter(item => item !== value) : [...list, value]);
   };
   const numberField = (key: keyof Pick<Settings, "low_margin_percent" | "fuel_efficiency_tolerance_percent" | "fuel_price_per_litre_alert" | "fuel_cost_per_km_alert" | "route_distance_anomaly_factor" | "escalation_hours" | "dock_free_minutes" | "detention_rate_per_hour">, label: string, min: number, max: number, step: number | "any" = 1) =>
-    <TextField required fullWidth size="small" type="number" label={label} value={settings?.[key] ?? ""}
-      onChange={event => update(key, event.target.value)} slotProps={{ htmlInput: { min, max, step } }}/>;
+    <Box sx={{ minWidth: 0, display: "grid", gap: .5 }}>
+      <Typography component="label" htmlFor={key} sx={{ fontSize: ".8125rem", fontWeight: 650 }}>{label}</Typography>
+      <TextField id={key} required fullWidth size="small" type="number" value={settings?.[key] ?? ""}
+        onChange={event => update(key, event.target.value)} slotProps={{ htmlInput: { min, max, step } }} />
+    </Box>;
 
-  return <Box component="main" className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
+  return <Box component="main" sx={{
+    minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+    px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+    containerType: "inline-size", containerName: "fleet-settings",
+  }}>
+    <Box component="header" sx={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5,
+      minHeight: { sm: 110 }, borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+      background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+    }}>
       <Box>
-        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Settings</Typography>
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>Alerts and reminders</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>Choose who gets reminders, how often overdue items are escalated, and when fleet alerts are raised.</Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Fleet Settings</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
+          Manage fleet notifications, operating thresholds, and day-to-day defaults.
+        </Typography>
       </Box>
-      <Button variant="outlined" startIcon={<RefreshCw size={16}/>} disabled={loading || Boolean(saving) || hasChanges} onClick={() => void load()}>Refresh settings</Button>
-    </Stack>
+      <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} disabled={loading || Boolean(saving) || hasChanges} onClick={() => void load()}
+        sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
+        {loading && settings ? "Refreshing…" : "Refresh settings"}
+      </Button>
+    </Box>
 
     {loadError && <Alert severity="error">{loadError}</Alert>}
-    {loading && !settings && <Typography role="status" variant="body2">Loading fleet settings…</Typography>}
+    {loading && !settings && <Box sx={panel}><ContentSkeleton variant="cards" rows={3} label="Loading fleet settings" /></Box>}
     {settings && <>
-      <SettingsPanel title="Reminders and follow-ups" description="Set the repeat interval for overdue items and choose how your team is notified." icon={<Bell size={18}/>} {...panelProps("reminders")}>
-        <Box sx={{ maxWidth: 320 }}>{numberField("escalation_hours", "Repeat escalation after (hours)", 1, 720)}</Box>
-        <Box component="fieldset" sx={{ border: 0, m: 0, p: 0 }}>
-          <Typography component="legend" variant="subtitle2">Who receives reminders</Typography>
-          <Box className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
-            {roles.map(([value, label]) => <FormControlLabel key={value} control={<Checkbox checked={settings.recipient_roles.includes(value)} onChange={() => toggle("recipient_roles", value)}/>} label={label}/>)}
+      <SettingsPanel section="reminders" title="Reminders and follow-ups" description="Choose when reminders repeat and who receives them."
+        icon={<Bell size={18} aria-hidden />} link={{ href: "/fleet/follow-ups", label: "Open follow-ups" }} {...panelProps("reminders")}>
+        <Box sx={{
+          display: "grid", alignItems: "start", gap: 1.5,
+          "@container fleet-settings (min-width: 680px)": { gridTemplateColumns: "minmax(0, 1.4fr) minmax(0, 1fr)" },
+          "@container fleet-settings (min-width: 1000px)": { gridTemplateColumns: "minmax(0, 1.65fr) minmax(0, .85fr) minmax(0, .75fr)" },
+        }}>
+          <NotificationOptions title="Recipient roles" options={roles} selected={settings.recipient_roles} onToggle={value => toggle("recipient_roles", value)} />
+          <NotificationOptions title="Delivery channels" options={channels} selected={settings.channels} onToggle={value => toggle("channels", value)} />
+          <Box>
+            <Typography sx={{ mb: .75, fontSize: ".875rem", fontWeight: 750 }}>Escalation</Typography>
+            {numberField("escalation_hours", "Repeat escalation after (hours)", 1, 720)}
           </Box>
-        </Box>
-        <Box component="fieldset" sx={{ border: 0, m: 0, p: 0 }}>
-          <Typography component="legend" variant="subtitle2">Delivery channels</Typography>
-          <Stack direction={{ xs: "column", sm: "row" }} useFlexGap spacing={1.5}>
-            {channels.map(([value, label]) => <FormControlLabel key={value} control={<Checkbox checked={settings.channels.includes(value)} onChange={() => toggle("channels", value)}/>} label={label}/>)}
-          </Stack>
         </Box>
       </SettingsPanel>
 
-      <SettingsPanel title="Alert thresholds" description="Set when margins, fuel costs, or unusually long routes need a closer look." icon={<Gauge size={18}/>} {...panelProps("alerts")}>
-        <Box className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {numberField("low_margin_percent", "Low trip margin (%)", 0, 100, "any")}
-          {numberField("fuel_efficiency_tolerance_percent", "Below truck fuel baseline (%)", 0, 80, "any")}
-          {numberField("fuel_price_per_litre_alert", "Fuel price above (₹/L)", 1, 10000, "any")}
-          {numberField("fuel_cost_per_km_alert", "Fuel cost above (₹/km)", 1, 100000, "any")}
-          {numberField("route_distance_anomaly_factor", "Route distance above typical (×)", 1.01, 10, "any")}
-        </Box>
-        <Typography variant="caption" color="text.secondary">A 20% fuel tolerance flags efficiency below 80% of the truck’s baseline. Route distance comparisons need at least three completed trips with odometer readings.</Typography>
-      </SettingsPanel>
+      <Box sx={{
+        display: "grid", gap: { xs: 1.5, sm: 2 }, minWidth: 0,
+        "@container fleet-settings (min-width: 1000px)": { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" },
+      }}>
+        <SettingsPanel section="alerts" title="Alert thresholds" description="Set when margins, fuel costs, or route distance need review."
+          icon={<Gauge size={18} aria-hidden />} link={{ href: "/fleet/alerts", label: "Open trip alerts" }} {...panelProps("alerts")}>
+          <Box sx={fieldGrid}>
+            {numberField("low_margin_percent", "Low trip margin (%)", 0, 100, "any")}
+            {numberField("route_distance_anomaly_factor", "Route distance above typical (×)", 1.01, 10, "any")}
+          </Box>
+          <Box component="fieldset" sx={{ ...groupStyle, pt: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
+            <Typography component="legend" sx={{ pr: 1, fontSize: ".875rem", fontWeight: 750 }}>Fuel thresholds</Typography>
+            <Box sx={fieldGrid}>
+              {numberField("fuel_efficiency_tolerance_percent", "Below truck fuel baseline (%)", 0, 80, "any")}
+              {numberField("fuel_price_per_litre_alert", "Fuel price above (₹/L)", 1, 10000, "any")}
+              {numberField("fuel_cost_per_km_alert", "Fuel cost above (₹/km)", 1, 100000, "any")}
+            </Box>
+          </Box>
+          <Typography sx={muted}>
+            A 20% fuel tolerance flags efficiency below 80% of the truck’s baseline. Route comparisons use at least three completed trips with odometer readings.
+          </Typography>
+        </SettingsPanel>
 
-      <SettingsPanel title="Other fleet defaults" description="Manage salary draft preparation, route estimates, and dock waiting charges." icon={<Clock3 size={18}/>} {...panelProps("operations")}>
-        <Stack spacing={1.5}>
-          <Box>
-            <FormControlLabel control={<Checkbox checked={settings.auto_prepare_settlements} onChange={event => update("auto_prepare_settlements", event.target.checked)}/>} label="Prepare monthly salary drafts automatically"/>
-            <Typography variant="body2" color="text.secondary">Drafts use pay policies and approved trip earnings. Each draft still needs approval.</Typography>
+        <SettingsPanel section="operations" title="Fleet defaults" description="Configure salary drafts, arrival estimates, and dock waiting charges."
+          icon={<SlidersHorizontal size={18} aria-hidden />} {...panelProps("operations")}>
+          <Box sx={{ display: "grid", gap: .75 }}>
+            <FleetDefault label="Prepare monthly salary drafts automatically" checked={settings.auto_prepare_settlements}
+              description="Uses pay policies and approved trip earnings. Each draft requires approval."
+              onChange={value => update("auto_prepare_settlements", value)} />
+            <FleetDefault label="Use Google road and traffic estimates" checked={settings.route_eta_enabled}
+              description="Uses the workspace’s Maps Routes account for dispatch and arrival estimates. Provider charges may apply."
+              onChange={value => update("route_eta_enabled", value)} />
           </Box>
-          <Box>
-            <FormControlLabel control={<Checkbox checked={settings.route_eta_enabled} onChange={event => update("route_eta_enabled", event.target.checked)}/>} label="Use Google road and traffic estimates"/>
-            <Typography variant="body2" color="text.secondary">Uses the workspace’s configured Maps Routes account for dispatch and arrival estimates. Provider charges may apply.</Typography>
+          <Box component="fieldset" sx={{ ...groupStyle, pt: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
+            <Typography component="legend" sx={{ pr: 1, fontSize: ".875rem", fontWeight: 750 }}>Dock waiting charges</Typography>
+            <Box sx={fieldGrid}>
+              {numberField("dock_free_minutes", "Free dock waiting time (minutes)", 0, 1440)}
+              {numberField("detention_rate_per_hour", "Estimated dock waiting charge (₹/hour)", 0, 100000, .01)}
+            </Box>
           </Box>
-        </Stack>
-        <Box className="grid gap-4 sm:grid-cols-2">
-          {numberField("dock_free_minutes", "Free dock waiting time (minutes)", 0, 1440)}
-          {numberField("detention_rate_per_hour", "Estimated dock waiting charge (₹/hour)", 0, 100000, .01)}
-        </Box>
-        <Typography variant="caption" color="text.secondary">The dock schedule uses these values to show estimated waiting charges.</Typography>
-      </SettingsPanel>
+          <Typography sx={muted}>The dock schedule uses these values to estimate waiting charges.</Typography>
+        </SettingsPanel>
+      </Box>
     </>}
-    <div className="flex flex-wrap gap-4 text-sm font-semibold text-forest">
-      <AppLink href="/fleet/follow-ups">Open follow-ups</AppLink>
-      <AppLink href="/fleet/alerts">Open trip alerts</AppLink>
-    </div>
   </Box>;
 }

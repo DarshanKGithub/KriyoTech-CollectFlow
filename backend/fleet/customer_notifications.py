@@ -15,7 +15,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from accounts.permissions import HasTenantMembership
-from .models import ShipmentAccessLink,ShipmentNotice,FleetExceptionCase
+from django.db.models import Exists, OuterRef
+from .models import ShipmentAccessLink,ShipmentNotice,FleetExceptionCase,TripDeliveryProof
 
 
 def provider_status():
@@ -27,11 +28,14 @@ def provider_status():
         "notice":"Accepted means submitted to the provider; it does not confirm delivery to the recipient."}
 
 
-def queue_customer_notices():
+def queue_customer_notices(trip_id=None):
     from .access import fleet_enabled
     from accounts.workspace_access import workspace_is_operational
     count=0;now=timezone.now()
     links=ShipmentAccessLink.objects.filter(revoked_at__isnull=True,expires_at__gt=now,tenant__is_deleted=False).select_related("tenant","trip__transport_order")
+    if trip_id is not None:
+        links = links.filter(trip_id=trip_id)
+    links = links.annotate(has_pod=Exists(TripDeliveryProof.objects.filter(trip_id=OuterRef("trip_id"))))
     for link in links:
         if not workspace_is_operational(link.tenant) or not fleet_enabled(link.tenant, "fleet_notifications"):continue
         trip=link.trip;order=trip.transport_order
@@ -42,9 +46,11 @@ def queue_customer_notices():
         for key,status in events:
             for channel,recipient in (("EMAIL",link.notify_email),("WHATSAPP",link.notify_phone)):
                 if recipient:
-                    delivery_key=hashlib.sha256(f"{link.tenant_id}:{trip.id}:{recipient.casefold()}:{key}:{channel}".encode()).hexdigest()
+                    pod_notice = channel == "EMAIL" and status == "DELIVERED" and trip.delivery_at and link.has_pod
+                    event_key = "delivery:pod-pdf" if pod_notice else key
+                    delivery_key=hashlib.sha256(f"{link.tenant_id}:{trip.id}:{recipient.casefold()}:{event_key}:{channel}".encode()).hexdigest()
                     _,created=ShipmentNotice.objects.get_or_create(delivery_key=delivery_key,
-                        defaults={"link":link,"event_key":key,"channel":channel,"payload":{"recipient":recipient,"order_number":order.order_number,"status":status,
+                        defaults={"link":link,"event_key":event_key,"channel":channel,"payload":{"recipient":recipient,"order_number":order.order_number,"status":status,
                             "eta":trip.predicted_arrival_at.isoformat() if trip.predicted_arrival_at else "Not yet available"}})
                     count+=int(created)
     return count
@@ -55,7 +61,15 @@ def send_notice(notice):
     if notice.channel=="EMAIL":
         if not provider_status()["email_configured"]:return "FAILED","SMTP email is not configured.",""
         try:
-            sent=send_mail(f"Shipment {p['order_number']} update",f"Status: {p['status']}\nEstimated arrival: {p['eta']}\nContact your transporter for shipment queries.",settings.DEFAULT_FROM_EMAIL,[p["recipient"]],fail_silently=False,connection=get_connection(timeout=15))
+            subject = f"Shipment {p['order_number']} update"
+            message = f"Status: {p['status']}\nEstimated arrival: {p['eta']}\nContact your transporter for shipment queries."
+            if notice.event_key == "delivery:pod-pdf":
+                from partners.services import frontend_link
+                from .shipment_portal import delivery_notice_token
+                url = frontend_link(f"/portal/shipment/{delivery_notice_token(notice.link)}")
+                subject = f"Shipment {p['order_number']} delivered"
+                message = f"Your shipment has been delivered. Open your private tracking link to download the proof of delivery PDF:\n\n{url}"
+            sent=send_mail(subject,message,settings.DEFAULT_FROM_EMAIL,[p["recipient"]],fail_silently=False,connection=get_connection(timeout=15))
             return ("ACCEPTED","","") if sent else ("FAILED","Email backend did not accept the message.","")
         except Exception:
             return "UNKNOWN","Email send result is uncertain; check your mail provider before retrying.",""

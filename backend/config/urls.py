@@ -43,7 +43,6 @@ urlpatterns = [
     path("api/v1/admin/", include("admin_console.urls")),
     path("api/v1/admin/settlements/", include(platform_patterns)),
     path("api/v1/settlements/", include("settlements.urls")),
-    path("api/v1/erp/", include("erp.urls")),
     path("api/v1/", include("invoices.urls")),
     path("api/v1/fleet/", include("fleet.urls")),
 ]

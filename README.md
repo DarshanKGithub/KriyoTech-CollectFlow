@@ -1,6 +1,6 @@
 # KriyoPay
 
-KriyoPay is an invoice-to-payment control tower for Indian SMEs. It checks supplier invoices against purchase orders and goods receipts, routes exceptions and approvals, and generates a Tally-ready CSV. The ERP integration workspace now supports reviewed Tally accounting XML exports and posting, plus Dynamics 365 Finance, ERPNext and Zoho Books adapters. Customer connection and accounting mappings are required; see docs/erp-integrations.md for implemented capabilities and remaining production work.
+KriyoPay manages transport operations and invoice-to-payment workflows for Indian SMEs. It tracks transport bookings through delivery and customer collection, and checks supplier invoices against purchase orders and goods receipts before approval and payment.
 
 ## Local development
 
@@ -45,8 +45,6 @@ The compliance area includes line-level tax arithmetic flags and an auditable mo
 The transport fleet module is available at `/fleet`: tenant-scoped trucks, drivers, customers, transport orders, dispatch and trip milestones, delivery proof, reviewed trip costs, customer invoices and collections, effective-dated per-trip/per-kilometre driver pay policies, trip earnings, salary settlements, advance recovery, independent review, private receipt upload, follow-ups, and operational reports. Customer receivables remain separate from supplier payables. Apply Django migrations before using the module.
 
 Purchase order goods receipts support cumulative partial deliveries. Over-receipt tolerance is set in workspace matching controls (default zero); the UI shows ordered, received, remaining, and maximum receivable quantities, and both manual GRNs and CSV imports enforce the configured limit.
-
-Tally export ledger names can be configured at `/exports/settings` for vendors, purchase categories, GST rates, TDS sections, and cost centers. The CSV export remains a reviewed data interchange file; connecting a customer Tally instance or validating ledgers still requires their accountant and local Tally setup.
 
 Obtain a tenant token at `POST /api/v1/auth/login` with email and password. The frontend then discovers active company memberships via `GET /api/v1/auth/workspaces`; send `Authorization: Bearer <access>` and `X-Workspace: <workspace_key>` on tenant-scoped requests. A company owner can manage the branch directory and branch assignments at `/branches` and `/branch-assignments`; branch filtering on business records is still in progress.
 
@@ -93,10 +91,6 @@ Verification:
 python manage.py check
 python manage.py test admin_console
 ```
-
-## ERP and accounting integrations
-
-Open `/integrations/erp` for Microsoft Dynamics 365 Finance, ERPNext, TallyPrime and Zoho Books connections, import reviews, export snapshots and reconciliation. Read [ERP integration architecture and setup](docs/erp-integrations.md) before connecting an accounting system. Full production two-way operation still requires customer sandbox verification and the provider-specific work listed there.
 
 ## Advanced transport platform roadmap
 

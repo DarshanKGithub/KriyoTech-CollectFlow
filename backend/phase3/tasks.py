@@ -125,7 +125,6 @@ def send_daily_operations_digest():
     from fleet.models import FleetFollowUp
     from invoices.models import Invoice
     from exceptions_app.models import InvoiceException
-    from erp.models import ERPRecord, ERPSyncRun
     from notifications.models import Notification, NotificationPreference
     from tenants.models import Tenant
     from django.utils import timezone
@@ -144,8 +143,6 @@ def send_daily_operations_digest():
             "exceptions": InvoiceException.objects.filter(tenant=tenant, status__in=["OPEN", "ASSIGNED"]).count(),
             "bank_rows": BankTransaction.objects.filter(tenant=tenant, status__in=["UNMATCHED", "DUPLICATE"]).count(),
             "fleet_followups": FleetFollowUp.objects.filter(tenant=tenant, status__in=["OPEN", "IN_PROGRESS"]).count(),
-            "erp_errors": ERPRecord.objects.filter(connection__tenant=tenant, status__in=["FAILED", "ERROR", "NEEDS_REVIEW"]).count()
-                + ERPSyncRun.objects.filter(connection__tenant=tenant, status__in=["FAILED", "ERROR"]).count(),
         }
         if not any(counts.values()):
             continue
@@ -159,7 +156,7 @@ def send_daily_operations_digest():
                 continue
             labels = {"invoice_review": "Invoice review", "approvals": "Approvals",
                 "overdue_invoices": "Overdue invoices", "exceptions": "Exceptions",
-                "bank_rows": "Bank rows", "fleet_followups": "Fleet follow-ups", "erp_errors": "ERP sync issues"}
+                "bank_rows": "Bank rows", "fleet_followups": "Fleet follow-ups"}
             summary = " · ".join(f"{labels[key]}: {value}" for key, value in visible_counts.items() if value)
             preference = NotificationPreference.objects.filter(tenant=tenant, user=membership.user).first()
             if preference and preference.preferences.get("daily_digest") is False:

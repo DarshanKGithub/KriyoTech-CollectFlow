@@ -161,7 +161,7 @@ class ConfigurationRepository:
         plan = Plan.objects.get(id=plan_id, is_active=True)
         features = []
 
-        for plan_feature in PlanFeature.objects.filter(plan=plan).select_related("feature"):
+        for plan_feature in PlanFeature.objects.filter(plan=plan, feature__is_active=True).select_related("feature"):
             features.append({
                 "feature_key": plan_feature.feature.key,
                 "feature_name": plan_feature.feature.name,

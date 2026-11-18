@@ -19,6 +19,7 @@ from accounts.permissions import HasTenantMembership
 from .permissions import IsAdminStaff
 from .serializers import AuditSerializer, BillingInvoiceSerializer, FeaturePricingSerializer, FeatureSerializer, PaymentSerializer, PlanSerializer, RefundSerializer, SubscriptionSerializer, TenantSerializer, UsageSerializer
 from .services import entitlements_for
+from .solution_catalog import RETIRED_FEATURE_KEYS
 from .billing import GatewayError, GatewayUnavailable, activate_paid_subscription, gateway_configured, razorpay_request, verify_checkout_signature, verify_webhook_signature
 
 
@@ -96,8 +97,12 @@ class CompanyListCreate(APIView):
                 return Response({"error": "Configure Razorpay before selecting Collect payment now."}, status=503)
             if not cycle_price(plan, billing_cycle) or cycle_price(plan, billing_cycle) <= 0:
                 return Response({"error": "Select a plan and billing cycle with a configured price."}, status=400)
-        try: trial_days = max(1, min(int(data.get("trial_days", plan.trial_days or 14)), 365))
-        except (TypeError, ValueError): return Response({"error": "Trial days must be a number between 1 and 365."}, status=400)
+        trial_enabled = data.get("trial_enabled", plan.trial_days > 0)
+        if not isinstance(trial_enabled, bool):
+            return Response({"error": "Start with trial must be true or false."}, status=400)
+        starts_trial = trial_enabled and not collect_payment
+        if starts_trial and plan.trial_days == 0:
+            return Response({"error": "The selected plan does not offer a trial."}, status=400)
         base_slug = slugify(data.get("workspace_key") or data["company_name"])[:70] or "company"
         workspace_key, suffix = base_slug, 2
         while Tenant.objects.filter(workspace_key=workspace_key).exists():
@@ -113,9 +118,8 @@ class CompanyListCreate(APIView):
             token_hash=hashlib.sha256(invite_token.encode()).hexdigest(), expires_at=timezone.now()+timedelta(days=7), invited_by=request.user)
         from .invitation_delivery import create_invitation_delivery
         invitation_delivery = create_invitation_delivery(invitation, invite_token)
-        status_value = Subscription.Status.TRIAL if data.get("trial_enabled", True) and not collect_payment else Subscription.Status.ONBOARDING
-        days = trial_days if status_value == Subscription.Status.TRIAL else None
-        ends = timezone.now() + timedelta(days=days) if days else None
+        status_value = Subscription.Status.TRIAL if starts_trial else Subscription.Status.ONBOARDING
+        ends = timezone.now() + timedelta(days=plan.trial_days) if starts_trial else None
         sub = Subscription.objects.create(tenant=tenant, plan=plan, status=status_value, billing_cycle=billing_cycle, trial_ends_at=ends, current_period_end=ends)
         audit(request, "COMPANY_ONBOARDED", tenant, tenant, reason=str(data.get("notes", ""))[:500], metadata={"plan": plan.slug, "owner_email": email, "invitation_id": str(invitation.id), "invitation_delivery_status": invitation_delivery.status})
         return Response({"company": TenantSerializer(tenant).data, "subscription": SubscriptionSerializer(sub).data,
@@ -331,8 +335,8 @@ class PlanDetail(APIView):
 class Features(APIView):
     permission_classes = [IsAdminStaff]
     def get(self, request):
-        features = FeatureSerializer(Feature.objects.order_by("sort_order", "name"), many=True).data
-        plan_rows = PlanFeature.objects.select_related("plan", "feature")
+        features = FeatureSerializer(Feature.objects.exclude(key__in=RETIRED_FEATURE_KEYS).order_by("sort_order", "name"), many=True).data
+        plan_rows = PlanFeature.objects.exclude(feature__key__in=RETIRED_FEATURE_KEYS).select_related("plan", "feature")
         return Response({"features": features, "plan_entitlements": [{"plan_id": row.plan_id, "feature_key": row.feature.key, "enabled": row.enabled, "limit_value": row.limit_value, "limit_period": row.limit_period} for row in plan_rows]})
 
 
@@ -344,7 +348,7 @@ class FeaturePricing(APIView):
     def patch(self, request, feature_key):
         if not isinstance(request.data, dict):
             return Response({"error": "Send a JSON object."}, status=400)
-        feature = Feature.objects.select_for_update().filter(key=feature_key).first()
+        feature = Feature.objects.select_for_update().filter(key=feature_key).exclude(key__in=RETIRED_FEATURE_KEYS).first()
         if feature is None:
             return Response({"error": "Feature not found."}, status=404)
         serializer = FeaturePricingSerializer(feature, data=request.data, partial=True)

@@ -26,11 +26,26 @@ class HasTenantMembership(BasePermission):
                 raise PermissionDenied("Driver accounts can only access their fleet workspace.")
         role = membership.role
         path = request.path_info
+        normalized_path = path.rstrip("/") or "/"
         method = request.method.upper()
+        invoice_viewset_path = normalized_path == "/api/v1/invoices"
+        if normalized_path.startswith("/api/v1/invoices/"):
+            # Only the UUID-backed invoice viewset has branch selectors. Other
+            # invoice-related APIs remain fail-closed until they add the same.
+            try:
+                import uuid
+                invoice_tail = normalized_path.removeprefix("/api/v1/invoices/").split("/", 1)
+                uuid.UUID(invoice_tail[0])
+                invoice_viewset_path = len(invoice_tail) == 1 or invoice_tail[1] not in {"approval-history", "custom-fields", "follow-ups"}
+            except (ValueError, AttributeError):
+                invoice_viewset_path = False
         branch_safe_path = (
             (path == "/api/v1/auth/me" and method == "GET")
             or (path == "/api/v1/branches" and method == "GET")
             or (path == "/api/v1/auth/logout" and method == "POST")
+            or path.startswith("/api/v1/purchase-orders")
+            or path.startswith("/api/v1/grns")
+            or invoice_viewset_path
         )
         from accounts.workspace_access import latest_subscription, workspace_access_denial
         subscription = latest_subscription(membership.tenant)
@@ -66,7 +81,7 @@ class HasTenantMembership(BasePermission):
                 allowed = approvers | {Membership.Role.AUDITOR}
             elif path.startswith("/api/v1/payments/instructions/") and path.rstrip("/").endswith("/decision"):
                 allowed = approvers
-        elif path.startswith("/api/v1/exports/") or path.startswith("/api/v1/reports/") or path.startswith("/api/v1/audit-logs"):
+        elif path.startswith("/api/v1/reports/") or path.startswith("/api/v1/audit-logs"):
             allowed = finance | {Membership.Role.AUDITOR} if method in SAFE_METHODS else finance
         elif path.startswith("/api/v1/purchase-orders"):
             allowed = (finance | {Membership.Role.PURCHASE, Membership.Role.AUDITOR}) if method in SAFE_METHODS else finance | {Membership.Role.PURCHASE}
@@ -118,7 +133,6 @@ class HasTenantMembership(BasePermission):
                 feature_key = "invoice_upload"
             else:
                 feature_routes = (
-                    ("/api/v1/exports/tally-csv", "tally_csv_export"), ("/api/v1/tally-mappings", "tally_csv_export"),
                     ("/api/v1/ai-review/", "ai_extraction"),
                     ("/api/v1/purchase-orders", "po_grn_matching"), ("/api/v1/grns", "po_grn_matching"), ("/api/v1/matching/run", "po_grn_matching"),
                     ("/api/v1/duplicate-checks", "duplicate_detection"),
@@ -127,7 +141,7 @@ class HasTenantMembership(BasePermission):
                     ("/api/v1/fleet/", "fleet_management"),
                     ("/api/v1/credit-debit-notes", "credit_debit_notes"), ("/api/v1/custom-fields", "custom_fields"),
                     ("/api/v1/bulk-jobs", "bulk_actions"), ("/api/v1/whatsapp/", "whatsapp_intake"),
-                    ("/api/v1/external/invoices", "api_access"), ("/api/v1/api-keys", "api_access"), ("/api/v1/webhooks", "api_access"), ("/api/v1/erp/", "api_access"),
+                    ("/api/v1/external/invoices", "api_access"), ("/api/v1/api-keys", "api_access"), ("/api/v1/webhooks", "api_access"),
                     ("/api/v1/reports/", "advanced_reports"), ("/api/v1/email-ingestion/logs", "email_invoice_intake"),
                 )
                 feature_key = next((key for route, key in feature_routes if path.startswith(route)), None)
@@ -138,7 +152,7 @@ class HasTenantMembership(BasePermission):
                 action_features = {
                     "extract": "ai_extraction", "confirm-extraction": "po_grn_matching",
                     "submit-for-approval": "approval_workflow", "approve": "approval_workflow",
-                    "reject": "approval_workflow", "export": "tally_csv_export",
+                    "reject": "approval_workflow",
                     "resume-automation": "approval_workflow",
                 }
                 feature_key = action_features.get(invoice_action, feature_key)

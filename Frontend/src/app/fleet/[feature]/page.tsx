@@ -10,9 +10,7 @@ const fleetFeatures: Record<string, {
     "create-trip": { title: "Create a trip" },
     "trip-reports": { title: "Trip reports" },
     "driver-salaries": { title: "Driver salary" },
-    "follow-ups": { title: "Trip follow-ups" },
     trips: { title: "Trip list" },
-    alerts: { title: "Trip alerts" },
 };
 export default function FleetFeatureRoute() {
     const { feature } = useParams<{

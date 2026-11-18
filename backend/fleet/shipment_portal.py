@@ -10,13 +10,22 @@ from django.conf import settings
 from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 from django.utils.html import escape
+from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 from accounts.permissions import HasTenantMembership
-from .models import ShipmentAccessLink, FleetTrip, FleetExceptionCase, TransportInvoice
+from .models import ShipmentAccessLink, FleetTrip, FleetExceptionCase, TransportInvoice, TripDeliveryProof
+from .pod import pod_pdf_response
 from .views import EDIT_ROLES, REVIEW_ROLES, audit
+
+
+def delivery_notice_token(link):
+    signature = salted_hmac(
+        "fleet.shipment-pod-email", f"{link.id}:{link.notify_email}", algorithm="sha256",
+    ).hexdigest()
+    return f"pod.{link.id}.{signature}"
 
 
 class ShipmentLinks(APIView):
@@ -75,7 +84,19 @@ class PublicShipment(APIView):
     def link(self,token,method="GET"):
         from .access import fleet_enabled
         from accounts.workspace_access import workspace_access_denial
-        link=ShipmentAccessLink.objects.filter(token_hash=hashlib.sha256(token.encode()).hexdigest(),expires_at__gt=timezone.now(),revoked_at__isnull=True,tenant__is_deleted=False).select_related("tenant","trip__transport_order__customer","trip__delivery_proof").first()
+        links = ShipmentAccessLink.objects.filter(
+            expires_at__gt=timezone.now(), revoked_at__isnull=True, tenant__is_deleted=False,
+        ).select_related("tenant", "trip__transport_order__customer", "trip__delivery_proof")
+        if token.startswith("pod."):
+            try:
+                link_id = UUID(token.split(".")[1])
+            except ValueError:
+                return None
+            link = links.filter(pk=link_id, notify_email__gt="", consent_note__gt="").first()
+            if not link or not constant_time_compare(token, delivery_notice_token(link)):
+                return None
+        else:
+            link = links.filter(token_hash=hashlib.sha256(token.encode()).hexdigest()).first()
         return link if link and not workspace_access_denial(link.tenant,method=method) and fleet_enabled(link.tenant, "fleet_portal") else None
     def finalize_response(self,request,response,*args,**kwargs):
         response=super().finalize_response(request,response,*args,**kwargs)
@@ -86,7 +107,14 @@ class PublicShipment(APIView):
         if not link:return Response({"error":"This shipment link has expired or was revoked."},status=404)
         trip=link.trip;order=trip.transport_order
         if not order:return Response({"error":"Shipment unavailable."},status=404)
+        epod = TripDeliveryProof.objects.filter(trip_id=link.trip_id, trip__tenant_id=link.tenant_id)
+        delivered = trip.delivery_at is not None
         invoice=TransportInvoice.objects.filter(tenant=link.tenant,trip=trip).exclude(status__in=["DRAFT","CANCELLED"]).first()
+        if download == "pod-pdf":
+            proof = epod.first() if delivered else None
+            if not proof:
+                return Response({"error": "POD PDF is not available."}, status=404)
+            return pod_pdf_response(proof, trip.trip_number)
         if download=="pod":
             proof=trip.delivery_proof
             if not proof or proof.tenant_id!=link.tenant_id:return Response({"error":"Delivery proof is not available."},status=404)
@@ -101,6 +129,7 @@ class PublicShipment(APIView):
         return Response({"order_number":order.order_number,"customer":order.customer.name,"origin":order.origin,"destination":order.destination,
             "status":order.status,"pickup_at":trip.pickup_at,"loaded_at":trip.loaded_at,"delivery_at":trip.delivery_at,
             "eta":trip.predicted_arrival_at,"eta_source":trip.eta_source,"eta_updated_at":trip.route_refreshed_at,
+            "pod_pdf_available": delivered and epod.exists(),
             "delivery_proof_available":bool(trip.delivery_proof_id),"invoice_available":bool(invoice),
             "issues":[{"reference":str(i.id),"status":i.status,"description":i.evidence.get("message"),"resolution":i.public_resolution,"created_at":i.created_at.isoformat()} for i in issues]})
     def post(self,request,token,download=None):

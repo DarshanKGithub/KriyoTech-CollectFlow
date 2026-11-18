@@ -18,6 +18,44 @@ from .models import DriverSalaryRecord, FleetDriver
 
 
 @shared_task
+def prepare_maintenance_work_orders():
+    from tenants.models import Tenant
+    from .maintenance_work_orders import prepare_due_work_orders
+
+    tenants = Tenant.objects.filter(is_deleted=False,
+        fleet_maintenance_records__next_due_odometer_km__isnull=False).distinct()
+    created = sum(prepare_due_work_orders(tenant) for tenant in tenants.iterator(chunk_size=100))
+    return {"drafts_created": created}
+
+
+@shared_task
+def prepare_pending_transport_drafts():
+    """Recheck approved deliveries after holds are fixed or a worker is restarted."""
+    from django.db import DatabaseError
+    from django.db.models import Exists, OuterRef, Q
+    import logging
+
+    from .closeout import delivered_trips, prepare_drafts
+    from .models import FleetTripManifestItem, TransportInvoice
+
+    manifest = FleetTripManifestItem.objects.filter(
+        trip_id=OuterRef("pk"), order__status="DELIVERED", order__customer_invoice__isnull=True
+    ).exclude(status=FleetTripManifestItem.Status.CANCELLED)
+    primary_invoice = TransportInvoice.objects.filter(order_id=OuterRef("transport_order_id"))
+    candidates = delivered_trips().filter(status=FleetTrip.Status.APPROVED).filter(
+        Q(Exists(manifest)) | (Q(transport_order__status="DELIVERED") & ~Q(Exists(primary_invoice)))
+    ).order_by("pk")
+    created = failed = 0
+    for trip in candidates.only("id").iterator(chunk_size=100):
+        try:
+            created += sum(result["created"] for result in prepare_drafts(trip))
+        except DatabaseError:
+            logging.getLogger(__name__).exception("Could not prepare invoice drafts for trip %s", trip.pk)
+            failed += 1
+    return {"drafts_created": created, "failed_trips": failed}
+
+
+@shared_task
 def prune_fleet_location_history(batch_size=5000):
     """Delete an auditable, bounded batch of expired raw GPS history and stale projections."""
     import os

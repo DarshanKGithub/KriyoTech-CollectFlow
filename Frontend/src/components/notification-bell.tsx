@@ -63,10 +63,23 @@ export function NotificationBell({ access }: { access: NavigationAccess | null }
     finally { setBusy(""); }
   }
   return <>
-    <IconButton aria-label={error ? "Notifications unavailable" : `Notifications, ${unread} unread`} aria-haspopup="dialog" aria-expanded={Boolean(anchor)} aria-controls={anchor ? "notification-preview" : undefined} onClick={event => { setAnchor(event.currentTarget); void refresh(); }}>
-      <Badge badgeContent={error ? "!" : unread} color={error ? "warning" : "error"} max={99}><Bell size={20} /></Badge>
+    <IconButton aria-label={error ? "Notifications unavailable" : `Notifications, ${unread} unread`} aria-haspopup="dialog" aria-expanded={Boolean(anchor)} aria-controls={anchor ? "notification-preview" : undefined}
+      onClick={event => { setAnchor(event.currentTarget); void refresh(); }}
+      sx={{
+        width: 44, height: 44, borderRadius: 1.5, border: '1px solid #DDE5DC',
+        color: '#234A37', bgcolor: '#F6F8F1',
+        '&:hover, &[aria-expanded="true"]': { bgcolor: '#E2F0E5', borderColor: '#C7DFCD' },
+      }}>
+      <Badge badgeContent={error ? "!" : unread} color={error ? "warning" : "error"} max={99}
+        sx={{ '& .MuiBadge-badge': { border: '2px solid #F6F8F1', fontWeight: 700, fontSize: '.6875rem' } }}>
+        <Bell size={19} aria-hidden />
+      </Badge>
     </IconButton>
-    <Popover id="notification-preview" open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }} slotProps={{ paper: { role: "dialog", "aria-label": "Notifications", sx: { width: 400, maxWidth: "calc(100vw - 24px)", maxHeight: "75vh", p: 2 } } }}>
+    <Popover id="notification-preview" open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
+      slotProps={{ paper: { role: "dialog", "aria-label": "Notifications", sx: {
+        width: 400, maxWidth: "calc(100vw - 24px)", maxHeight: "75vh", p: 2, mt: 1,
+        border: '1px solid var(--brand-border)', borderRadius: 2, boxShadow: '0 12px 32px rgba(31, 61, 43, .12)',
+      } } }}>
       <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}><Typography variant="h6">Notifications</Typography><Button onClick={() => void refresh()}>Refresh</Button></Stack>
       {error && <Alert severity="error">{error}</Alert>}
       {loading ? <ContentSkeleton variant="cards" rows={2} label="Loading notifications" /> : !visible.length ? <EmptyState title="No notifications yet" description="Your workspace alerts will appear here." /> : <List disablePadding>{visible.slice(0, 8).map(row => <ListItem key={row.id} disableGutters sx={{ borderBottom: "1px solid", borderColor: "divider", alignItems: "flex-start", gap: 1, py: 1.5 }}>

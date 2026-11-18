@@ -1,6 +1,7 @@
 """Read-only, explainable resource suggestions for an open transport order."""
 import unicodedata
 from uuid import UUID
+from django.utils import timezone
 
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,6 +9,7 @@ from rest_framework.views import APIView
 from accounts.permissions import HasTenantMembership
 from accounts.models import Membership
 from .compatibility import load_compatibility
+from .maintenance_availability import maintenance_exclusions
 from .models import FleetDriver, FleetMaintenanceRecord, FleetTrip, FleetVehicle, TransportOrder
 
 
@@ -55,6 +57,9 @@ class FleetDispatchRecommendations(APIView):
         drivers = list(FleetDriver.objects.filter(
             tenant=request.tenant, status=FleetDriver.Status.ACTIVE,
         ).order_by("name")[:1000])
+        now = timezone.now()
+        maintenance = maintenance_exclusions(request.tenant, max(now, order.pickup_due_at or now),
+            order.delivery_due_at, [vehicle.pk for vehicle in vehicles])
 
         last_stops = {}
         for trip in FleetTrip.objects.filter(
@@ -67,10 +72,12 @@ class FleetDispatchRecommendations(APIView):
                 )
 
         excluded = {"busy_vehicles": 0, "open_breakdowns": 0, "incompatible_vehicles": 0,
-                    "busy_drivers": 0}
+                    "busy_drivers": 0, "maintenance_bookings": len(maintenance)}
         suggestions = []
         order_origin = _place_key(order.origin)
         for vehicle in vehicles:
+            if vehicle.pk in maintenance:
+                continue
             if vehicle.id in busy_vehicle_ids:
                 excluded["busy_vehicles"] += 1
                 continue
@@ -121,6 +128,7 @@ class FleetDispatchRecommendations(APIView):
             "vehicles": suggestions[:10],
             "drivers": available_drivers,
             "excluded": excluded,
+            "maintenance_conflicts": list(maintenance.values()),
             "automatically_assigned": False,
             "limitations": [
                 "This is a rule-based shortlist, not a route solver. It uses text compatibility and recorded trip data only.",

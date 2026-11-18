@@ -153,12 +153,22 @@ class TransportInvoiceCreateSerializer(serializers.Serializer):
 
 
 class TransportCollectionCreateSerializer(serializers.Serializer):
+    source_account_id = serializers.UUIDField(required=False)
+    currency = serializers.ChoiceField(choices=["INR"], required=False)
     amount = serializers.DecimalField(max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
     received_date = serializers.DateField(required=False)
     method = serializers.ChoiceField(choices=TransportCollection.Method.choices, required=False)
     reference = serializers.CharField(max_length=120, required=False, allow_blank=True)
     idempotency_key = serializers.UUIDField(required=False)
     notes = serializers.CharField(max_length=240, required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        bank_methods = {TransportCollection.Method.BANK, TransportCollection.Method.UPI, TransportCollection.Method.CHEQUE}
+        method = attrs.get("method", TransportCollection.Method.BANK)
+        # Requests from older clients may omit both fields and use legacy verification.
+        if "currency" in attrs and method in bank_methods and not attrs.get("source_account_id"):
+            raise serializers.ValidationError({"error": "Select a receiving bank account for this payment method."})
+        return attrs
 
 
 class TripRevenueLineSerializer(serializers.ModelSerializer):
@@ -239,10 +249,12 @@ class FleetTripSerializer(serializers.ModelSerializer):
     delivery_proof_name = serializers.CharField(source="delivery_proof.filename", read_only=True, default=None)
     manifest_items = serializers.SerializerMethodField()
     stops = serializers.SerializerMethodField()
+    pod_available = serializers.BooleanField(read_only=True, default=False)
+    delivery_exception = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = FleetTrip
-        fields = ["id", "trip_number", "vehicle_id", "driver_id", "transport_order_id", "vehicle", "driver", "transport_order", "manifest_items", "stops", "customer_reference", "origin", "destination", "load_state", "starts_at", "ends_at", "pickup_at", "loaded_at", "delivery_at", "predicted_arrival_at", "eta_source", "eta_error_minutes", "delay_reason", "odometer_start", "odometer_end", "delivery_proof_id", "delivery_proof_name", "delivery_signature_name", "status", "review_note", "revenue_lines", "expense_lines", "revenue_total", "expense_total", "margin", "driver_earning", "created_at", "updated_at"]
+        fields = ["id", "trip_number", "vehicle_id", "driver_id", "transport_order_id", "vehicle", "driver", "transport_order", "manifest_items", "stops", "pod_available", "delivery_exception", "customer_reference", "origin", "destination", "load_state", "starts_at", "ends_at", "pickup_at", "loaded_at", "delivery_at", "predicted_arrival_at", "eta_source", "eta_error_minutes", "delay_reason", "odometer_start", "odometer_end", "delivery_proof_id", "delivery_proof_name", "delivery_signature_name", "status", "review_note", "revenue_lines", "expense_lines", "revenue_total", "expense_total", "margin", "driver_earning", "created_at", "updated_at"]
         read_only_fields = ["id", "status", "review_note", "pickup_at", "loaded_at", "delivery_at", "predicted_arrival_at", "eta_source", "eta_error_minutes", "delivery_proof_name", "revenue_lines", "expense_lines", "revenue_total", "expense_total", "margin", "created_at", "updated_at"]
 
     def get_vehicle(self, obj):

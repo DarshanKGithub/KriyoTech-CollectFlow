@@ -18,7 +18,7 @@ export function OverviewPriorityChart({ aging, byStatus }: {
 }) {
   const theme = useTheme();
   const primary = theme.palette.primary.main;
-  const secondary = theme.palette.mode === "dark" ? "#A4B697" : "#607D57";
+  const secondary = "#607D57";
   const rows = aging
     ? aging.map(item => ({ label: buckets[item.bucket] || item.bucket, value: Number(item.amount) }))
     : [

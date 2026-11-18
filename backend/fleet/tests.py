@@ -5,7 +5,101 @@ from rest_framework.test import APIClient
 
 from accounts.models import Membership, User
 from tenants.models import Tenant
-from .models import DriverSalaryPayment, DriverSalaryRecord, FleetDriver, FleetTrip, FleetVehicle
+from .models import DriverSalaryPayment, DriverSalaryRecord, FleetCustomer, FleetDriver, FleetTrip, FleetVehicle
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("use_contract", [False, True])
+def test_transport_booking_to_customer_payment_record(use_contract):
+    tenant = Tenant.objects.create(name="Shipment test", workspace_key="shipment-test")
+    owner = User.objects.create_user(username="shipment-owner", email="shipment-owner@example.test")
+    Membership.objects.create(tenant=tenant, user=owner, role="OWNER")
+    reviewer = User.objects.create_user(username="shipment-reviewer", email="shipment-reviewer@example.test")
+    Membership.objects.create(tenant=tenant, user=reviewer, role="APPROVER")
+    customer = FleetCustomer.objects.create(tenant=tenant, name="Test customer")
+    driver = FleetDriver.objects.create(tenant=tenant, name="Test driver")
+    truck = FleetVehicle.objects.create(tenant=tenant, registration_number="KA01AA9823", normalized_registration="KA01AA9823")
+    client = APIClient(HTTP_X_WORKSPACE=tenant.workspace_key)
+    client.force_authenticate(user=owner)
+
+    def post(path, payload, expected):
+        response = client.post("/api/v1/fleet/" + path, payload, format="json")
+        assert response.status_code == expected, response.data
+        return response.data
+
+    order = post("orders", {
+        "customer_id": str(customer.id), "order_number": "E2E-BOOKING", "origin": "Hub A",
+        "destination": "Hub B", "agreed_amount": "1200.00",
+    }, 201)
+    if use_contract:
+        from django.utils import timezone
+
+        contract = post("ar/contracts", {
+            "customer": str(customer.id), "reference": "QA-RATE-1",
+            "starts_on": timezone.localdate().isoformat(), "freight_rate": "1200.00", "payment_days": 15,
+        }, 201)
+        service_rate = post(f"ar/contracts/{contract['id']}/rates", {
+            "code": "handling", "name": "Handling", "unit": "pallet", "unit_rate": "50.00",
+        }, 201)
+    trip = post("trips", {
+        "trip_number": "E2E-TRIP", "transport_order_id": order["id"],
+        "vehicle_id": str(truck.id), "driver_id": str(driver.id),
+    }, 201)
+    path = f"trips/{trip['id']}"
+    if use_contract:
+        service = client.put(f"/api/v1/fleet/ar/{path}/services", {
+            "order_id": order["id"], "rate_id": service_rate["id"], "quantity": "2",
+        }, format="json")
+        assert service.status_code == 201, service.data
+    post(path + "/start", {"odometer_start": "1000"}, 200)
+    pickup, delivery = trip["stops"]
+    for stop in (pickup, delivery):
+        stop_path = f"{path}/stops/{stop['id']}"
+        post(stop_path + "/arrive", {}, 200)
+        post(stop_path + "/complete", {}, 200)
+    post(path + "/complete", {"odometer_end": "1100", "delivery_signature_name": "Test receiver"}, 200)
+    from .models import TransportInvoice
+    assert not TransportInvoice.objects.filter(tenant=tenant).exists()
+    queue = client.get("/api/v1/fleet/ready-to-bill").data["results"]["trips"]
+    assert queue[0]["state"] == "MISSING"
+    post(path + "/submit", {}, 200)
+    client.force_authenticate(user=reviewer)
+    post(path + "/approve", {}, 200)
+    client.force_authenticate(user=owner)
+    invoices = client.get("/api/v1/fleet/customer-invoices").data
+    assert len(invoices) == 1
+    invoice = invoices[0]
+    assert invoice["status"] == "DRAFT"
+    if use_contract:
+        assert invoice["billing_snapshot"]["contract_reference"] == "QA-RATE-1"
+        assert [line["amount"] for line in invoice["billing_snapshot"]["lines"]] == ["1200.00", "100.00"]
+    else:
+        assert invoice["billing_snapshot"]["rate_source"] == "AGREED_ORDER"
+        assert invoice["amount"] == "1200.00"
+    assert client.get("/api/v1/fleet/ready-to-bill").data["results"]["trips"][0]["state"] == "REVIEW"
+    post(f"ready-to-bill/{trip['id']}/prepare", {}, 200)
+    post(f"ar/orders/{order['id']}/draft", {}, 409)
+    assert TransportInvoice.objects.filter(tenant=tenant).count() == 1
+    invoice_path = f"customer-invoices/{invoice['id']}"
+    post(invoice_path + "/issue", {}, 200)
+    assert client.get("/api/v1/fleet/ready-to-bill").data["results"]["trips"][0]["state"] == "INVOICED"
+    payment = {"amount": "1300.00" if use_contract else "1200.00", "reference": "TEST-COLLECTION"}
+    if use_contract:
+        from settlements.models import SourceAccount
+
+        account = SourceAccount.objects.create(tenant=tenant, scope="TENANT", kind="BANK",
+            provider="BANK", name="Demo receiving account", external_reference="DEMO-AR", currency="INR")
+        options = client.get("/api/v1/fleet/customer-invoices/collection-accounts")
+        assert options.status_code == 200
+        assert [str(row["id"]) for row in options.data] == [str(account.pk)]
+        payment.update(source_account_id=str(account.pk), currency="INR", method="BANK")
+    paid = post(invoice_path + "/collections", payment, 201)
+    if use_contract:
+        assert paid["collections"][0]["source_account"] == str(account.pk)
+        assert paid["collections"][0]["currency"] == "INR"
+    assert paid["status"] == "PAID"
+    assert paid["outstanding_amount"] == "0.00"
+    assert paid["order"]["id"] == order["id"]
 
 
 @pytest.mark.django_db

@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
-import { FileText, RefreshCw, Upload } from "lucide-react";
+import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
+import { ChevronDown, CircleCheck, Clock3, FileText, RefreshCw, Search, TriangleAlert, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useListPagination } from "@/components/list-pagination";
+import { ContentSkeleton } from "@/components/content-skeleton";
+import { EmptyState } from "@/components/empty-state";
+import { UiSelect } from "@/components/product-ui";
 
 type DocumentRow = {
   id: string;
@@ -28,19 +31,42 @@ const kinds: Record<string, string> = {
   CONSIGNMENT_NOTE: "Consignment note / lorry receipt",
   PROOF_OF_DELIVERY: "Proof of delivery",
 };
-const statuses: Record<string, { label: string; color: "info" | "warning" | "success" | "error" }> = {
-  EXTRACTING: { label: "Reading file", color: "info" },
-  NEEDS_REVIEW: { label: "Needs review", color: "warning" },
-  FAILED: { label: "Could not read file", color: "error" },
-  CONFIRMED: { label: "Confirmed", color: "success" },
+const statuses: Record<string, { label: string; bgcolor: string; color: string }> = {
+  EXTRACTING: { label: "Reading file", bgcolor: "#E9F0F4", color: "#31586A" },
+  NEEDS_REVIEW: { label: "Needs review", bgcolor: "#F8ECD9", color: "#794310" },
+  FAILED: { label: "Could not read file", bgcolor: "#F9E7E6", color: "#932F36" },
+  CONFIRMED: { label: "Confirmed", bgcolor: "#E2F0E5", color: "#174C35" },
 };
 const fieldLabel = (key: string) => key.replaceAll("_", " ").replace(/^./, first => first.toUpperCase());
+
+const number = new Intl.NumberFormat("en-IN");
+const timestamp = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const panel = {
+  minWidth: 0, bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider", borderRadius: 2.5,
+  boxShadow: "0 2px 6px #20372B08",
+};
+const muted = { color: "#53685C", fontSize: ".8125rem", lineHeight: 1.45 };
+const iconTile = {
+  width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0,
+  borderRadius: 2, bgcolor: "#E5EFE6", color: "#214735",
+};
+const dialogTitle = { display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 };
+const wide = "@container logistics-documents (min-width: 960px)";
+const registerRow = {
+  display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", alignItems: "start",
+  px: { xs: 1.5, sm: 2 }, gap: { xs: 1, sm: 1.5 },
+  [wide]: { gridTemplateColumns: "minmax(0, 1.5fr) minmax(0, 1fr) minmax(120px, .85fr) minmax(130px, .85fr) 145px", alignItems: "center" },
+};
+const mobileLabel = { ...muted, fontSize: ".75rem", fontWeight: 700, [wide]: { display: "none" } };
+const needsReview = (row: DocumentRow) => row.status === "NEEDS_REVIEW" || row.status === "FAILED";
+const typeLabel = (row: DocumentRow) => kinds[row.kind] || row.kind;
 
 export default function LogisticsDocumentsPage() {
   const [rows, setRows] = useState<DocumentRow[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -60,6 +86,7 @@ export default function LogisticsDocumentsPage() {
       if (!response.ok) throw new Error(result.error || "Could not load documents.");
       if (version === requestVersion.current) {
         setRows(Array.isArray(result) ? result : []);
+        setLoaded(true);
         setError("");
       }
     } catch (cause) {
@@ -107,6 +134,7 @@ export default function LogisticsDocumentsPage() {
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setDialogError("");
@@ -163,162 +191,296 @@ export default function LogisticsDocumentsPage() {
   }
 
   const selected = rows.find(row => row.id === selectedId);
-  const canConfirm = selected?.status === "NEEDS_REVIEW" || selected?.status === "FAILED";
   const query = search.trim().toLowerCase();
   const filtered = rows.filter(row =>
     (!kindFilter || row.kind === kindFilter) &&
-    (!statusFilter || row.status === statusFilter || (statusFilter === "NEEDS_REVIEW" && row.status === "FAILED")) &&
+    (!statusFilter || row.status === statusFilter || (statusFilter === "NEEDS_REVIEW" && needsReview(row))) &&
     [row.filename, row.trip_number, row.order_number, kinds[row.kind]].join(" ").toLowerCase().includes(query));
-  const page = useListPagination(filtered, `${search}:${kindFilter}:${statusFilter}`, "Logistics documents");
+  const page = useListPagination(filtered, `${query}:${kindFilter}:${statusFilter}`, "Logistics documents");
   const summaries = [
-    { value: "", label: "All documents", count: rows.length },
-    { value: "NEEDS_REVIEW", label: "Needs attention", count: rows.filter(row => ["NEEDS_REVIEW", "FAILED"].includes(row.status)).length },
-    { value: "EXTRACTING", label: "Reading file", count: rows.filter(row => row.status === "EXTRACTING").length },
-    { value: "CONFIRMED", label: "Confirmed", count: rows.filter(row => row.status === "CONFIRMED").length },
+    { value: "", label: "All documents", count: rows.length, icon: FileText, bgcolor: "#E5EFE6", color: "#214735" },
+    { ...statuses.NEEDS_REVIEW, value: "NEEDS_REVIEW", label: "Needs attention", count: rows.filter(needsReview).length, icon: TriangleAlert },
+    { ...statuses.EXTRACTING, value: "EXTRACTING", count: rows.filter(row => row.status === "EXTRACTING").length, icon: Clock3 },
+    { ...statuses.CONFIRMED, value: "CONFIRMED", count: rows.filter(row => row.status === "CONFIRMED").length, icon: CircleCheck },
   ];
 
-  return <Box component="main" className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
-      <Box>
-        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Documents</Typography>
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>Logistics documents</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>Find e-way bills, lorry receipts, and delivery proof linked to trips and orders.</Typography>
-      </Box>
-      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
-        <Button variant="outlined" startIcon={<RefreshCw size={16}/>} disabled={loading || busy} onClick={() => void refresh()}>Refresh</Button>
-        <Button variant="contained" startIcon={<Upload size={16}/>} disabled={busy || loading} onClick={() => { setDialogError(""); setUploadOpen(true); }}>Upload document</Button>
-      </Stack>
-    </Stack>
-    {error && <Alert severity="error">{error}</Alert>}
-    {notice && <Alert severity="success">{notice}</Alert>}
+  const hasFilters = Boolean(query || kindFilter || statusFilter);
+  const clearFilters = () => { setSearch(""); setKindFilter(""); setStatusFilter(""); };
 
-    <Box role="group" aria-label="Filter documents by status" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {summaries.map(item => <Button key={item.value} variant="outlined" aria-pressed={statusFilter === item.value}
-        onClick={() => setStatusFilter(statusFilter === item.value ? "" : item.value)}
-        sx={{ justifyContent: "space-between", gap: 1, p: 2, bgcolor: statusFilter === item.value ? "action.selected" : "background.paper", borderColor: statusFilter === item.value ? "primary.main" : "divider" }}>
-        {item.label}<Typography component="span" sx={{ fontWeight: 750 }}>{loading && !rows.length ? "—" : item.count}</Typography>
-      </Button>)}
+  return <Box component="main" sx={{
+    minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 },
+    px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: "#FAF9F5", color: "#20372B",
+    containerType: "inline-size", containerName: "logistics-documents",
+  }}>
+    <Box component="header" sx={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5,
+      minHeight: { sm: 110 }, borderRadius: 2.5, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
+      background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+    }}>
+      <Box>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
+          Logistics Documents
+        </Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
+          Upload and review e-way bills, lorry receipts, and proof of delivery by trip or order.
+        </Typography>
+      </Box>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} disabled={loading || busy} onClick={() => void refresh()}
+          sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
+          {loading && loaded ? "Refreshing…" : "Refresh"}
+        </Button>
+        <Button variant="contained" disableElevation startIcon={<Upload size={16} aria-hidden />} disabled={busy || loading} aria-haspopup="dialog"
+          onClick={() => { setDialogError(""); setUploadOpen(true); }}
+          sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
+          Upload document
+        </Button>
+      </Box>
     </Box>
 
-    <Paper component="section" variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ justifyContent: "space-between", p: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Box>
-          <Typography component="h2" variant="h6">Saved documents</Typography>
-          <Typography variant="body2" color="text.secondary" aria-live="polite">{loading ? "Loading documents…" : `${filtered.length} shown · ${rows.length} total`}</Typography>
+    <Box role="group" aria-label="Filter documents by status" sx={{
+      display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
+      "@container logistics-documents (min-width: 650px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
+    }}>
+      {summaries.map(({ value, label, count, icon: Icon, bgcolor, color }) => <ButtonBase key={value} type="button" disabled={!loaded}
+        aria-pressed={statusFilter === value} onClick={() => setStatusFilter(statusFilter === value ? "" : value)} sx={{
+          ...panel, minHeight: 62, justifyContent: "flex-start", gap: 1, p: { xs: 1, sm: 1.5 }, textAlign: "left",
+          "&:hover": { bgcolor: "#F4F7F0" },
+          "&[aria-pressed=true]": { bgcolor: "#F0F7EF", borderColor: "#ABCBB5", boxShadow: "inset 0 -2px #16734A" },
+          "&.Mui-focusVisible": { outline: "2px solid #16734A", outlineOffset: -2 },
+        }}>
+        <Box component="span" sx={{ ...iconTile, width: { xs: 28, sm: 36 }, height: { xs: 28, sm: 36 }, bgcolor, color }}>
+          <Icon size={17} aria-hidden />
         </Box>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-          <TextField size="small" label="Search documents" placeholder="File name, trip, or order" value={search} onChange={event => setSearch(event.target.value)}/>
-          <TextField select size="small" label="Document type" value={kindFilter} onChange={event => setKindFilter(event.target.value)} sx={{ minWidth: 180 }}>
-            <MenuItem value="">All types</MenuItem>
-            {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-          </TextField>
-        </Stack>
-      </Stack>
-      {page.rows.map(row => {
-        const status = statuses[row.status];
-        const needsReview = row.status === "NEEDS_REVIEW" || row.status === "FAILED";
-        return <Stack component="article" key={row.id} direction={{ xs: "column", sm: "row" }} spacing={2}
-          sx={{ p: 2, borderBottom: 1, borderColor: "divider", alignItems: { sm: "center" }, justifyContent: "space-between" }}>
-          <Stack direction="row" spacing={1.5} sx={{ minWidth: 0 }}>
-            <Box className="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-forest"><FileText size={18} aria-hidden="true"/></Box>
-            <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-                <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>{row.filename}</Typography>
-                <Chip size="small" label={status?.label || fieldLabel(row.status)} color={status?.color}/>
-              </Stack>
-              <Typography variant="body2" color="text.secondary">
-                {kinds[row.kind] || row.kind} · {[row.trip_number && `Trip ${row.trip_number}`, row.order_number && `Order ${row.order_number}`].filter(Boolean).join(" · ") || "No trip or order linked"}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Uploaded {new Date(row.created_at).toLocaleDateString()}{row.warnings?.length ? ` · ${row.warnings.length} ${row.warnings.length === 1 ? "review note" : "review notes"}` : ""}
-              </Typography>
-            </Box>
-          </Stack>
-          <Button size="small" variant={needsReview ? "outlined" : "text"} sx={{ alignSelf: { xs: "flex-start", sm: "center" }, flexShrink: 0 }}
-            onClick={() => { setDialogError(""); setSelectedId(row.id); }}>{needsReview ? "Review document" : "View details"}</Button>
-        </Stack>;
-      })}
-      {!loading && !error && !filtered.length && <Stack spacing={1} sx={{ p: 5, textAlign: "center", alignItems: "center" }}>
-        <FileText size={24} aria-hidden="true"/>
-        <Typography variant="subtitle2">{rows.length ? "No matching documents" : "No documents uploaded yet"}</Typography>
-        <Typography variant="body2" color="text.secondary">{rows.length ? "Try a different search or filter." : "Upload an e-way bill, lorry receipt, or delivery proof to get started."}</Typography>
-        {rows.length > 0 && <Button onClick={() => { setSearch(""); setKindFilter(""); setStatusFilter(""); }}>Clear filters</Button>}
-      </Stack>}
-      {filtered.length > 10 && page.controls}
-    </Paper>
-
-    <Dialog open={uploadOpen} onClose={() => { if (!busy) setUploadOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="logistics-upload-title">
-      <DialogTitle id="logistics-upload-title">Upload a logistics document</DialogTitle>
-      <DialogContent dividers>
-        <Stack id="logistics-upload-form" component="form" onSubmit={upload} spacing={2}>
-          {dialogError && <Alert severity="error">{dialogError}</Alert>}
-          <TextField select required name="logistics_kind" label="Document type" defaultValue="">
-            {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-          </TextField>
-          <Typography component="label" variant="body2">
-            Document file
-            <input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" className="mt-2 block w-full text-sm"/>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ ...muted, display: "block", fontWeight: 650 }}>{label}</Typography>
+          <Typography component="span" sx={{ display: "block", mt: .25, fontSize: "1.25rem", fontWeight: 750, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
+            {loaded ? number.format(count) : "—"}
           </Typography>
-          <Typography variant="caption" color="text.secondary">PDF, JPEG, PNG, HEIC, or HEIF. Up to 25 MB.</Typography>
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={busy} onClick={() => setUploadOpen(false)}>Cancel</Button>
-        <Button variant="contained" type="submit" form="logistics-upload-form" disabled={busy}>{busy ? "Uploading…" : "Upload document"}</Button>
-      </DialogActions>
-    </Dialog>
+        </Box>
+      </ButtonBase>)}
+    </Box>
 
-    <Dialog open={Boolean(selected)} onClose={() => { if (!busy) setSelectedId(""); }} fullWidth maxWidth="md" aria-labelledby="logistics-review-title">
-      <DialogTitle id="logistics-review-title">{canConfirm ? "Review document" : "Document details"}</DialogTitle>
-      <DialogContent dividers>
-        {selected && <Stack spacing={2} key={selected.id}>
-          <Box sx={{ overflowWrap: "anywhere" }}>
-            <Typography sx={{ fontWeight: 700 }}>{selected.filename}</Typography>
-            <Typography variant="body2" color="text.secondary">{kinds[selected.kind] || selected.kind} · {statuses[selected.status]?.label || fieldLabel(selected.status)}</Typography>
-            {!canConfirm && <Typography variant="body2" color="text.secondary">
-              {[selected.trip_number && `Trip ${selected.trip_number}`, selected.order_number && `Order ${selected.order_number}`].filter(Boolean).join(" · ") || "No trip or order linked"}
-            </Typography>}
+    {error && <Alert severity={loaded ? "warning" : "error"}>{error}{loaded ? " Showing the last loaded documents." : ""}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+
+    <Box component="section" aria-labelledby="logistics-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
+      <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
+        <Box>
+          <Typography id="logistics-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Saved documents</Typography>
+          {loaded && <Typography aria-live="polite" sx={muted}>
+            {hasFilters ? `${number.format(filtered.length)} of ${number.format(rows.length)} documents`
+              : `${number.format(rows.length)} ${rows.length === 1 ? "document" : "documents"}`}
+          </Typography>}
+        </Box>
+        <Box sx={{ flex: "1 1 380px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1 }}>
+          <TextField size="small" placeholder="File name, trip, or order" value={search} onChange={event => setSearch(event.target.value)}
+            slotProps={{ htmlInput: { "aria-label": "Search documents" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
+            sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 280px" } }} />
+          <Box sx={{ minWidth: 0, maxWidth: "100%", "& .MuiInputBase-root": { maxWidth: "100%" }, "& select": { textOverflow: "ellipsis" } }}>
+            <UiSelect value={kindFilter} onChange={event => setKindFilter(event.target.value)} aria-label="Filter document type">
+              <option value="">All types</option>
+              {Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </UiSelect>
           </Box>
-          {dialogError && <Alert severity="error">{dialogError}</Alert>}
-          {!!selected.warnings?.length && <Alert severity="warning">
-            <Box component="ul" sx={{ m: 0, pl: 2 }}>{selected.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</Box>
-          </Alert>}
-          {selected.status === "EXTRACTING" ? <Typography variant="body2">The file is being read. Review will be available when it finishes.</Typography> :
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Extracted fields</Typography>
-              {Object.keys(selected.fields || {}).length ? <Box component="dl" className="m-0 grid gap-2 sm:grid-cols-2">
-                {Object.entries(selected.fields).map(([key, value]) => <Box key={key} sx={{ p: 1.25, bgcolor: "action.hover", borderRadius: 2, minWidth: 0, overflowWrap: "anywhere" }}>
-                  <Typography component="dt" variant="caption" color="text.secondary">{fieldLabel(key)}</Typography>
-                  <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 600 }}>{typeof value === "object" ? JSON.stringify(value) : String(value)}</Typography>
-                  {typeof selected.confidence?.[key] === "number" && <Typography variant="caption" color="text.secondary">{Math.round(selected.confidence[key] * 100)}% extraction confidence</Typography>}
-                </Box>)}
-              </Box> : <Typography variant="body2" color="text.secondary">No fields were extracted.</Typography>}
-            </Box>}
-          {canConfirm && <Stack id="logistics-review-form" component="form" onSubmit={event => void confirm(event, selected)} spacing={2}>
-            <Typography variant="subtitle2">Link to a trip or order</Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField select fullWidth name="trip_id" label="Trip" defaultValue={selected.trip_id || ""}>
-                <MenuItem value="">No trip</MenuItem>
-                {selected.trip_id && !trips.some(trip => trip.id === selected.trip_id) && <MenuItem value={selected.trip_id}>{selected.trip_number}</MenuItem>}
-                {trips.map(trip => <MenuItem key={trip.id} value={trip.id}>{trip.trip_number} · {trip.origin || "—"} → {trip.destination || "—"}</MenuItem>)}
-              </TextField>
-              <TextField select fullWidth name="order_id" label="Transport order" defaultValue={selected.order_id || ""}>
-                <MenuItem value="">No order</MenuItem>
-                {selected.order_id && !orders.some(order => order.id === selected.order_id) && <MenuItem value={selected.order_id}>{selected.order_number}</MenuItem>}
-                {orders.map(order => <MenuItem key={order.id} value={order.id}>{order.order_number} · {order.origin || "—"} → {order.destination || "—"}</MenuItem>)}
-              </TextField>
-            </Stack>
-            <Box component="details">
-              <Typography component="summary" variant="body2" sx={{ cursor: "pointer", fontWeight: 600 }}>Edit or add document fields</Typography>
-              <TextField name="fields" label="Document fields (JSON)" fullWidth multiline minRows={4} defaultValue={JSON.stringify(selected.fields || {}, null, 2)} sx={{ mt: 1.5, "& textarea": { fontFamily: "monospace" } }}/>
+          {hasFilters && <Button size="small" onClick={clearFilters}>Clear filters</Button>}
+        </Box>
+      </Box>
+
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading logistics documents" /> : page.rows.length > 0 ? <>
+        <Box role="table" aria-labelledby="logistics-register" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+          <Box role="rowgroup" sx={{
+            position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
+            [wide]: { position: "static", width: "auto", height: "auto", clipPath: "none" },
+          }}>
+            <Box role="row" sx={{ ...registerRow, py: .9, bgcolor: "#F4F7F1", color: "#53685C", fontSize: ".8125rem", fontWeight: 700 }}>
+              {["File and document type", "Linked trip or order", "Status", "Uploaded", "Actions"].map(label => <Box key={label} role="columnheader">{label}</Box>)}
             </Box>
-          </Stack>}
-        </Stack>}
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={busy} onClick={() => setSelectedId("")}>{canConfirm ? "Cancel" : "Close"}</Button>
-        {canConfirm && <Button variant="contained" type="submit" form="logistics-review-form" disabled={busy}>{busy ? "Confirming…" : "Confirm document"}</Button>}
-      </DialogActions>
-    </Dialog>
+          </Box>
+          <Box role="rowgroup">
+            {page.rows.map(row => <DocumentRegisterRow key={row.id} row={row} onOpen={() => { setDialogError(""); setSelectedId(row.id); }} />)}
+          </Box>
+        </Box>
+        {filtered.length > 10 && page.controls}
+      </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
+        {!loaded ? <EmptyState kind="error" title="Could not load documents" actionLabel="Retry" onAction={() => void refresh()} />
+          : hasFilters ? <EmptyState kind="search" title="No matching documents" description="Try another file name, trip, order, or document type." />
+          : <EmptyState title="No documents uploaded yet" description="Upload an e-way bill, lorry receipt, or proof of delivery." />}
+      </Box>}
+    </Box>
+
+    <UploadDialog open={uploadOpen} busy={busy} error={dialogError} onClose={() => setUploadOpen(false)} onUpload={upload} />
+    <ReviewDialog row={selected} trips={trips} orders={orders} busy={busy} error={dialogError} onClose={() => setSelectedId("")} onConfirm={confirm} />
+  </Box>;
+}
+
+function StatusBadge({ row }: { row: DocumentRow }) {
+  const status = statuses[row.status];
+  return <Chip size="small" label={status?.label ?? fieldLabel(row.status)} sx={{
+    bgcolor: status?.bgcolor ?? "#EEF0ED", color: status?.color ?? "#48564D", fontWeight: 700, maxWidth: "100%", height: "auto", minHeight: 24,
+    "& .MuiChip-label": { whiteSpace: "normal", py: .35 },
+  }} />;
+}
+
+function LinkSummary({ row }: { row: DocumentRow }) {
+  return <>
+    {row.trip_number && <Typography sx={{ fontSize: ".875rem", fontWeight: 650 }}>Trip {row.trip_number}</Typography>}
+    {row.order_number && <Typography sx={muted}>Order {row.order_number}</Typography>}
+    {!row.trip_number && !row.order_number && <Typography sx={muted}>No trip or order linked</Typography>}
+  </>;
+}
+
+function DocumentRegisterRow({ row, onOpen }: { row: DocumentRow; onOpen: () => void }) {
+  const warningCount = row.warnings?.length ?? 0;
+  return <Box role="row" sx={{
+    ...registerRow, py: 1.25, overflowWrap: "anywhere", "& + &": { borderTop: "1px solid", borderColor: "divider" },
+    [wide]: { ...registerRow[wide], py: 1.1, "&:hover": { bgcolor: "#F8FAF6" } },
+  }}>
+    <Box role="rowheader" sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
+      <Box sx={iconTile}><FileText size={17} aria-hidden /></Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.filename}</Typography>
+        <Typography sx={muted}>{typeLabel(row)}</Typography>
+      </Box>
+    </Box>
+    <Box role="cell">
+      <Typography aria-hidden sx={mobileLabel}>Linked trip or order</Typography>
+      <LinkSummary row={row} />
+    </Box>
+    <Box role="cell">
+      <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>Status</Typography>
+      <StatusBadge row={row} />
+      {warningCount > 0 && <Typography sx={{ ...muted, mt: .35 }}>
+        {number.format(warningCount)} {warningCount === 1 ? "review note" : "review notes"}
+      </Typography>}
+    </Box>
+    <Box role="cell">
+      <Typography aria-hidden sx={mobileLabel}>Uploaded</Typography>
+      <Typography component="time" dateTime={row.created_at} sx={muted}>{timestamp.format(new Date(row.created_at))}</Typography>
+    </Box>
+    <Box role="cell">
+      <Button size="small" variant={needsReview(row) ? "outlined" : "text"} aria-haspopup="dialog" onClick={onOpen}>
+        {needsReview(row) ? "Review document" : "View details"}
+      </Button>
+    </Box>
+  </Box>;
+}
+
+function UploadDialog({ open, busy, error, onClose, onUpload }: {
+  open: boolean; busy: boolean; error: string; onClose: () => void; onUpload: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+}) {
+  return <Dialog open={open} onClose={() => { if (!busy) onClose(); }} fullWidth maxWidth="sm" aria-labelledby="logistics-upload-title">
+    <DialogTitle id="logistics-upload-title" sx={dialogTitle}>
+      <Box component="span" sx={iconTile}><Upload size={18} aria-hidden /></Box> Upload a logistics document
+    </DialogTitle>
+    <DialogContent dividers>
+      <Box id="logistics-upload-form" component="form" onSubmit={event => void onUpload(event)} sx={{ display: "grid", gap: 1.5, pt: .5 }}>
+        {error && <Alert severity="error">{error}</Alert>}
+        <TextField select size="small" required name="logistics_kind" label="Document type" defaultValue="">
+          {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </TextField>
+        <Box sx={{ border: "1px dashed #B8CCBD", borderRadius: 1.75, bgcolor: "#F6F8F3", p: 1.25, minWidth: 0 }}>
+          <Typography component="label" htmlFor="logistics-document-file" sx={{ fontSize: ".875rem", fontWeight: 750 }}>Document file</Typography>
+          <Box component="input" id="logistics-document-file" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.heic,.heif"
+            aria-describedby="logistics-file-formats" sx={{
+              display: "block", width: "100%", minWidth: 0, mt: .75, fontSize: ".875rem",
+              "&::file-selector-button": { border: "1px solid #BCD0C1", borderRadius: 1.25, bgcolor: "#E5EFE6", color: "#214735", fontWeight: 700, p: .75, mr: 1, cursor: "pointer" },
+              "&:focus-visible": { outline: "2px solid #16734A", outlineOffset: 2 },
+            }} />
+          <Typography id="logistics-file-formats" sx={{ ...muted, mt: .75 }}>PDF, JPEG, PNG, HEIC, or HEIF. Up to 25 MB.</Typography>
+        </Box>
+      </Box>
+    </DialogContent>
+    <DialogActions sx={{ px: 3, py: 1.5 }}>
+      <Button disabled={busy} onClick={onClose}>Cancel</Button>
+      <Button variant="contained" disableElevation type="submit" form="logistics-upload-form" disabled={busy}>
+        {busy ? "Uploading…" : "Upload document"}
+      </Button>
+    </DialogActions>
+  </Dialog>;
+}
+
+function ReviewDialog({ row, trips, orders, busy, error, onClose, onConfirm }: {
+  row?: DocumentRow; trips: Trip[]; orders: Order[]; busy: boolean; error: string;
+  onClose: () => void; onConfirm: (event: FormEvent<HTMLFormElement>, row: DocumentRow) => Promise<void>;
+}) {
+  const canConfirm = Boolean(row && needsReview(row));
+  return <Dialog open={Boolean(row)} onClose={() => { if (!busy) onClose(); }} fullWidth maxWidth={canConfirm ? "lg" : "sm"} aria-labelledby="logistics-review-title">
+    <DialogTitle id="logistics-review-title" sx={dialogTitle}>
+      <Box component="span" sx={iconTile}><FileText size={18} aria-hidden /></Box>{canConfirm ? "Review document" : "Document details"}
+    </DialogTitle>
+    <DialogContent dividers>
+      {row && <Box key={row.id} sx={{ display: "grid", gap: 1.5, overflowWrap: "anywhere" }}>
+        <Box sx={{ bgcolor: "#F6F8F3", p: 1.25, borderRadius: 1.75, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .75 }}>
+          <Box>
+            <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.filename}</Typography>
+            <Typography sx={muted}>{typeLabel(row)}</Typography>
+            {!canConfirm && <LinkSummary row={row} />}
+          </Box>
+          <StatusBadge row={row} />
+        </Box>
+        {error && <Alert severity="error">{error}</Alert>}
+        {row.warnings?.length > 0 && <Alert severity="warning">
+          <Box component="ul" sx={{ m: 0, pl: 2, listStyle: "disc" }}>
+            {row.warnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}
+          </Box>
+        </Alert>}
+        {row.status === "EXTRACTING" ? <Typography sx={muted}>The file is being read. Review will be available when it finishes.</Typography> :
+          <Box sx={{ display: "grid", gap: 1.5, ...(canConfirm && { gridTemplateColumns: { md: "minmax(0, 1fr) minmax(0, 1fr)" } }) }}>
+            <ExtractedFields row={row} />
+            {canConfirm && <Box id="logistics-review-form" component="form" onSubmit={event => void onConfirm(event, row)} sx={{
+              ...panel, p: 1.25, display: "grid", alignContent: "start", gap: 1.25, boxShadow: "none",
+            }}>
+              <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>Link to a trip or order</Typography>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25, pt: .5 }}>
+                <TextField select fullWidth size="small" name="trip_id" label="Trip" defaultValue={row.trip_id || ""}>
+                  <MenuItem value="">No trip</MenuItem>
+                  {row.trip_id && !trips.some(trip => trip.id === row.trip_id) && <MenuItem value={row.trip_id}>{row.trip_number}</MenuItem>}
+                  {trips.map(trip => <MenuItem key={trip.id} value={trip.id}>{trip.trip_number} · {trip.origin || "—"} → {trip.destination || "—"}</MenuItem>)}
+                </TextField>
+                <TextField select fullWidth size="small" name="order_id" label="Transport order" defaultValue={row.order_id || ""}>
+                  <MenuItem value="">No order</MenuItem>
+                  {row.order_id && !orders.some(order => order.id === row.order_id) && <MenuItem value={row.order_id}>{row.order_number}</MenuItem>}
+                  {orders.map(order => <MenuItem key={order.id} value={order.id}>{order.order_number} · {order.origin || "—"} → {order.destination || "—"}</MenuItem>)}
+                </TextField>
+              </Box>
+              <Box component="details" sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1.5, bgcolor: "#F6F8F3",
+                "&[open] summary svg": { transform: "rotate(180deg)" } }}>
+                <Box component="summary" sx={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between", gap: .75,
+                  listStyle: "none", cursor: "pointer", px: 1, py: .85, fontSize: ".8125rem", fontWeight: 750, color: "#214735",
+                  "&::-webkit-details-marker": { display: "none" }, "&:focus-visible": { outline: "2px solid #16734A", outlineOffset: -2 },
+                }}>
+                  Edit or add document fields <ChevronDown size={16} aria-hidden />
+                </Box>
+                <Box sx={{ p: 1, borderTop: "1px solid", borderColor: "divider" }}>
+                  <TextField name="fields" label="Document fields (JSON)" size="small" fullWidth multiline minRows={4} maxRows={12}
+                    defaultValue={JSON.stringify(row.fields || {}, null, 2)} sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#FFFFFF" }, "& textarea": { fontFamily: "monospace" } }} />
+                </Box>
+              </Box>
+            </Box>}
+          </Box>}
+      </Box>}
+    </DialogContent>
+    <DialogActions sx={{ px: 3, py: 1.5 }}>
+      <Button disabled={busy} onClick={onClose}>{canConfirm ? "Cancel" : "Close"}</Button>
+      {canConfirm && <Button variant="contained" disableElevation type="submit" form="logistics-review-form" disabled={busy}>
+        {busy ? "Confirming…" : "Confirm document"}
+      </Button>}
+    </DialogActions>
+  </Dialog>;
+}
+
+function ExtractedFields({ row }: { row: DocumentRow }) {
+  const entries = Object.entries(row.fields || {});
+  return <Box sx={{ ...panel, p: 1.25, boxShadow: "none" }}>
+    <Typography component="h3" sx={{ mb: 1, fontSize: ".9375rem", fontWeight: 750 }}>Extracted fields</Typography>
+    {entries.length ? <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: .75 }}>
+      {entries.map(([key, value]) => <Box key={key} sx={{ p: 1, bgcolor: "#F6F8F3", borderRadius: 1.5, minWidth: 0, overflowWrap: "anywhere" }}>
+        <Typography component="dt" sx={muted}>{fieldLabel(key)}</Typography>
+        <Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontWeight: 650 }}>{typeof value === "object" ? JSON.stringify(value) : String(value)}</Typography>
+        {typeof row.confidence?.[key] === "number" && <Typography sx={muted}>{Math.round(row.confidence[key] * 100)}% extraction confidence</Typography>}
+      </Box>)}
+    </Box> : <Typography sx={muted}>No fields were extracted.</Typography>}
   </Box>;
 }

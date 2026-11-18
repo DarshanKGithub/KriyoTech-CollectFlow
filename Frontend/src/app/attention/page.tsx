@@ -1,11 +1,11 @@
 "use client";
 import { ContentSkeleton } from "@/components/content-skeleton";
-import { UiAlert, UiArticle, UiBox, UiButton, UiH1, UiH2, UiMain, UiSpan, UiText } from "@/components/product-ui";
+import { Alert, Box, Button, Chip, Typography } from "@mui/material";
 import { useListPagination } from "@/components/list-pagination";
 import { LiveData } from "@/components/live-data";
-import { AppLink as Link } from "@/components/product-ui";
+import NextLink from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowUpRight, Clock3, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, ClipboardList, Clock3, FileText, RefreshCw, Truck, Wallet, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 type QueueItem = {
     id: string;
@@ -23,6 +23,86 @@ const rows = (value: unknown): RecordRow[] => Array.isArray(value) ? value as Re
     results: RecordRow[];
 }).results : [];
 const display = (value: unknown) => value == null || value === "" ? "" : String(value);
+const countFormat = new Intl.NumberFormat("en-IN");
+const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
+const dateTimeFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+const rowLayout = {
+    display: "grid",
+    gridTemplateColumns: { xs: "minmax(0, 1fr) auto", md: "minmax(0, 1fr) minmax(112px, 20%) 88px" },
+    alignItems: "center",
+    columnGap: { xs: 1, sm: 2 },
+    rowGap: .75,
+    px: { xs: 1.5, sm: 2 },
+};
+
+function formatDueDate(value: string) {
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const date = new Date(dateOnly ? `${value}T12:00:00` : value);
+    if (!Number.isFinite(date.getTime())) return value;
+    return (dateOnly ? dateFormat : dateTimeFormat).format(date);
+}
+
+function QueueMetric({ label, count, icon: Icon, alert = false }: {
+    label: string;
+    count: number | null;
+    icon: LucideIcon;
+    alert?: boolean;
+}) {
+    return <Box sx={{
+        minWidth: 0, display: "flex", alignItems: "center", gap: { xs: .75, sm: 1.25 },
+        p: { xs: 1, sm: 1.5 }, border: "1px solid", borderColor: "divider",
+        borderRadius: 2, bgcolor: "background.paper", boxShadow: "0 2px 6px #20372B08",
+    }}>
+        <Box sx={{
+            display: { xs: "none", sm: "grid" }, placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: 1,
+            bgcolor: alert ? "#F8ECD9" : "#E8F1E8", color: alert ? "#794310" : "#234A37",
+        }}><Icon size={18} aria-hidden /></Box>
+        <Box sx={{ minWidth: 0 }}>
+            <Typography sx={{ color: "#53685C", fontSize: ".8125rem", fontWeight: 600, lineHeight: 1.25 }}>{label}</Typography>
+            <Typography sx={{ mt: .25, fontSize: { xs: "1.125rem", sm: "1.5rem" }, lineHeight: 1.15, fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>
+                {count === null ? "—" : countFormat.format(count)}
+            </Typography>
+        </Box>
+    </Box>;
+}
+
+function QueueRow({ item }: { item: QueueItem }) {
+    const highPriority = item.priority === 1;
+    const overdue = item.category === "Overdue payment";
+    const Icon = item.href.startsWith("/fleet") ? Truck : overdue ? Wallet : item.href === "/approvals" ? ClipboardList : FileText;
+
+    return <Box component="li" sx={{
+        ...rowLayout, py: 1.25, borderTop: "1px solid", borderColor: "divider",
+        "&:hover, &:focus-within": { bgcolor: "#FAFCF8" },
+    }}>
+        <Box sx={{ display: "flex", alignItems: "flex-start", minWidth: 0, gap: 1.25, gridColumn: { xs: "1 / -1", md: "auto" } }}>
+            <Box sx={{
+                display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0,
+                borderRadius: 1, bgcolor: highPriority ? "#F8ECD9" : "#E8F1E8", color: highPriority ? "#794310" : "#234A37",
+            }}><Icon size={17} aria-hidden /></Box>
+            <Box sx={{ minWidth: 0 }}>
+                <Typography component="h3" sx={{ fontSize: ".9375rem", lineHeight: 1.35, fontWeight: 700, overflowWrap: "anywhere" }}>{item.title}</Typography>
+                <Typography sx={{ mt: .25, color: "#53685C", fontSize: ".8125rem", overflowWrap: "anywhere" }}>{item.detail}</Typography>
+                <Box sx={{ display: "flex", alignItems: "center", gap: .75, flexWrap: "wrap", mt: .75 }}>
+                    <Chip size="small" label={item.category} sx={{ bgcolor: "#EEF3EB", color: "#295440", fontWeight: 600 }} />
+                    {highPriority && <Typography component="span" sx={{ fontSize: ".75rem", fontWeight: 700, color: "#794310" }}>High priority</Typography>}
+                </Box>
+            </Box>
+        </Box>
+        {item.due ? <Box sx={{ display: "flex", alignItems: "center", gap: .625, color: overdue ? "#8A372C" : "#53685C", minWidth: 0 }}>
+            <Box component="span" sx={{ display: "flex", flexShrink: 0 }}><Clock3 size={15} aria-hidden /></Box>
+            <Typography component="time" dateTime={item.due} sx={{ fontSize: ".8125rem", lineHeight: 1.35, fontWeight: overdue ? 700 : 500 }}>
+                <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>Due </Box>{formatDueDate(item.due)}
+            </Typography>
+        </Box> : <Typography sx={{ color: "#53685C", fontSize: ".8125rem", display: { xs: "none", md: "block" } }}>—</Typography>}
+        <Button component={NextLink} href={item.href} endIcon={<ArrowRight size={15} />} aria-label={`Open ${item.title}`}
+            sx={{
+                gridColumn: { xs: 2, md: "auto" }, justifySelf: "end", minHeight: 36, px: 1.25,
+                borderRadius: 1.25, bgcolor: "#EFF5EC", color: "#234A37", "&:hover": { bgcolor: "#DFEDE1" },
+            }}>Open</Button>
+    </Box>;
+}
+
 export default function AttentionPage() {
     const [items, setItems] = useState<QueueItem[]>([]);
     const [filter, setFilter] = useState("All");
@@ -71,7 +151,7 @@ export default function AttentionPage() {
                     next.push({ ...base, category: status === "EXCEPTION" ? "Invoice exception" : "Invoice review", detail: status === "EXCEPTION" ? "Resolve invoice issues before matching or approval." : "Check the extracted fields and line items.", priority: status === "EXCEPTION" ? 1 : 2 });
                 const dueDate = display(invoice.due_date);
                 if (dueDate && dueDate < localDate && display(invoice.payment_status) !== "PAID" && display(invoice.payment_status) !== "CANCELLED")
-                    next.push({ ...base, id: `${id}-payment`, category: "Overdue payment", detail: `Payment was due ${dueDate}.`, href: "/payments", due: dueDate, priority: 1 });
+                    next.push({ ...base, id: `${id}-payment`, category: "Overdue payment", detail: "Payment is past its due date.", href: "/payments", due: dueDate, priority: 1 });
             }
             for (const invoice of approvals) {
                 const id = display(invoice.id);
@@ -114,15 +194,98 @@ export default function AttentionPage() {
         }
     }, []);
     useEffect(() => { void load(); }, [load]);
-    const categories = useMemo(() => ["All", ...new Set(items.map(item => item.category))], [items]);
+    const categoryCounts = useMemo(() => {
+        const counts = new Map<string, number>([["All", items.length]]);
+        for (const item of items) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+        return counts;
+    }, [items]);
+    const categories = [...categoryCounts.keys()];
+    if (!categoryCounts.has(filter)) categories.push(filter);
     const visible = filter === "All" ? items : items.filter(item => item.category === filter);
-    const pagination = useListPagination(visible, filter);
-    return <UiMain className="w-full min-w-0 min-h-screen px-4 py-7 sm:px-6 lg:px-8">
-    <UiBox className="flex flex-wrap items-end justify-between gap-3"><UiBox><UiText className="text-xs font-semibold uppercase tracking-widest text-forest">Workspace queue</UiText><UiH1 className="mt-1 text-2xl font-bold">Needs attention</UiH1><UiText className="mt-1 text-sm text-slate-500">Invoices, approvals, payments, and fleet tasks that need a next step.</UiText></UiBox><UiButton onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-semibold"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh</UiButton></UiBox>
-    <LiveData onRefresh={() => load(true)} paused={loading} interval={30000}/>
-    {error && <UiAlert role="alert" className="mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</UiAlert>}
-    <UiBox className="mt-5 flex gap-2 overflow-x-auto pb-1">{categories.map(category => <UiButton key={category} onClick={() => setFilter(category)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === category ? "bg-forest text-white" : "bg-white text-slate-600 ring-1 ring-line"}`}>{category}{category === "All" ? ` · ${items.length}` : ` · ${items.filter(item => item.category === category).length}`}</UiButton>)}</UiBox>
-    {loading ? <ContentSkeleton variant="cards" label="Loading attention items" /> : visible.length === 0 ? <UiBox className="mt-5 rounded-xl border border-line bg-white p-12 text-center"><AlertCircle className="mx-auto text-emerald-600" size={22}/><UiH2 className="mt-3 text-sm font-bold">You’re all caught up</UiH2><UiText className="mt-1 text-xs text-slate-500">New work will appear here when it needs action.</UiText></UiBox> : <UiBox className="mt-5 space-y-3">{pagination.rows.map(item => <UiArticle key={item.id} className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-sm sm:flex-row sm:items-center"><UiSpan className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-700"><AlertCircle size={18}/></UiSpan><UiBox className="min-w-0 flex-1"><UiBox className="flex flex-wrap items-center gap-2"><UiH2 className="truncate text-sm font-semibold">{item.title}</UiH2><UiSpan className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{item.category}</UiSpan></UiBox><UiText className="mt-1 text-xs text-slate-500">{item.detail}</UiText>{item.due && <UiText className="mt-2 inline-flex items-center gap-1 text-[10px] text-rose-700"><Clock3 size={12}/>{item.due}</UiText>}</UiBox><Link href={item.href} className="inline-flex items-center justify-center gap-1 rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white">Open <ArrowUpRight size={13}/></Link></UiArticle>)}</UiBox>}
-    {!loading && pagination.controls}
-  </UiMain>;
+    const pagination = useListPagination(visible, filter, "Attention queue pagination");
+    const showSkeleton = loading && items.length === 0;
+    const countsAvailable = !showSkeleton && (!error || items.length > 0);
+    const highPriorityCount = items.filter(item => item.priority === 1).length;
+
+    return <Box component="main" sx={{
+        minWidth: 0, minHeight: "calc(100dvh - var(--workspace-navbar-height, 0px))",
+        bgcolor: "#FAF9F5", color: "#20372B", px: { xs: 1.5, sm: 2.5, lg: 3 }, py: { xs: 1.5, sm: 2.5 },
+        display: "grid", alignContent: "start", gap: { xs: 1.5, sm: 2 },
+    }}>
+        <Box component="header" sx={{
+            display: "flex", flexDirection: "column", justifyContent: "center", gap: .5, borderRadius: 2.5,
+            background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
+            color: "#FFFFFF", px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, minHeight: { sm: 110 },
+        }}>
+            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
+                Needs attention
+            </Typography>
+            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>Review invoice issues, approvals, payments, and fleet follow-ups.</Typography>
+        </Box>
+
+        <Box component="section" aria-label="Queue summary" sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 } }}>
+            <QueueMetric label="Queue items" count={countsAvailable ? items.length : null} icon={ClipboardList} />
+            <QueueMetric label="High priority" count={countsAvailable ? highPriorityCount : null} icon={AlertCircle} alert={highPriorityCount > 0} />
+            <QueueMetric label="Overdue payments" count={countsAvailable ? (categoryCounts.get("Overdue payment") ?? 0) : null} icon={Wallet} />
+        </Box>
+
+        {error && <Alert severity="warning" action={
+            <Button color="inherit" onClick={() => void load()} disabled={loading} startIcon={<RefreshCw size={14} aria-hidden />}>Retry</Button>
+        }>{error}</Alert>}
+
+        <Box component="section" aria-labelledby="attention-queue-heading" aria-busy={loading} sx={{
+            minWidth: 0, overflow: "hidden", bgcolor: "background.paper", border: "1px solid",
+            borderColor: "divider", borderRadius: 2, boxShadow: "0 2px 6px #20372B08",
+        }}>
+            <Box sx={{ px: { xs: 1.5, sm: 2 }, pt: 1.5, pb: 1.25 }}>
+                <Box sx={{
+                    display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between",
+                    alignItems: { xs: "stretch", sm: "center" }, gap: { xs: 0, sm: 2 }, "& > div": { mt: 0 },
+                }}>
+                    <Typography component="h2" id="attention-queue-heading" sx={{ fontSize: "1.0625rem", fontWeight: 700, letterSpacing: "-.015em" }}>Work queue</Typography>
+                    <LiveData compact onRefresh={() => load(true)} paused={loading} interval={30000} />
+                </Box>
+                {!showSkeleton && (categories.length > 1 || filter !== "All") && <Box role="group" aria-label="Filter queue by category" sx={{ display: "flex", flexWrap: "wrap", gap: .75, mt: 1.25 }}>
+                    {categories.map(category => {
+                        const selected = filter === category;
+                        return <Button key={category} onClick={() => setFilter(category)} aria-pressed={selected} sx={{
+                            gap: .75, minHeight: 34, px: 1.25, borderRadius: 1.25, border: "1px solid",
+                            borderColor: selected ? "#C7DFCD" : "#E2E8DF", bgcolor: selected ? "#E2F0E5" : "#FFFFFF",
+                            color: selected ? "#174C35" : "#53685C", "&:hover": { bgcolor: "#F0F5ED" },
+                        }}>
+                            {category}
+                            <Box component="span" sx={{
+                                px: .625, borderRadius: 1, bgcolor: selected ? "#CEE6D4" : "#F0F3EC",
+                                fontSize: ".75rem", fontVariantNumeric: "tabular-nums",
+                            }}>{countFormat.format(categoryCounts.get(category) ?? 0)}</Box>
+                        </Button>;
+                    })}
+                </Box>}
+            </Box>
+
+            {showSkeleton ? <ContentSkeleton variant="table" rows={4} label="Loading attention items" />
+                : visible.length ? <>
+                    <Box sx={{
+                        ...rowLayout, display: { xs: "none", md: "grid" }, borderTop: "1px solid", borderColor: "divider",
+                        py: .75, bgcolor: "#F6F8F2", color: "#53685C", fontSize: ".75rem", fontWeight: 700,
+                    }}>
+                        <span>Item</span><span>Due</span><Box component="span" sx={{ textAlign: "right", pr: 1.25 }}>Action</Box>
+                    </Box>
+                    <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+                        {pagination.rows.map(item => <QueueRow key={item.id} item={item} />)}
+                    </Box>
+                    {pagination.controls}
+                </> : <Box sx={{ textAlign: "center", px: 2, py: { xs: 3, sm: 4 }, borderTop: "1px solid", borderColor: "divider" }}>
+                    <Box sx={{
+                        mx: "auto", display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: 1.5,
+                        bgcolor: error ? "#F8ECD9" : "#E8F1E8", color: error ? "#794310" : "#234A37",
+                    }}>{error ? <AlertCircle size={22} aria-hidden /> : <CheckCircle2 size={22} aria-hidden />}</Box>
+                    <Typography component="h3" sx={{ mt: 1, fontSize: "1rem", fontWeight: 700 }}>
+                        {error ? "No items to show from the loaded sources" : filter === "All" ? "You’re all caught up" : "No items in this category"}
+                    </Typography>
+                    {filter !== "All" && <Button onClick={() => setFilter("All")} sx={{ mt: .5 }}>Show all items</Button>}
+                    {!error && filter === "All" && <Typography sx={{ mt: .5, fontSize: ".8125rem", color: "#53685C" }}>New work will appear here when it needs action.</Typography>}
+                </Box>}
+        </Box>
+    </Box>;
 }

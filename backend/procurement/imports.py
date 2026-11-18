@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import HasTenantMembership
 from audit.models import AuditLog
+from tenants.models import Branch
 from vendors.models import Vendor
 from .models import GRN, GRNLine, PurchaseOrder, PurchaseOrderLine
 from .services import receipt_balance, record_purchase_order_revision
@@ -139,10 +140,16 @@ class PurchaseOrderImport(APIView):
                 raise ValueError("PO number, line number, quantity, rate, and description are required")
             vendor = _resolve_vendor(request.tenant, row)
             order_date = date.fromisoformat(row["order_date"]) if row.get("order_date") else None
+            branch = None
+            if row.get("branch_code"):
+                branch = Branch.objects.filter(tenant=request.tenant, code=row["branch_code"]).first()
+            defaults = {"vendor": vendor, "order_date": order_date}
+            if branch:
+                defaults["branch"] = branch
             po, created = PurchaseOrder.objects.get_or_create(
                 tenant=request.tenant,
                 number=row["po_number"],
-                defaults={"vendor": vendor, "order_date": order_date},
+                defaults=defaults,
             )
             po = PurchaseOrder.objects.select_for_update().get(tenant=request.tenant, id=po.id)
             if po.vendor_id != vendor.id:

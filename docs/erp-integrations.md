@@ -1,5 +1,7 @@
 # KriyoPay ERP integration architecture and setup
 
+> Historical reference. KriyoPay has retired the external ERP and accounting connectors, their scheduled imports, and the Tally export screens and API routes.
+
 Target systems: **Microsoft Dynamics 365 Finance**, **ERPNext**, **TallyPrime**, and **Zoho Books**, with an additional **Zoho Inventory** companion connection for goods receipts.
 
 The requested scope covers supplier import, reviewed invoice exports, direct accounting-record creation, and two-way exchange of purchase orders, goods receipts, invoices and payment records. This implementation supplies the connection, staging, review, mapping, import, export and reconciliation framework. It has not been certified against a customer ERP. Existing-record changes, cancellations and posted financial corrections need human review; there is no automatic overwrite of posted history.

@@ -145,16 +145,16 @@ export function GeofenceMapEditor({
   }
 
   return <section className="overflow-hidden rounded-xl border border-line bg-white" aria-label="Geofence map editor">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-800"><MousePointer2 size={14} className="text-forest"/>{shape === "CIRCLE" ? "Click the map to place the site centre" : "Click the map to add polygon vertices"}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-[#f4f7f1] px-3 py-2.5">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[#214735]"><MousePointer2 size={15} aria-hidden="true"/>{shape === "CIRCLE" ? "Place the site centre on the map" : "Add polygon points on the map"}</div>
       <div className="flex items-center gap-2">
         {shape === "POLYGON" && <span className="mr-1 text-[11px] text-slate-500">{points.length} point{points.length === 1 ? "" : "s"} · need 3+</span>}
-        <button type="button" aria-label="Zoom out" onClick={() => setZoom(value => Math.max(3, value - 1))} className="rounded border border-line p-1.5 text-slate-700 hover:bg-slate-50"><Minus size={14}/></button>
-        <span className="w-9 text-center text-[11px] tabular-nums text-slate-500">{zoom}×</span>
-        <button type="button" aria-label="Zoom in" onClick={() => setZoom(value => Math.min(18, value + 1))} className="rounded border border-line p-1.5 text-slate-700 hover:bg-slate-50"><Plus size={14}/></button>
+        <button type="button" aria-label="Zoom out" onClick={() => setZoom(value => Math.max(3, value - 1))} className="grid size-8 place-items-center rounded-lg border border-line bg-white text-forest hover:bg-[#e5efe6]"><Minus size={15}/></button>
+        <span className="w-9 text-center text-xs tabular-nums text-[#53685c]">{zoom}×</span>
+        <button type="button" aria-label="Zoom in" onClick={() => setZoom(value => Math.min(18, value + 1))} className="grid size-8 place-items-center rounded-lg border border-line bg-white text-forest hover:bg-[#e5efe6]"><Plus size={15}/></button>
       </div>
     </div>
-    <div ref={viewport} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan} onClick={handleMapClick} className="relative h-[300px] touch-none cursor-grab overflow-hidden bg-[#e9eeeb] active:cursor-grabbing sm:h-[340px]">
+    <div ref={viewport} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan} onClick={handleMapClick} className="relative h-[clamp(300px,48dvh,530px)] touch-none cursor-grab overflow-hidden bg-[#e9eeeb] active:cursor-grabbing">
       {map.tiles.map(tile => <img key={tile.key} src={tile.src} alt="" aria-hidden="true" draggable={false} className="pointer-events-none absolute max-w-none select-none" style={{ left: tile.left, top: tile.top, width: TILE, height: TILE }}/>) }
       <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden="true">
         {shape === "POLYGON" && map.projectedPoints.length > 0 && <>
@@ -169,10 +169,10 @@ export function GeofenceMapEditor({
       </svg>
       <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()} className="absolute bottom-2 right-2 rounded bg-white/90 px-2 py-1 text-[10px] text-slate-700 shadow">{ATTRIBUTION}</a>
     </div>
-    <div className="flex items-center justify-between gap-2 border-t border-line bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
-      <span>{shape === "CIRCLE" && center ? `${center.latitude.toFixed(5)}, ${center.longitude.toFixed(5)} · ${radiusM} m radius` : "Map taps set coordinates; verify the outline before saving."}</span>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-[#f6f8f3] px-3 py-2 text-xs text-[#53685c]">
+      <span>{shape === "CIRCLE" && center ? `${center.latitude.toFixed(5)}, ${center.longitude.toFixed(5)} · ${radiusM} m radius` : "Review the outline before saving."}</span>
       {shape === "POLYGON" && points.length > 0 && <button type="button" onClick={onUndoPoint} className="inline-flex items-center gap-1 font-semibold text-forest"><Undo2 size={12}/>Undo last point</button>}
     </div>
-    <p className="px-3 py-1.5 text-[10px] leading-4 text-slate-400">Map requests are sent to the configured tile provider. Coordinates are saved only when you submit the site form.</p>
+    <p className="px-3 py-1.5 text-xs text-[#53685c]">Map tiles are loaded from the configured provider.</p>
   </section>;
 }

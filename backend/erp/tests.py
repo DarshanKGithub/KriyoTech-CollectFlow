@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
 from cryptography.fernet import Fernet
+from django.urls import Resolver404, include, path, resolve
 from django.utils import timezone
 from rest_framework.test import APIClient
 from accounts.models import Membership, User
@@ -20,8 +21,23 @@ from .tasks import pull_records, recover_stalled_jobs
 from .outbound import payload_for, tally_xml
 
 
+urlpatterns = [path("api/v1/erp/", include("erp.urls"))]
+
+
+@pytest.mark.parametrize("url", [
+    "/api/v1/erp/connections",
+    "/api/v1/exports/tally-csv",
+    "/api/v1/tally-mappings",
+    "/api/v1/invoices/4aeef81a-f92e-477e-8380-313c496a93ce/export/",
+])
+def test_retired_accounting_routes_are_unavailable(url):
+    with pytest.raises(Resolver404):
+        resolve(url, urlconf="config.urls")
+
+
 @pytest.fixture
 def setup(db, settings):
+    settings.ROOT_URLCONF = __name__
     settings.ERP_CREDENTIALS_KEY = Fernet.generate_key().decode()
     tenant = Tenant.objects.create(name="ERP tenant", workspace_key="erp-tenant")
     user = User.objects.create_user(username="erp-owner", email="erp@example.test")
