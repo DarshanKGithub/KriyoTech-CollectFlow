@@ -43,6 +43,8 @@ function getTranslator(language: ProviderTranslationRequest["language"]) {
     env.allowLocalModels = offline;
     env.allowRemoteModels = !offline;
     env.useBrowserCache = !offline && runtime.useBrowserCache;
+    env.useCustomCache = offline;
+    env.customCache = offline ? await caches.open(assets.cacheName) : null;
     env.useWasmCache = !offline && runtime.useWasmCache;
     if (offline) env.localModelPath = new URL(`${assets.assetPath}/models/`, self.location.origin).href;
     if (env.backends.onnx.wasm) {
@@ -51,18 +53,9 @@ function getTranslator(language: ProviderTranslationRequest["language"]) {
         wasm: new URL(`${assets.assetPath}/wasm/${assets.wasmBinary}`, self.location.origin).href,
       } : runtime.wasmPaths;
     }
-    const options = {
+    return pipeline("translation", model.name, {
       revision: model.revision, dtype: "q8", device: "wasm", local_files_only: offline,
-    } as const;
-    if (!offline) return pipeline("translation", model.name, options);
-
-    // The pipeline factory discovers its components with HEAD requests. The offline pack contains GET responses.
-    const { AutoModelForSeq2SeqLM, AutoTokenizer, TranslationPipeline } = runtime.library;
-    const [translator, tokenizer] = await Promise.all([
-      AutoModelForSeq2SeqLM.from_pretrained(model.name, options),
-      AutoTokenizer.from_pretrained(model.name, options),
-    ]);
-    return new TranslationPipeline({ task: "translation", model: translator, tokenizer });
+    });
   });
   translators.set(language, pending);
   void pending.catch(() => translators.delete(language));
