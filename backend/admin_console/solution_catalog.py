@@ -85,7 +85,7 @@ def fleet_feature_for_path(tail):
         "fleet_geofencing": {"geofences", "geofence-events"},
         "fleet_dispatch": {"dispatch-recommendations", "dispatch-plans", "driver-schedules"},
         "fleet_trips": {"trips"}, "fleet_assets": {"vehicles", "drivers"},
-        "fleet_fuel": {"fuel"}, "fleet_maintenance": {"maintenance", "reliability"},
+        "fleet_fuel": {"fuel", "fastag"}, "fleet_maintenance": {"maintenance", "reliability"},
         "fleet_documents": {"vehicle-documents", "logistics-documents"},
         "fleet_orders": {"customers", "orders", "lorry-receipts"},
         "fleet_return_loads": {"return-loads", "booking-history"},

@@ -1,7 +1,10 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, LinearProgress, Stack, TextField, Typography } from "@mui/material";
-import { DataGrid, type GridColDef } from "@mui/x-data-grid";
+import { type GridColDef } from "@mui/x-data-grid";
+import { LocalizedDataGrid } from "@/components/localized-data-grid";
 import { TransactionDetails } from "@/components/transaction-details";
 import { Money, FinancialStatus } from "@/components/financial-ui";
 import { financialDate, apiError, type LedgerPayment } from "@/lib/finance";
@@ -10,6 +13,7 @@ import { useGridPreferences } from "@/components/grid-preferences";
 import { GridDensityControl } from "@/components/grid-density-control";
 
 export function PaymentRegisterGrid({vendors,refreshVersion=0}:{vendors:{id:string;name:string}[];refreshVersion?:number}) {
+  const { t } = useLanguage();
   const [selected,setSelected]=useState<LedgerPayment|null>(null),[payments,setPayments]=useState<LedgerPayment[]>([]);
   const [pagination,setPagination]=useState({page:0,pageSize:25}),[count,setCount]=useState(0),[total,setTotal]=useState<string|null>(null);
   const [search,setSearch]=useState(""),[query,setQuery]=useState(""),[from,setFrom]=useState(""),[to,setTo]=useState("");
@@ -34,19 +38,19 @@ export function PaymentRegisterGrid({vendors,refreshVersion=0}:{vendors:{id:stri
   },[pagination.page,pagination.pageSize,query,sort,from,to]);
   useEffect(()=>{const tracker=sequence.current;void load();return()=>{tracker.value++;};},[load,refreshVersion]);
   const columns=useMemo<GridColDef<LedgerPayment>[]>(()=>[
-    {field:"paid_at",headerName:"Payment date",width:150,valueFormatter:value=>financialDate(String(value))},
-    {field:"vendor",headerName:"Supplier",minWidth:180,flex:1.5,sortable:false,valueGetter:(_,row)=>row.vendor_name||vendors.find(item=>item.id===row.vendor)?.name||"Supplier not provided"},
-    {field:"amount",headerName:"Ledger amount · INR",width:180,renderCell:({row})=><Money value={row.amount}/>},
-    {field:"mode",headerName:"Method",width:150,valueFormatter:value=>String(value).replaceAll("_"," ")},
-    {field:"reference_number",headerName:"Reference",minWidth:180,flex:1},
-    {field:"allocations",headerName:"Invoices",width:95,sortable:false,valueGetter:(_,row)=>row.allocations.length},
-    {field:"record_status",headerName:"Record status",width:170,sortable:false,renderCell:()=> <FinancialStatus status="RECORDED"/>},
-    {field:"details",headerName:"Details",width:120,sortable:false,disableExport:true,renderCell:({row})=><Button onClick={()=>setSelected(row)}>View details</Button>}
-  ],[vendors]);
-  return <><Stack direction={{xs:"column",md:"row"}} spacing={2} sx={{p:2}}><TextField label="Search all recorded payments" value={search} onChange={event=>setSearch(event.target.value)} slotProps={{htmlInput:{maxLength:120}}} sx={{flex:1}}/><TextField label="From date" type="date" value={from} onChange={event=>setFrom(event.target.value)} slotProps={{inputLabel:{shrink:true}}}/><TextField label="To date" type="date" value={to} onChange={event=>setTo(event.target.value)} slotProps={{inputLabel:{shrink:true}}}/></Stack>
-    {error&&<Alert severity="error" action={<Button onClick={()=>void load()}>Retry</Button>}>{error}</Alert>}
-    <Typography variant="body2" sx={{px:2,pb:2}}>{count} filtered active payments · Recorded total {total!==null?<Money value={total}/>:"unavailable"}. Internal ledger total, not a bank balance.</Typography>
-    {loading&&<LinearProgress aria-label="Loading payment register"/>}
-    <Box sx={{height:520,display:"flex",flexDirection:"column"}}><GridDensityControl value={preferences.density} onChange={preferences.onDensityChange}/><DataGrid {...preferences} rows={payments} columns={columns} loading={loading} rowCount={count} paginationMode="server" sortingMode="server" paginationModel={pagination} onPaginationModelChange={setPagination} disableColumnFilter disableRowSelectionOnClick showToolbar pageSizeOptions={[10,25,50,100]} slotProps={{toolbar:{showQuickFilter:false,csvOptions:{disableToolbarButton:true},printOptions:{disableToolbarButton:true}}}} sx={{flex:1,minHeight:0,border:0,fontSize:13}}/></Box>
+    {field:"paid_at",headerName:t("Payment date"),width:150,valueFormatter:value=>financialDate(String(value))},
+    {field:"vendor",headerName:t("Supplier"),minWidth:180,flex:1.5,sortable:false,valueGetter:(_,row)=>row.vendor_name||vendors.find(item=>item.id===row.vendor)?.name||"Supplier not provided"},
+    {field:"amount",headerName:t("Ledger amount · INR"),width:180,renderCell:({row})=><Money value={row.amount}/>},
+    {field:"mode",headerName:t("Method"),width:150,valueFormatter:value=>String(value).replaceAll("_"," ")},
+    {field:"reference_number",headerName:t("Reference"),minWidth:180,flex:1},
+    {field:"allocations",headerName:t("Invoices"),width:95,sortable:false,valueGetter:(_,row)=>row.allocations.length},
+    {field:"record_status",headerName:t("Record status"),width:170,sortable:false,renderCell:()=> <FinancialStatus status="RECORDED"/>},
+    {field:"details",headerName:t("Details"),width:120,sortable:false,disableExport:true,renderCell:({row})=><Button onClick={()=>setSelected(row)}>{t("View details")}</Button>}
+  ],[vendors, t]);
+  return <><Stack direction={{xs:"column",md:"row"}} spacing={2} sx={{p:2}}><TextField label={t("Search all recorded payments")} value={search} onChange={event=>setSearch(event.target.value)} slotProps={{htmlInput:{maxLength:120}}} sx={{flex:1}}/><TextField label={t("From date")} type="date" value={from} onChange={event=>setFrom(event.target.value)} slotProps={{inputLabel:{shrink:true}}}/><TextField label={t("To date")} type="date" value={to} onChange={event=>setTo(event.target.value)} slotProps={{inputLabel:{shrink:true}}}/></Stack>
+    {error&&<Alert severity="error" action={<Button onClick={()=>void load()}>{t("Retry")}</Button>}><ProviderMessage message={error} /></Alert>}
+    <Typography variant="body2" sx={{px:2,pb:2}}>{count}{t(" filtered active payments · Recorded total ")}{total!==null?<Money value={total}/>:t("unavailable")}{t(". Internal ledger total, not a bank balance.")}</Typography>
+    {loading&&<LinearProgress aria-label={t("Loading payment register")}/>}
+    <Box sx={{height:520,display:"flex",flexDirection:"column"}}><GridDensityControl value={preferences.density} onChange={preferences.onDensityChange}/><LocalizedDataGrid {...preferences} rows={payments} columns={columns} loading={loading} rowCount={count} paginationMode="server" sortingMode="server" paginationModel={pagination} onPaginationModelChange={setPagination} disableColumnFilter disableRowSelectionOnClick showToolbar pageSizeOptions={[10,25,50,100]} slotProps={{toolbar:{showQuickFilter:false,csvOptions:{disableToolbarButton:true},printOptions:{disableToolbarButton:true}}}} sx={{flex:1,minHeight:0,border:0,fontSize:13}}/></Box>
     <TransactionDetails payment={selected} counterparty={selected?.vendor_name||vendors.find(item=>item.id===selected?.vendor)?.name||"Supplier"} onClose={()=>setSelected(null)}/></>;
 }

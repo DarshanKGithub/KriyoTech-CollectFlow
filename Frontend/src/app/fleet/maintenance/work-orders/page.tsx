@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -72,6 +74,7 @@ async function request<T>(path: string, payload?: object): Promise<T> {
 }
 
 export default function MaintenanceWorkOrdersPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState<Page | null>(null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<Status | "">("");
@@ -176,48 +179,42 @@ export default function MaintenanceWorkOrdersPage() {
     }}>
       <Box>
         <Button component={Link} href="/fleet/maintenance" size="small" startIcon={<ArrowLeft size={15} aria-hidden />}
-          sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>
-          Maintenance history
-        </Button>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-          Maintenance Work Orders
-        </Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-          Review kilometre-based service drafts and book workshop time around dispatch.
-        </Typography>
+          sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>{t("Maintenance history")}</Button>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Maintenance Work Orders")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Review kilometre-based service drafts and book workshop time around dispatch.")}</Typography>
       </Box>
       {permissions?.complete && <Button type="button" variant="contained" disableElevation disabled={busy || loading} onClick={() => void scan()}
         startIcon={<RefreshCw size={16} aria-hidden />}
         sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
-        {scanning ? "Scanning…" : "Scan due services"}
+        {scanning ? t("Scanning…") : t("Scan due services")}
       </Button>}
     </Box>
 
-    {message && <Alert severity="success" onClose={() => setMessage("")}>{message}</Alert>}
-    {error && <Alert severity="error" action={<Button color="inherit" size="small" disabled={busy || loading} onClick={() => setReload(value => value + 1)}>Refresh list</Button>}>
-      {error}
+    {message && <Alert severity="success" onClose={() => setMessage("")}><ProviderMessage message={message} /></Alert>}
+    {error && <Alert severity="error" action={<Button color="inherit" size="small" disabled={busy || loading} onClick={() => setReload(value => value + 1)}>{t("Refresh list")}</Button>}>
+      <ProviderMessage message={error} />
     </Alert>}
 
     <Box component="section" aria-labelledby="work-order-register" aria-busy={loading} sx={{ display: "grid", gap: 1.25, minWidth: 0 }}>
       <Box component="header" sx={{ ...panel, display: "grid", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: 1.25 }}>
           <Box>
-            <Typography id="work-order-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Work order register</Typography>
-            {!loading && data && <Typography aria-live="polite" sx={muted}>{km.format(data.count)} {data.count === 1 ? "work order" : "work orders"}</Typography>}
+            <Typography id="work-order-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Work order register")}</Typography>
+            {!loading && data && <Typography aria-live="polite" sx={muted}>{km.format(data.count)} {data.count === 1 ? t("work order") : t("work orders")}</Typography>}
           </Box>
-          <Box component="form" role="search" aria-label="Search work orders" onSubmit={event => {
+          <Box component="form" role="search" aria-label={t("Search work orders")} onSubmit={event => {
             event.preventDefault();
             setQuery(search.trim());
             setPage(1);
             setReload(value => value + 1);
           }} sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", gap: .75, flex: "1 1 340px" }}>
-            <TextField size="small" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Truck or service"
+            <TextField size="small" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Truck or service")}
               slotProps={{ htmlInput: { "aria-label": "Search work orders", maxLength: 100 }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
               sx={{ minWidth: 0, flex: "1 1 175px", [wide]: { flex: "0 1 280px" } }} />
-            <Button type="submit" variant="outlined" disabled={busy} sx={{ minHeight: 40 }}>Search</Button>
+            <Button type="submit" variant="outlined" disabled={busy} sx={{ minHeight: 40 }}>{t("Search")}</Button>
           </Box>
         </Box>
-        <Box role="group" aria-label="Filter by status" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .5 }}>
+        <Box role="group" aria-label={t("Filter by status")} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .5 }}>
           {statusFilters.map(({ value, label }) => <ButtonBase key={value} type="button" aria-pressed={status === value} disabled={busy}
             onClick={() => { setStatus(value); setPage(1); }} sx={{
               minHeight: 34, px: 1.25, py: .5, borderRadius: 1.5, color: "#53685C", fontSize: ".8125rem", fontWeight: 700,
@@ -227,22 +224,22 @@ export default function MaintenanceWorkOrdersPage() {
             }}>
             {label}
           </ButtonBase>)}
-          {filtered && <Button size="small" disabled={busy} onClick={clearFilters}>Clear filters</Button>}
+          {filtered && <Button size="small" disabled={busy} onClick={clearFilters}>{t("Clear filters")}</Button>}
         </Box>
       </Box>
 
-      {loading ? <Box sx={panel}><ContentSkeleton variant="table" rows={5} label="Loading work orders" /></Box>
+      {loading ? <Box sx={panel}><ContentSkeleton variant="table" rows={5} label={t("Loading work orders")} /></Box>
         : data?.results.length ? data.results.map(order => <WorkOrderCard key={order.id} order={order} permissions={data.permissions} busy={busy} onChoose={choose} />)
         : !error && <Box sx={panel}>
-          <EmptyState kind={filtered ? "search" : "empty"} title={filtered ? "No matching work orders" : "No work orders yet"}
-            description={filtered ? "Try another truck, service, or status." : "A draft appears when a truck reaches the next service reading on its maintenance record."} />
+          <EmptyState kind={filtered ? "search" : "empty"} title={filtered ? t("No matching work orders") : t("No work orders yet")}
+            description={filtered ? t("Try another truck, service, or status.") : t("A draft appears when a truck reaches the next service reading on its maintenance record.")} />
         </Box>}
-      {!loading && data && (page > 1 || data.next) && <Box component="nav" aria-label="Work order pages"
+      {!loading && data && (page > 1 || data.next) && <Box component="nav" aria-label={t("Work order pages")}
         sx={{ ...panel, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, px: 2, py: 1 }}>
-        <Typography sx={muted}>Page {km.format(page)}</Typography>
+        <Typography sx={muted}>{t("Page ")}{km.format(page)}</Typography>
         <Box sx={{ display: "flex", gap: .75 }}>
-          <Button size="small" variant="outlined" disabled={busy || !data.previous} onClick={() => setPage(value => value - 1)}>Previous</Button>
-          <Button size="small" variant="outlined" disabled={busy || !data.next} onClick={() => setPage(value => value + 1)}>Next</Button>
+          <Button size="small" variant="outlined" disabled={busy || !data.previous} onClick={() => setPage(value => value - 1)}>{t("Previous")}</Button>
+          <Button size="small" variant="outlined" disabled={busy || !data.next} onClick={() => setPage(value => value + 1)}>{t("Next")}</Button>
         </Box>
       </Box>}
     </Box>
@@ -255,6 +252,7 @@ export default function MaintenanceWorkOrdersPage() {
 function WorkOrderCard({ order, permissions, busy, onChoose }: {
   order: WorkOrder; permissions: Page["permissions"]; busy: boolean; onChoose: (order: WorkOrder, action: Action) => void;
 }) {
+  const { t } = useLanguage();
   const state = states[order.status];
   const draft = order.status === "DRAFT";
   const booked = order.status === "APPROVED";
@@ -280,7 +278,7 @@ function WorkOrderCard({ order, permissions, busy, onChoose }: {
           <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{order.truck}</Typography>
           <Typography sx={{ mt: .25, fontSize: ".875rem", fontWeight: 650 }}>{order.description}</Typography>
           <Typography sx={muted}>{order.category}</Typography>
-          <Typography sx={muted}>Previous service {serviceDate.format(new Date(order.source_service_date))}</Typography>
+          <Typography sx={muted}>{t("Previous service ")}{serviceDate.format(new Date(order.source_service_date))}</Typography>
         </Box>
       </Box>
 
@@ -289,21 +287,20 @@ function WorkOrderCard({ order, permissions, busy, onChoose }: {
       </Box>
 
       <Box component="dl" sx={{ gridArea: "reading", minWidth: 0, m: 0 }}>
-        <Typography component="dt" sx={{ ...muted, fontWeight: 650 }}>Service due at</Typography>
-        <Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{km.format(Number(order.due_odometer_km))} km</Typography>
-        <Typography component="dt" sx={{ ...muted, mt: .5 }}>Reading at reminder</Typography>
-        <Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontVariantNumeric: "tabular-nums" }}>{km.format(Number(order.trigger_odometer_km))} km</Typography>
+        <Typography component="dt" sx={{ ...muted, fontWeight: 650 }}>{t("Service due at")}</Typography>
+        <Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{km.format(Number(order.due_odometer_km))}{t(" km")}</Typography>
+        <Typography component="dt" sx={{ ...muted, mt: .5 }}>{t("Reading at reminder")}</Typography>
+        <Typography component="dd" sx={{ m: 0, fontSize: ".875rem", fontVariantNumeric: "tabular-nums" }}>{km.format(Number(order.trigger_odometer_km))}{t(" km")}</Typography>
       </Box>
 
       <Box sx={{ gridArea: "workshop", minWidth: 0 }}>
         <Typography sx={{ ...muted, display: "flex", alignItems: "center", gap: .5, fontWeight: 650 }}>
-          <CalendarDays size={14} aria-hidden /> Workshop window
-        </Typography>
+          <CalendarDays size={14} aria-hidden />{t(" Workshop window")}</Typography>
         {order.starts_at && order.ends_at ? <>
           <Typography sx={{ mt: .25, fontSize: ".875rem", fontWeight: 750 }}>{order.workshop}</Typography>
           <Typography sx={muted}><time dateTime={order.starts_at}>{time(order.starts_at)}</time></Typography>
           <Typography sx={muted}>to <time dateTime={order.ends_at}>{time(order.ends_at)}</time></Typography>
-        </> : <Typography sx={{ mt: .25, fontSize: ".875rem" }}>Unscheduled</Typography>}
+        </> : <Typography sx={{ mt: .25, fontSize: ".875rem" }}>{t("Unscheduled")}</Typography>}
       </Box>
     </Box>
 
@@ -313,7 +310,7 @@ function WorkOrderCard({ order, permissions, busy, onChoose }: {
     }}>
       {hasNotes && <Box sx={{ flex: "1 1 260px", minWidth: 0 }}>
         {order.notes && <Typography sx={{ ...muted, whiteSpace: "pre-line" }}>{order.notes}</Typography>}
-        {order.cancellation_reason && <Typography sx={muted}>Cancellation reason · {order.cancellation_reason}</Typography>}
+        {order.cancellation_reason && <Typography sx={muted}>{t("Cancellation reason · ")}{order.cancellation_reason}</Typography>}
       </Box>}
       {(visibleActions.length > 0 || order.completed_service_id) && <Box sx={{ display: "flex", flexWrap: "wrap", gap: .75, ml: { xs: 0, sm: "auto" } }}>
         {visibleActions.map(({ action, variant }) => <Button key={action} size="small" variant={variant} disableElevation
@@ -321,7 +318,7 @@ function WorkOrderCard({ order, permissions, busy, onChoose }: {
           {labels[action]}
         </Button>)}
         {order.completed_service_id && <Button component={Link} href={`/fleet/maintenance?service=${order.completed_service_id}`} size="small"
-          variant="outlined" endIcon={<ArrowRight size={14} aria-hidden />}>View service record</Button>}
+          variant="outlined" endIcon={<ArrowRight size={14} aria-hidden />}>{t("View service record")}</Button>}
       </Box>}
     </Box>}
   </Box>;
@@ -330,6 +327,7 @@ function WorkOrderCard({ order, permissions, busy, onChoose }: {
 function WorkOrderDialog({ order, action, busy, error, onSave, onClose }: {
   order: WorkOrder; action: Action; busy: boolean; error: string; onSave: (event: FormEvent<HTMLFormElement>) => Promise<void>; onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const booking = action === "schedule" || action === "approve" || action === "reschedule";
   return <Dialog open onClose={() => { if (!busy) onClose(); }} fullWidth maxWidth="sm"
     aria-labelledby="work-order-action-title" aria-describedby="work-order-action-context">
@@ -338,33 +336,33 @@ function WorkOrderDialog({ order, action, busy, error, onSave, onClose }: {
     </DialogTitle>
     <DialogContent dividers>
       <Typography id="work-order-action-context" sx={{ ...muted, mb: 1.5 }}>{order.truck} · {order.description}</Typography>
-      {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={error} /></Alert>}
       <UiForm id="work-order-action-form" onSubmit={event => void onSave(event)}>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
           {booking && <>
-            <ActionField id="workshop" label="Workshop" fullWidth><UiInput id="workshop" name="workshop" required maxLength={180} defaultValue={order.workshop} /></ActionField>
-            <ActionField id="starts_at" label="Start"><UiInput id="starts_at" name="starts_at" type="datetime-local" required defaultValue={localInput(order.starts_at)} /></ActionField>
-            <ActionField id="ends_at" label="End"><UiInput id="ends_at" name="ends_at" type="datetime-local" required defaultValue={localInput(order.ends_at)} /></ActionField>
+            <ActionField id="workshop" label={t("Workshop")} fullWidth><UiInput id="workshop" name="workshop" required maxLength={180} defaultValue={order.workshop} /></ActionField>
+            <ActionField id="starts_at" label={t("Start")}><UiInput id="starts_at" name="starts_at" type="datetime-local" required defaultValue={localInput(order.starts_at)} /></ActionField>
+            <ActionField id="ends_at" label={t("End")}><UiInput id="ends_at" name="ends_at" type="datetime-local" required defaultValue={localInput(order.ends_at)} /></ActionField>
           </>}
           {action === "complete" && <>
-            <ActionField id="service_date" label="Service date"><UiInput id="service_date" name="service_date" type="date" required defaultValue={localInput(new Date().toISOString()).slice(0, 10)} /></ActionField>
-            <ActionField id="odometer_km" label="Odometer (km)"><UiInput id="odometer_km" name="odometer_km" type="number" min="0" step="0.01" required /></ActionField>
-            <ActionField id="cost" label="Actual cost (₹)"><UiInput id="cost" name="cost" type="number" min="0" step="0.01" required /></ActionField>
-            <ActionField id="next_due_odometer_km" label="Next service at (km)"><UiInput id="next_due_odometer_km" name="next_due_odometer_km" type="number" min="0" step="0.01" /></ActionField>
+            <ActionField id="service_date" label={t("Service date")}><UiInput id="service_date" name="service_date" type="date" required defaultValue={localInput(new Date().toISOString()).slice(0, 10)} /></ActionField>
+            <ActionField id="odometer_km" label={t("Odometer (km)")}><UiInput id="odometer_km" name="odometer_km" type="number" min="0" step="0.01" required /></ActionField>
+            <ActionField id="cost" label={t("Actual cost (₹)")}><UiInput id="cost" name="cost" type="number" min="0" step="0.01" required /></ActionField>
+            <ActionField id="next_due_odometer_km" label={t("Next service at (km)")}><UiInput id="next_due_odometer_km" name="next_due_odometer_km" type="number" min="0" step="0.01" /></ActionField>
           </>}
-          {(booking || action === "complete") && <ActionField id="notes" label="Notes" fullWidth>
+          {(booking || action === "complete") && <ActionField id="notes" label={t("Notes")} fullWidth>
             <UiTextarea id="notes" name="notes" maxLength={5000} rows={3} defaultValue={booking ? order.notes : ""} />
           </ActionField>}
-          {(action === "cancel" || action === "reopen") && <ActionField id="reason" label="Reason" fullWidth>
+          {(action === "cancel" || action === "reopen") && <ActionField id="reason" label={t("Reason")} fullWidth>
             <UiInput id="reason" name="reason" required maxLength={500} />
           </ActionField>}
         </Box>
       </UiForm>
     </DialogContent>
     <DialogActions sx={{ px: 3, py: 1.5 }}>
-      <Button disabled={busy} onClick={onClose}>Close</Button>
+      <Button disabled={busy} onClick={onClose}>{t("Close")}</Button>
       <Button type="submit" form="work-order-action-form" variant="contained" color={action === "cancel" ? "error" : "primary"}
-        disableElevation disabled={busy}>{busy ? "Saving…" : labels[action]}</Button>
+        disableElevation disabled={busy}>{busy ? t("Saving…") : labels[action]}</Button>
     </DialogActions>
   </Dialog>;
 }

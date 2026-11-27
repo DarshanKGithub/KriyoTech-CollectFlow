@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { EmptyState } from "@/components/empty-state";
@@ -71,6 +73,7 @@ function statusLabel(row: TruckDocument) {
 }
 
 export function VehicleDocumentsWorkspace({ vehicleId }: { vehicleId?: string }) {
+    const { t } = useLanguage();
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [rows, setRows] = useState<TruckDocument[]>([]);
     const [loading, setLoading] = useState(true);
@@ -207,31 +210,27 @@ export function VehicleDocumentsWorkspace({ vehicleId }: { vehicleId?: string })
         }}>
             <Box>
                 {vehicleId && <Button component={NextLink} href={directoryPath} size="small" startIcon={<ArrowLeft size={15} aria-hidden />}
-                    sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>
-                    All vehicles
-                </Button>}
+                    sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>{t("All vehicles")}</Button>}
                 <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-                    {vehicle?.registration_number ?? "Vehicle Documents"}
+                    {vehicle?.registration_number ?? t("Vehicle Documents")}
                 </Typography>
                 <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
                     {vehicle ? [vehicle.make_model, "Vehicle documents"].filter(Boolean).join(" · ")
-                        : "Manage insurance, permits and certificates, and track upcoming expiries."}
+                        : t("Manage insurance, permits and certificates, and track upcoming expiries.")}
                 </Typography>
             </Box>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                 <Button variant="outlined" disabled={loading || saving} onClick={() => void load()} startIcon={<RefreshCw size={16} aria-hidden />}
                     sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-                    {loading && loaded ? "Refreshing…" : "Refresh"}
+                    {loading && loaded ? t("Refreshing…") : t("Refresh")}
                 </Button>
                 <Button variant="contained" disableElevation disabled={loading || saving || Boolean(vehicleId && !vehicle)} aria-haspopup="dialog" onClick={openUpload}
                     startIcon={<Upload size={16} aria-hidden />}
-                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
-                    Add document
-                </Button>
+                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>{t("Add document")}</Button>
             </Box>
         </Box>
 
-        <Box component="section" aria-label="Filter documents by status" sx={{
+        <Box component="section" aria-label={t("Filter documents by status")} sx={{
             display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container vehicle-documents (min-width: 620px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
         }}>
@@ -254,33 +253,33 @@ export function VehicleDocumentsWorkspace({ vehicleId }: { vehicleId?: string })
             </ButtonBase>)}
         </Box>
 
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
-        {loadError && <Alert severity="warning">{loadError}{loaded ? " Showing the previously loaded documents." : ""}</Alert>}
-        {downloadError && <Alert severity="error" onClose={() => setDownloadError("")}>{downloadError}</Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
+        {loadError && <Alert severity="warning"><ProviderMessage message={loadError} />{loaded ? t(" Showing the previously loaded documents.") : ""}</Alert>}
+        {downloadError && <Alert severity="error" onClose={() => setDownloadError("")}><ProviderMessage message={downloadError} /></Alert>}
 
         <Box component="section" aria-labelledby="vehicle-document-register" aria-busy={loading} sx={{ display: "grid", gap: 1.25, minWidth: 0 }}>
             <Box component="header" sx={{ ...panel, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
                 <Box>
                     <Typography component="h2" id="vehicle-document-register" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>
-                        {vehicleId ? "Saved documents" : "Documents by vehicle"}
+                        {vehicleId ? t("Saved documents") : t("Documents by vehicle")}
                     </Typography>
                     {loaded && <Typography aria-live="polite" sx={secondaryText}>
-                        {filtered ? `${number.format(filteredRows.length)} of ${number.format(rows.length)} documents` : `${number.format(rows.length)} ${rows.length === 1 ? "document" : "documents"}`}
+                        {filtered ? t("{value1} of {value2} documents", { value1: String(number.format(filteredRows.length)), value2: String(number.format(rows.length)) }) : `${number.format(rows.length)} ${rows.length === 1 ? "document" : "documents"}`}
                     </Typography>}
                 </Box>
                 <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1, flex: "1 1 360px" }}>
                     <TextField size="small" value={search} onChange={event => setSearch(event.target.value)}
-                        placeholder={vehicleId ? "Document or filename" : "Registration, document, or filename"}
+                        placeholder={vehicleId ? t("Document or filename") : t("Registration, document, or filename")}
                         slotProps={{ htmlInput: { "aria-label": "Search vehicle documents" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
                         sx={{ minWidth: 0, flex: "1 1 200px", [wide]: { flex: "0 1 300px" } }} />
                     <UiSelect value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter by document status">
-                        <option value="">All statuses</option>
+                        <option value="">{t("All statuses")}</option>
                         {Object.entries(statuses).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
                     </UiSelect>
-                    {filtered && <Button size="small" onClick={clearFilters}>Clear filters</Button>}
+                    {filtered && <Button size="small" onClick={clearFilters}>{t("Clear filters")}</Button>}
                 </Box>
             </Box>
-            {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading vehicle documents" />
+            {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label={t("Loading vehicle documents")} />
                 : vehicle && filteredRows.length > 0 ? <Box sx={{ ...panel, overflow: "hidden" }}>
                     <DocumentRegister rows={filteredRows} labelledBy="vehicle-document-register" downloading={downloading} onDownload={download} />
                 </Box>
@@ -288,11 +287,11 @@ export function VehicleDocumentsWorkspace({ vehicleId }: { vehicleId?: string })
                 {page.rows.map(group => <VehicleDocumentLink key={group.vehicle.id} group={group} />)}
                 {groups.length > 10 && <Box sx={{ ...panel, overflow: "hidden" }}>{page.controls}</Box>}
             </> : <Box sx={panel}>
-                {!loaded ? <EmptyState kind="error" title="Could not load documents" actionLabel="Retry" onAction={() => void load()} />
-                    : missingVehicle ? <EmptyState title="Vehicle not found" description="Choose a registered vehicle from the document list." />
-                    : filtered ? <EmptyState kind="search" title="No matching documents" description="Try another search or status filter." />
-                    : vehicle ? <EmptyState title="No documents saved for this vehicle" description="Add an insurance policy, permit, or certificate." />
-                    : <EmptyState title="No vehicles registered" description="Register a vehicle before adding insurance, permits, or certificates." />}
+                {!loaded ? <EmptyState kind="error" title={t("Could not load documents")} actionLabel={t("Retry")} onAction={() => void load()} />
+                    : missingVehicle ? <EmptyState title={t("Vehicle not found")} description={t("Choose a registered vehicle from the document list.")} />
+                    : filtered ? <EmptyState kind="search" title={t("No matching documents")} description={t("Try another search or status filter.")} />
+                    : vehicle ? <EmptyState title={t("No documents saved for this vehicle")} description={t("Add an insurance policy, permit, or certificate.")} />
+                    : <EmptyState title={t("No vehicles registered")} description={t("Register a vehicle before adding insurance, permits, or certificates.")} />}
             </Box>}
         </Box>
 
@@ -328,6 +327,7 @@ function DocumentRegister({ rows, labelledBy, downloading, onDownload }: {
     downloading: string | null;
     onDownload: (row: TruckDocument) => Promise<void>;
 }) {
+    const { t } = useLanguage();
     return <Box role="table" aria-labelledby={labelledBy} sx={{ borderTop: "1px solid", borderColor: "divider" }}>
         <Box role="rowgroup" sx={{
             position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
@@ -353,22 +353,21 @@ function DocumentRegister({ rows, labelledBy, downloading, onDownload }: {
                         </Box>
                     </Box>
                     <Box role="cell">
-                        <Typography component="span" aria-hidden sx={mobileLabel}>Expiry</Typography>
+                        <Typography component="span" aria-hidden sx={mobileLabel}>{t("Expiry")}</Typography>
                         <Typography component="span" sx={{ display: "block", fontSize: ".875rem", fontWeight: 650 }}>
                             {row.expires_on ? <time dateTime={row.expires_on}>{date.format(new Date(row.expires_on))}</time> : "—"}
                         </Typography>
-                        {row.issued_on && <Typography component="span" sx={secondaryText}>
-                            Issued <time dateTime={row.issued_on}>{date.format(new Date(row.issued_on))}</time>
+                        {row.issued_on && <Typography component="span" sx={secondaryText}>{t("Issued ")}<time dateTime={row.issued_on}>{date.format(new Date(row.issued_on))}</time>
                         </Typography>}
                     </Box>
                     <Box role="cell">
-                        <Typography component="span" aria-hidden sx={{ ...mobileLabel, mb: .25 }}>Status</Typography>
+                        <Typography component="span" aria-hidden sx={{ ...mobileLabel, mb: .25 }}>{t("Status")}</Typography>
                         <Chip size="small" label={statusLabel(row)} sx={{ bgcolor: tone.background, color: tone.color, fontWeight: 700, maxWidth: "100%" }} />
                     </Box>
                     <Box role="cell" sx={{ minWidth: 0 }}>
                         <Button size="small" variant="outlined" onClick={() => void onDownload(row)} disabled={downloading !== null}
-                            aria-label={`Download ${row.filename}`} startIcon={<Download size={15} aria-hidden />}>
-                            {downloading === row.id ? "Downloading…" : "Download"}
+                            aria-label={t("Download {value1}", { value1: String(row.filename) })} startIcon={<Download size={15} aria-hidden />}>
+                            {downloading === row.id ? t("Downloading…") : t("Download")}
                         </Button>
                         <Typography component="span" sx={{ ...secondaryText, mt: .35 }}>{row.filename}</Typography>
                     </Box>
@@ -387,14 +386,13 @@ function DocumentUploadDialog({ open, vehicles, vehicle, saving, error, onSubmit
     onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
     onClose: () => void;
 }) {
+    const { t } = useLanguage();
     return <Dialog open={open} onClose={() => { if (!saving) onClose(); }} fullWidth maxWidth="sm" aria-labelledby="vehicle-document-upload-title">
         <DialogTitle id="vehicle-document-upload-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
-            <Box component="span" sx={iconTile}><Upload size={18} aria-hidden /></Box>
-            Add a vehicle document
-        </DialogTitle>
+            <Box component="span" sx={iconTile}><Upload size={18} aria-hidden /></Box>{t("Add a vehicle document")}</DialogTitle>
         <DialogContent dividers>
-            {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
-            {!vehicles.length && <Alert severity="warning" sx={{ mb: 1.5 }}>Register a vehicle before uploading its documents.</Alert>}
+            {error && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={error} /></Alert>}
+            {!vehicles.length && <Alert severity="warning" sx={{ mb: 1.5 }}>{t("Register a vehicle before uploading its documents.")}</Alert>}
             <UiForm id="vehicle-document-upload" onSubmit={event => void onSubmit(event)}>
                 <Box sx={{
                     display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.5,
@@ -402,42 +400,42 @@ function DocumentUploadDialog({ open, vehicles, vehicle, saving, error, onSubmit
                 }}>
                     {vehicle ? <Box sx={{ gridColumn: "1 / -1" }}>
                         <UiInput type="hidden" name="vehicle_id" value={vehicle.id} />
-                        <Typography sx={secondaryText}>Vehicle</Typography>
+                        <Typography sx={secondaryText}>{t("Vehicle")}</Typography>
                         <Typography sx={{ fontWeight: 700, fontSize: ".9375rem" }}>{vehicle.registration_number}</Typography>
-                    </Box> : <DocumentField id="vehicle_id" label="Vehicle" required>
+                    </Box> : <DocumentField id="vehicle_id" label={t("Vehicle")} required>
                         <UiSelect name="vehicle_id" id="vehicle_id" aria-label="Vehicle" required defaultValue="">
-                            <option value="" disabled>Select a vehicle</option>
+                            <option value="" disabled>{t("Select a vehicle")}</option>
                             {vehicles.map(vehicle => <option key={vehicle.id} value={vehicle.id}>{vehicle.registration_number}{vehicle.make_model ? ` · ${vehicle.make_model}` : ""}</option>)}
                         </UiSelect>
                     </DocumentField>}
-                    <DocumentField id="kind" label="Document type" required>
+                    <DocumentField id="kind" label={t("Document type")} required>
                         <UiSelect name="kind" id="kind" required defaultValue="PUC">
                             {Object.entries(documentKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                         </UiSelect>
                     </DocumentField>
-                    <DocumentField id="file" label="Document file" required fullWidth>
+                    <DocumentField id="file" label={t("Document file")} required fullWidth>
                         <UiInput name="file" id="file" type="file" accept=".pdf,image/jpeg,image/png,image/heic,image/heif" required />
                     </DocumentField>
-                    <DocumentField id="document_number" label="Document number" fullWidth>
-                        <UiInput name="document_number" id="document_number" maxLength={100} placeholder="Policy or certificate number" />
+                    <DocumentField id="document_number" label={t("Document number")} fullWidth>
+                        <UiInput name="document_number" id="document_number" maxLength={100} placeholder={t("Policy or certificate number")} />
                     </DocumentField>
-                    <DocumentField id="issued_on" label="Issue date">
+                    <DocumentField id="issued_on" label={t("Issue date")}>
                         <UiInput name="issued_on" id="issued_on" type="date" />
                     </DocumentField>
-                    <DocumentField id="expires_on" label="Expiry date">
-                        <UiInput name="expires_on" id="expires_on" type="date" helperText="Required for expiry reminders." />
+                    <DocumentField id="expires_on" label={t("Expiry date")}>
+                        <UiInput name="expires_on" id="expires_on" type="date" helperText={t("Required for expiry reminders.")} />
                     </DocumentField>
-                    <DocumentField id="notes" label="Notes" fullWidth>
-                        <UiTextarea name="notes" id="notes" maxLength={5000} rows={2} placeholder="Insurer, agent, or renewal details" />
+                    <DocumentField id="notes" label={t("Notes")} fullWidth>
+                        <UiTextarea name="notes" id="notes" maxLength={5000} rows={2} placeholder={t("Insurer, agent, or renewal details")} />
                     </DocumentField>
                 </Box>
             </UiForm>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.5 }}>
-            <Button disabled={saving} onClick={onClose}>Cancel</Button>
+            <Button disabled={saving} onClick={onClose}>{t("Cancel")}</Button>
             <Button type="submit" form="vehicle-document-upload" variant="contained" disableElevation
                 startIcon={<Upload size={16} aria-hidden />} disabled={saving || !vehicles.length}>
-                {saving ? "Saving…" : "Save document"}
+                {saving ? t("Saving…") : t("Save document")}
             </Button>
         </DialogActions>
     </Dialog>;

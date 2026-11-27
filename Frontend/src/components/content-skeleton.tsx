@@ -3,6 +3,7 @@
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
+import { useLanguage } from "@/components/language-provider";
 
 type SkeletonVariant = "table" | "cards" | "form" | "chart";
 
@@ -12,7 +13,8 @@ export function ContentSkeleton({ variant = "table", label = "Loading records", 
   label?: string;
   rows?: number;
 }) {
-  return <Box role="status" aria-label={label} aria-busy="true" sx={{
+  const { t } = useLanguage();
+  return <Box role="status" aria-label={t(label)} aria-busy="true" sx={{
     width: "100%", minWidth: 0, p: { xs: 2, sm: 3 },
     "@media (prefers-reduced-motion: reduce)": { "& .MuiSkeleton-root": { animation: "none" } },
   }}>

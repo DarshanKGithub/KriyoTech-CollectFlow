@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "KriyoPay Driver",
+    "slug": "kriyopay-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#16734A"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kriyopay.driver",
+      "infoPlist": {
+        "NSCameraUsageDescription": "This app needs camera access to scan documents and capture photos",
+        "NSLocationWhenInUseUsageDescription": "This app needs location access for trip tracking",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app needs location access for background trip tracking",
+        "NSBluetoothAlwaysUsageDescription": "This app needs Bluetooth for thermal printer connectivity",
+        "NSMicrophoneUsageDescription": "This app needs microphone for voice commands"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#16734A"
+      },
+      "package": "com.kriyopay.driver",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "BLUETOOTH",
+        "BLUETOOTH_ADMIN",
+        "BLUETOOTH_CONNECT",
+        "RECORD_AUDIO",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-camera",
+      "expo-location",
+      "expo-bluetooth",
+      "expo-notifications",
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": true,
+          "useSQLCipher": false
+        }
+      ]
+    ]
+  }
+}

@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 import { requestConfirmation } from "@/components/product-dialogs";
 import { WorkflowFeedback } from "@/components/workflow-feedback";
 import { ContentSkeleton, PageSkeleton } from "@/components/content-skeleton";
@@ -61,6 +63,7 @@ async function loadPaymentQueue(fresh: boolean): Promise<Invoice[]> {
 }
 
 export default function PaymentsPage() {
+    const { t } = useLanguage();
     const [initialLoading, setInitialLoading] = useState(true);
     const [canRecord,setCanRecord] = useState(false);
     const [canReviewPayout,setCanReviewPayout] = useState(false);
@@ -192,36 +195,36 @@ export default function PaymentsPage() {
         }
     }
 
-    if (initialLoading) return <PageSkeleton variant="table" label="Loading payment workspace" />;
+    if (initialLoading) return <PageSkeleton variant="table" label={t("Loading payment workspace")} />;
 
     return <UiMain className="w-full min-w-0 px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-                <UiH1 className="text-3xl font-bold tracking-tight text-slate-900">Payments</UiH1>
-                <UiText className="mt-1 text-sm text-slate-600">See what’s due and record payments you’ve already made.</UiText>
+                <UiH1 className="text-3xl font-bold tracking-tight text-slate-900">{t("Payments")}</UiH1>
+                <UiText className="mt-1 text-sm text-slate-600">{t("See what’s due and record payments you’ve already made.")}</UiText>
             </div>
             <LiveData compact onRefresh={() => load(true)} paused={busy || Boolean(invoiceId)} />
         </header>
         {message && <WorkflowFeedback message={message} onRefresh={() => load()} />}
-        {loadError && <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" onClick={() => void load()}>Retry</Button>}>{loadError}</Alert>}
+        {loadError && <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" onClick={() => void load()}>{t("Retry")}</Button>}><ProviderMessage message={loadError} /></Alert>}
         <UiSection className="overflow-hidden rounded-xl border border-line bg-white shadow-card" aria-labelledby="payment-queue">
             <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5">
                 <div className="flex items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800"><Wallet size={20} /></span>
                     <div>
-                        <UiH2 id="payment-queue" className="text-base font-bold text-slate-900">Invoices to pay</UiH2>
-                        {!loadError && <UiText className="text-sm text-slate-600">{readyCount} ready{invoices.length > readyCount && ` · ${invoices.length - readyCount} need attention`}</UiText>}
+                        <UiH2 id="payment-queue" className="text-base font-bold text-slate-900">{t("Invoices to pay")}</UiH2>
+                        {!loadError && <UiText className="text-sm text-slate-600">{readyCount}{t(" ready")}{invoices.length > readyCount && t(" · {value1} need attention", { value1: String(invoices.length - readyCount) })}</UiText>}
                     </div>
                 </div>
                 <label className="flex w-full items-center gap-2 rounded-lg border border-line px-3 text-slate-500 focus-within:ring-2 focus-within:ring-emerald-700 sm:w-72">
                     <Search size={17} className="shrink-0" aria-hidden />
-                    <span className="sr-only">Search by invoice number or supplier</span>
-                    <input type="search" className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-900 outline-none" placeholder="Invoice number or supplier" value={query} onChange={event => setQuery(event.target.value)} />
+                    <span className="sr-only">{t("Search by invoice number or supplier")}</span>
+                    <input type="search" className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-900 outline-none" placeholder={t("Invoice number or supplier")} value={query} onChange={event => setQuery(event.target.value)} />
                 </label>
             </div>
             {pagination.rows.length ? <>
                 <div aria-hidden className="hidden border-y border-line bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-600 md:grid md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_11rem] md:gap-4">
-                    <span>Invoice / Supplier</span><span>Due date</span><span>Status</span><span className="text-right">Balance due</span>
+                    <span>{t("Invoice / Supplier")}</span><span>{t("Due date")}</span><span>{t("Status")}</span><span className="text-right">{t("Balance due")}</span>
                 </div>
                 <ul className="divide-y divide-slate-200 border-t border-line md:border-t-0">
                     {pagination.rows.map(invoice => <li key={invoice.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-4 md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_11rem] md:px-5">
@@ -230,36 +233,36 @@ export default function PaymentsPage() {
                             <div className="mt-0.5 text-slate-600">{supplierName(invoice)}</div>
                         </div>
                         <div className="col-start-1 row-start-2 text-sm text-slate-600 md:col-auto md:row-auto">
-                            <span className="md:sr-only">Due </span>{invoice.due_date ? dateFormat.format(new Date(invoice.due_date)) : "—"}
+                            <span className="md:sr-only">{t("Due ")}</span>{invoice.due_date ? dateFormat.format(new Date(invoice.due_date)) : "—"}
                         </div>
                         <div className="row-start-3 md:row-auto">
                             <span className={`inline-block rounded-md px-2 py-1 text-xs font-semibold ${invoice.payment_hold ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
-                                {invoice.payment_hold ? holdLabels[invoice.payment_hold] : invoice.payment_status === "PARTIALLY_PAID" ? "Partially paid" : "Ready to pay"}
+                                {invoice.payment_hold ? holdLabels[invoice.payment_hold] : invoice.payment_status === "PARTIALLY_PAID" ? t("Partially paid") : t("Ready to pay")}
                             </span>
                         </div>
                         <div className="col-start-2 row-start-1 text-right text-sm font-bold tabular-nums md:col-auto md:row-auto">
-                            <span className="sr-only">Balance due </span>{currency.format(Number(invoice.outstanding_balance))}
+                            <span className="sr-only">{t("Balance due ")}</span>{currency.format(Number(invoice.outstanding_balance))}
                         </div>
                         <div className="col-start-2 row-start-3 justify-self-end md:col-auto md:row-auto">
-                            {canRecord && !invoice.payment_hold && <Button size="small" variant="contained" endIcon={<ArrowRight size={15} />} disabled={busy} onClick={() => openPayment(invoice)} aria-label={`Record payment for invoice ${invoiceNumber(invoice)}`}>Record payment</Button>}
+                            {canRecord && !invoice.payment_hold && <Button size="small" variant="contained" endIcon={<ArrowRight size={15} />} disabled={busy} onClick={() => openPayment(invoice)} aria-label={t("Record payment for invoice {value1}", { value1: String(invoiceNumber(invoice)) })}>{t("Record payment")}</Button>}
                             {canRecord && invoice.payment_hold === "missing_supplier" && invoice.status === "PAYMENT_READY" && invoice.payment_status === "UNPAID" &&
-                                <Button size="small" variant="outlined" disabled={busy} onClick={() => openPayment(invoice)}>Link supplier</Button>}
-                            {invoice.payment_hold === "unapproved_supplier" && <Button size="small" component={NextLink} href="/vendors">View suppliers</Button>}
+                                <Button size="small" variant="outlined" disabled={busy} onClick={() => openPayment(invoice)}>{t("Link supplier")}</Button>}
+                            {invoice.payment_hold === "unapproved_supplier" && <Button size="small" component={NextLink} href="/vendors">{t("View suppliers")}</Button>}
                             {(invoice.payment_hold === "blocking_exception" || (invoice.payment_hold === "missing_supplier" && (invoice.status !== "PAYMENT_READY" || invoice.payment_status !== "UNPAID"))) &&
-                                <Button size="small" component={NextLink} href="/invoices">Open invoices</Button>}
+                                <Button size="small" component={NextLink} href="/invoices">{t("Open invoices")}</Button>}
                         </div>
                     </li>)}
                 </ul>
                 {filtered.length > 10 && pagination.controls}
             </> : !loadError && <div className="border-t border-line px-4 py-10 text-center">
-                <p className="font-semibold text-slate-900">{invoices.length ? "No matching invoices" : "No invoices to pay"}</p>
-                <p className="mt-1 text-sm text-slate-600">{invoices.length ? "Try a different invoice number or supplier." : "Approved invoices with an outstanding balance will appear here."}</p>
+                <p className="font-semibold text-slate-900">{invoices.length ? t("No matching invoices") : t("No invoices to pay")}</p>
+                <p className="mt-1 text-sm text-slate-600">{invoices.length ? t("Try a different invoice number or supplier.") : t("Approved invoices with an outstanding balance will appear here.")}</p>
             </div>}
         </UiSection>
 
         <Dialog open={Boolean(invoiceId && selectedInvoice && canRecord)} onClose={busy ? undefined : () => setInvoiceId("")} fullWidth maxWidth="sm" aria-labelledby="payment-dialog-title">
             {selectedInvoice && <form onSubmit={submit}>
-                <DialogTitle id="payment-dialog-title">{selectedInvoice.vendor ? "Record payment" : "Link supplier"}</DialogTitle>
+                <DialogTitle id="payment-dialog-title">{selectedInvoice.vendor ? t("Record payment") : t("Link supplier")}</DialogTitle>
                 <DialogContent dividers>
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
                         <div className="min-w-0 break-words">
@@ -267,41 +270,41 @@ export default function PaymentsPage() {
                             <div className="text-sm text-slate-600">{supplierName(selectedInvoice)}</div>
                         </div>
                         <div>
-                            <div className="text-xs text-slate-600">Balance due</div>
+                            <div className="text-xs text-slate-600">{t("Balance due")}</div>
                             <div className="text-lg font-bold tabular-nums text-slate-900">{currency.format(Number(selectedInvoice.outstanding_balance))}</div>
                         </div>
                     </div>
                     {selectedInvoice.vendor ? <>
-                        <p className="mb-4 text-sm text-slate-600">Enter the details of a payment already made to this supplier.</p>
+                        <p className="mb-4 text-sm text-slate-600">{t("Enter the details of a payment already made to this supplier.")}</p>
                         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-                            <TextField autoFocus name="amount" label="Amount paid (INR)" required type="number" size="small" value={amount}
+                            <TextField autoFocus name="amount" label={t("Amount paid (INR)")} required type="number" size="small" value={amount}
                                 slotProps={{ htmlInput: { min: "0.01", max: selectedInvoice.outstanding_balance, step: "0.01" } }} onChange={event => setAmount(event.target.value)} />
-                            <DateField label="Payment date" required value={paidAt} onChange={setPaidAt} disabled={busy} />
-                            <TextField select label="Payment method" size="small" value={mode} onChange={event => setMode(event.target.value)} slotProps={{ select: { native: true } }}>
+                            <DateField label={t("Payment date")} required value={paidAt} onChange={setPaidAt} disabled={busy} />
+                            <TextField select label={t("Payment method")} size="small" value={mode} onChange={event => setMode(event.target.value)} slotProps={{ select: { native: true } }}>
                                 {Object.entries(paymentModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                             </TextField>
-                            <TextField name="reference_number" label="Reference (optional)" placeholder="Bank UTR or cheque number" size="small" value={reference} onChange={event => setReference(event.target.value)} />
+                            <TextField name="reference_number" label={t("Reference (optional)")} placeholder={t("Bank UTR or cheque number")} size="small" value={reference} onChange={event => setReference(event.target.value)} />
                         </fieldset>
                     </> : <>
-                        <Alert severity="warning" sx={{ mb: 2 }}>Linking a supplier sends this invoice back for matching and approval.</Alert>
+                        <Alert severity="warning" sx={{ mb: 2 }}>{t("Linking a supplier sends this invoice back for matching and approval.")}</Alert>
                         <div className="grid gap-4">
                             <Autocomplete options={vendors} value={vendors.find(vendor => vendor.id === supplierId) || null} isOptionEqualToValue={(a, b) => a.id === b.id} getOptionLabel={vendor => vendor.name}
-                                onChange={(_, vendor) => setSupplierId(vendor?.id || "")} disabled={busy} renderInput={params => <TextField {...params} label="Correct supplier" />} />
-                            <TextField label="Reason for correction" value={supplierReason} onChange={event => setSupplierReason(event.target.value)} disabled={busy} helperText="At least 8 characters. Saved to the audit log." />
-                            <NextLink href="/vendors" className="text-sm font-semibold text-forest">Manage suppliers</NextLink>
+                                onChange={(_, vendor) => setSupplierId(vendor?.id || "")} disabled={busy} renderInput={params => <TextField {...params} label={t("Correct supplier")} />} />
+                            <TextField label={t("Reason for correction")} value={supplierReason} onChange={event => setSupplierReason(event.target.value)} disabled={busy} helperText={t("At least 8 characters. Saved to the audit log.")} />
+                            <NextLink href="/vendors" className="text-sm font-semibold text-forest">{t("Manage suppliers")}</NextLink>
                         </div>
                     </>}
-                    {dialogError && <Alert severity="error" sx={{ mt: 2 }}>{dialogError}</Alert>}
+                    {dialogError && <Alert severity="error" sx={{ mt: 2 }}><ProviderMessage message={dialogError} /></Alert>}
                 </DialogContent>
                 <DialogActions sx={{ px: 3, py: 2 }}>
-                    <Button type="button" disabled={busy} onClick={() => setInvoiceId("")}>Cancel</Button>
+                    <Button type="button" disabled={busy} onClick={() => setInvoiceId("")}>{t("Cancel")}</Button>
                     {selectedInvoice.vendor
-                        ? <Button type="submit" variant="contained" disabled={busy || Boolean(selectedInvoice.payment_hold)}>{busy ? "Saving…" : "Record payment"}</Button>
-                        : <Button type="button" variant="contained" disabled={busy || !supplierId || supplierReason.trim().length < 8} onClick={() => void correctSupplier()}>Link and return to review</Button>}
+                        ? <Button type="submit" variant="contained" disabled={busy || Boolean(selectedInvoice.payment_hold)}>{busy ? t("Saving…") : t("Record payment")}</Button>
+                        : <Button type="button" variant="contained" disabled={busy || !supplierId || supplierReason.trim().length < 8} onClick={() => void correctSupplier()}>{t("Link and return to review")}</Button>}
                 </DialogActions>
             </form>}
         </Dialog>
-        <UiSection className="mt-6 overflow-hidden rounded-xl border border-line bg-white"><UiBox className="border-b border-line px-5 py-4"><UiH2 className="text-sm font-bold">Recorded payments</UiH2></UiBox><PaymentRegisterGrid refreshVersion={refreshVersion} vendors={vendors}/></UiSection>
-        <UiSection className="mt-6 rounded-xl border border-line bg-white p-5"><UiH2 className="text-sm font-bold">Supplier payout instructions</UiH2><UiText className="mt-1 text-sm text-slate-500">Request a separate approval for a ready invoice. Approval is internal only; no bank or PSP transfer is connected yet.</UiText>{canRecord&&<UiForm onSubmit={requestPayout} className="mt-4 grid gap-3 md:grid-cols-[minmax(260px,2fr)_1fr_auto]"><Autocomplete options={invoices.filter(invoice => !invoice.payment_hold)} value={invoices.find(invoice=>invoice.id===payoutInvoiceId)||null} isOptionEqualToValue={(a,b)=>a.id===b.id} getOptionLabel={invoice=>`${invoice.invoice_number||invoice.id.slice(0,8)} · ${invoice.vendor_name||vendors.find(vendor=>vendor.id===invoice.vendor)?.name||"Supplier"}`} onChange={(_,invoice)=>{setPayoutInvoiceId(invoice?.id||"");setPayoutAmount("");}} renderInput={params=><TextField {...params} label="Approved invoice" size="small" helperText="Choose an invoice with an approved supplier; enter the amount to request."/>}/><TextField label="Amount (INR)" required type="number" slotProps={{htmlInput:{min:"0.01",step:"0.01"}}} value={payoutAmount} onChange={event=>setPayoutAmount(event.target.value)} size="small"/><UiButton disabled={busy||!payoutInvoiceId||!payoutAmount} className="bg-forest px-4 text-white">Request approval</UiButton></UiForm>}{payouts.length>0&&<UiBox className="mt-5 space-y-2">{payouts.map(row=><UiBox key={row.id} className="flex flex-col gap-3 rounded-lg border border-line p-3 md:flex-row md:items-center md:justify-between"><UiBox><UiText className="text-sm font-semibold">{row.invoice_number} · {row.vendor_name} · {row.currency} {row.amount}</UiText><UiText className="mt-1 text-xs text-slate-500">{row.status.replaceAll("_"," ")} · requested by {row.requested_by} · {row.execution}</UiText>{row.review_note&&<UiText className="mt-1 text-xs">Review note: {row.review_note}</UiText>}</UiBox>{canReviewPayout&&row.status==="AWAITING_APPROVAL"&&row.requested_by_id!==currentUserId&&<UiBox className="flex gap-2"><UiButton type="button" disabled={busy} onClick={()=>void decidePayout(row,"APPROVE")} className="bg-forest px-3 text-white">Approve</UiButton><UiButton type="button" disabled={busy} onClick={()=>void decidePayout(row,"REJECT")} className="border border-line px-3">Reject</UiButton></UiBox>}</UiBox>)}</UiBox>}</UiSection>
+        <UiSection className="mt-6 overflow-hidden rounded-xl border border-line bg-white"><UiBox className="border-b border-line px-5 py-4"><UiH2 className="text-sm font-bold">{t("Recorded payments")}</UiH2></UiBox><PaymentRegisterGrid refreshVersion={refreshVersion} vendors={vendors}/></UiSection>
+        <UiSection className="mt-6 rounded-xl border border-line bg-white p-5"><UiH2 className="text-sm font-bold">{t("Supplier payout instructions")}</UiH2><UiText className="mt-1 text-sm text-slate-500">{t("Request a separate approval for a ready invoice. Approval is internal only; no bank or PSP transfer is connected yet.")}</UiText>{canRecord&&<UiForm onSubmit={requestPayout} className="mt-4 grid gap-3 md:grid-cols-[minmax(260px,2fr)_1fr_auto]"><Autocomplete options={invoices.filter(invoice => !invoice.payment_hold)} value={invoices.find(invoice=>invoice.id===payoutInvoiceId)||null} isOptionEqualToValue={(a,b)=>a.id===b.id} getOptionLabel={invoice=>`${invoice.invoice_number||invoice.id.slice(0,8)} · ${invoice.vendor_name||vendors.find(vendor=>vendor.id===invoice.vendor)?.name||"Supplier"}`} onChange={(_,invoice)=>{setPayoutInvoiceId(invoice?.id||"");setPayoutAmount("");}} renderInput={params=><TextField {...params} label={t("Approved invoice")} size="small" helperText={t("Choose an invoice with an approved supplier; enter the amount to request.")}/>}/><TextField label={t("Amount (INR)")} required type="number" slotProps={{htmlInput:{min:"0.01",step:"0.01"}}} value={payoutAmount} onChange={event=>setPayoutAmount(event.target.value)} size="small"/><UiButton disabled={busy||!payoutInvoiceId||!payoutAmount} className="bg-forest px-4 text-white">{t("Request approval")}</UiButton></UiForm>}{payouts.length>0&&<UiBox className="mt-5 space-y-2">{payouts.map(row=><UiBox key={row.id} className="flex flex-col gap-3 rounded-lg border border-line p-3 md:flex-row md:items-center md:justify-between"><UiBox><UiText className="text-sm font-semibold">{row.invoice_number} · {row.vendor_name} · {row.currency} {row.amount}</UiText><UiText className="mt-1 text-xs text-slate-500">{row.status.replaceAll("_"," ")}{t(" · requested by ")}{row.requested_by} · {row.execution}</UiText>{row.review_note&&<UiText className="mt-1 text-xs">{t("Review note: ")}{row.review_note}</UiText>}</UiBox>{canReviewPayout&&row.status==="AWAITING_APPROVAL"&&row.requested_by_id!==currentUserId&&<UiBox className="flex gap-2"><UiButton type="button" disabled={busy} onClick={()=>void decidePayout(row,"APPROVE")} className="bg-forest px-3 text-white">{t("Approve")}</UiButton><UiButton type="button" disabled={busy} onClick={()=>void decidePayout(row,"REJECT")} className="border border-line px-3">{t("Reject")}</UiButton></UiBox>}</UiBox>)}</UiBox>}</UiSection>
     </UiMain>;
 }

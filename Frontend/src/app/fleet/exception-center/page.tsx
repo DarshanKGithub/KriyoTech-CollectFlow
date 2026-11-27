@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, MenuItem, Pagination, TextField, Typography } from "@mui/material";
@@ -62,6 +64,7 @@ const registerRow = {
 const mobileLabel = { ...muted, fontSize: ".75rem", fontWeight: 700, [wide]: { display: "none" } };
 
 export default function ExceptionCenter() {
+  const { t } = useLanguage();
   const [rows, setRows] = useState<Case[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
@@ -220,24 +223,20 @@ export default function ExceptionCenter() {
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-          Exception Center
-        </Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-          Review trip, fuel, billing, and delivery issues and track them through resolution.
-        </Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Exception Center")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Review trip, fuel, billing, and delivery issues and track them through resolution.")}</Typography>
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" startIcon={<Download size={16} aria-hidden />} onClick={() => void download()}
-          sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" } }}>Export all cases</Button>
+          sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" } }}>{t("Export all cases")}</Button>
         <Button variant="contained" disableElevation startIcon={<ScanSearch size={16} aria-hidden />} disabled={controlsDisabled || loading}
           onClick={() => void sync()} sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
-          {scanning ? "Scanning…" : "Find new exceptions"}
+          {scanning ? t("Scanning…") : t("Find new exceptions")}
         </Button>
       </Box>
     </Box>
 
-    <Box role="group" aria-label="Exception queues" sx={{
+    <Box role="group" aria-label={t("Exception queues")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "@container exception-center (min-width: 640px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
     }}>
@@ -258,32 +257,32 @@ export default function ExceptionCenter() {
       </ButtonBase>)}
     </Box>
 
-    {error && <Alert severity="error" action={<Button size="small" color="inherit" disabled={loading || controlsDisabled} onClick={() => void load()}>Refresh cases</Button>}>{error}</Alert>}
-    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+    {error && <Alert severity="error" action={<Button size="small" color="inherit" disabled={loading || controlsDisabled} onClick={() => void load()}>{t("Refresh cases")}</Button>}><ProviderMessage message={error} /></Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
 
     <Box component="section" aria-labelledby="exception-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
       <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
         <Box>
           <Typography id="exception-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{currentQueue}</Typography>
-          {!loading && loaded && <Typography aria-live="polite" sx={muted}>{number.format(count)} matching {count === 1 ? "case" : "cases"}</Typography>}
+          {!loading && loaded && <Typography aria-live="polite" sx={muted}>{number.format(count)}{t(" matching ")}{count === 1 ? t("case") : t("cases")}</Typography>}
         </Box>
-        <Box component="form" role="search" aria-label="Search cases" onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}
+        <Box component="form" role="search" aria-label={t("Search cases")} onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}
           sx={{ flex: "1 1 400px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: .75 }}>
-          <TextField size="small" type="search" placeholder="Trip, order, issue, or owner" value={query} onChange={event => setQuery(event.target.value)}
+          <TextField size="small" type="search" placeholder={t("Trip, order, issue, or owner")} value={query} onChange={event => setQuery(event.target.value)}
             slotProps={{ htmlInput: { "aria-label": "Search cases", maxLength: 200 }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
             sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 275px" } }} />
-          <Button type="submit" variant="outlined" disabled={controlsDisabled} sx={{ minHeight: 40 }}>Search</Button>
+          <Button type="submit" variant="outlined" disabled={controlsDisabled} sx={{ minHeight: 40 }}>{t("Search")}</Button>
           <UiSelect aria-label="Case status" value={status} disabled={controlsDisabled}
             onChange={event => { setQueue(""); setStatus(event.target.value); setPage(1); }}>
-            <option value="">All statuses</option>
+            <option value="">{t("All statuses")}</option>
             {Object.entries(statusLabels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
           </UiSelect>
           {(query || search || status || queue) && <Button size="small" disabled={controlsDisabled}
-            onClick={() => { setQuery(""); setSearch(""); changeQueue(""); }}>Show all cases</Button>}
+            onClick={() => { setQuery(""); setSearch(""); changeQueue(""); }}>{t("Show all cases")}</Button>}
         </Box>
       </Box>
 
-      {loading ? <ContentSkeleton variant="table" rows={5} label="Loading exceptions" /> : rows.length ? (
+      {loading ? <ContentSkeleton variant="table" rows={5} label={t("Loading exceptions")} /> : rows.length ? (
         <Box role="table" aria-labelledby="exception-register" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
           <Box role="rowgroup" sx={{
             position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
@@ -296,82 +295,80 @@ export default function ExceptionCenter() {
           {rows.map(row => <ExceptionRow key={row.id} row={row} disabled={controlsDisabled} onOpen={() => void open(row)} />)}
         </Box>
       ) : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-        {!loaded ? <EmptyState kind="error" title="Could not load cases" actionLabel="Retry" onAction={() => void load()} />
-          : <EmptyState kind={search ? "search" : "empty"} title="No cases in this view" description="Choose another queue, clear your search, or scan for new exceptions." />}
+        {!loaded ? <EmptyState kind="error" title={t("Could not load cases")} actionLabel={t("Retry")} onAction={() => void load()} />
+          : <EmptyState kind={search ? "search" : "empty"} title={t("No cases in this view")} description={t("Choose another queue, clear your search, or scan for new exceptions.")} />}
       </Box>}
       {!loading && count > 50 && <Box sx={{ borderTop: "1px solid", borderColor: "divider", px: 2, py: 1.25 }}>
-        <Pagination aria-label="Exception pages" count={Math.ceil(count / 50)} page={page} disabled={controlsDisabled} onChange={(_, value) => setPage(value)} />
+        <Pagination aria-label={t("Exception pages")} count={Math.ceil(count / 50)} page={page} disabled={controlsDisabled} onChange={(_, value) => setPage(value)} />
       </Box>}
     </Box>
 
     <Dialog open={Boolean(selected)} onClose={() => { if (!saving) closeReview(); }} fullWidth maxWidth="lg" aria-labelledby="exception-review-title">
       <DialogTitle id="exception-review-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
-        <Box component="span" sx={iconTile}><ClipboardList size={18} aria-hidden /></Box>{selected ? label(selected.category) : "Review exception"}
+        <Box component="span" sx={iconTile}><ClipboardList size={18} aria-hidden /></Box>{selected ? label(selected.category) : t("Review exception")}
       </DialogTitle>
       <DialogContent dividers>
         {selected && <Box sx={{ display: "grid", gap: 1.5, overflowWrap: "anywhere" }}>
           <Box sx={{ bgcolor: "#F6F8F3", p: 1.25, borderRadius: 1.75, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: .75 }}>
             <Box>
-              <Typography sx={{ fontSize: ".875rem", fontWeight: 650 }}>{selected.evidence.message || "Review the case details and choose a next step."}</Typography>
-              {selected.review_note && <Typography sx={{ ...muted, mt: .5 }}>Last review note · {selected.review_note}</Typography>}
+              <Typography sx={{ fontSize: ".875rem", fontWeight: 650 }}>{translateLabel(selected.evidence.message, t) || t("Review the case details and choose a next step.")}</Typography>
+              {selected.review_note && <Typography sx={{ ...muted, mt: .5 }}>{t("Last review note · ")}{selected.review_note}</Typography>}
             </Box>
             <CaseBadge row={selected} />
           </Box>
-          {selected.category.includes("FUEL_") && <Alert severity="warning">
-            Review the receipt, truck reading, route, load, vehicle, and credits before confirming the signal.
-          </Alert>}
-          {detailError && <Alert severity="error" action={<Button size="small" color="inherit" disabled={saving || detailLoading} onClick={() => void open(selected)}>Reload case</Button>}>{detailError}</Alert>}
+          {selected.category.includes("FUEL_") && <Alert severity="warning">{t("Review the receipt, truck reading, route, load, vehicle, and credits before confirming the signal.")}</Alert>}
+          {detailError && <Alert severity="error" action={<Button size="small" color="inherit" disabled={saving || detailLoading} onClick={() => void open(selected)}>{t("Reload case")}</Button>}><ProviderMessage message={detailError} /></Alert>}
           <Box sx={{ display: "grid", alignItems: "start", gap: 1.5, gridTemplateColumns: { md: "minmax(0, 1.15fr) minmax(0, 1fr)" } }}>
             <Box sx={{ display: "grid", gap: 1 }}>
-              <ReviewDisclosure title="Case evidence" open>
+              <ReviewDisclosure title={t("Case evidence")} open>
                 <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: { sm: "repeat(2, minmax(0, 1fr))" }, gap: .75 }}>
                   {Object.entries(selected.evidence).filter(([key]) => evidenceFields.includes(key)).map(([key, value]) => <Box key={key} sx={{ p: .875, bgcolor: "#F6F8F3", borderRadius: 1.5 }}>
                     <Typography component="dt" sx={muted}>{label(key)}</Typography>
                     <Typography component="dd" sx={{ m: 0, fontSize: ".875rem" }}>{Array.isArray(value) ? value.join(" · ") : String(value ?? "Not recorded")}</Typography>
                   </Box>)}
                 </Box>
-                {!Object.keys(selected.evidence).some(key => evidenceFields.includes(key)) && <Typography sx={muted}>No structured evidence recorded.</Typography>}
+                {!Object.keys(selected.evidence).some(key => evidenceFields.includes(key)) && <Typography sx={muted}>{t("No structured evidence recorded.")}</Typography>}
               </ReviewDisclosure>
-              {history && <ReviewDisclosure title={`Case history (${number.format(history.length)})`}>
+              {history && <ReviewDisclosure title={t("Case history ({value1})", { value1: String(number.format(history.length)) })}>
                 {history.map((entry, index) => <Box key={`${entry.at}-${index}`} sx={{ py: .75, "& + &": { borderTop: "1px solid", borderColor: "divider" } }}>
                   <Typography sx={{ fontSize: ".875rem", fontWeight: 700 }}>{label(entry.action.replace(/^FLEET_EXCEPTION_/, ""))}</Typography>
-                  <Typography sx={muted}>{entry.actor || "Automation"} · {date(entry.at)}</Typography>
+                  <Typography sx={muted}>{entry.actor || t("Automation")} · {date(entry.at)}</Typography>
                   {(entry.details.note || entry.details.previous_note) && <Typography sx={{ fontSize: ".875rem", mt: .25 }}>{entry.details.note || entry.details.previous_note}</Typography>}
                 </Box>)}
-                {!history.length && <Typography sx={muted}>No decisions recorded.</Typography>}
+                {!history.length && <Typography sx={muted}>{t("No decisions recorded.")}</Typography>}
               </ReviewDisclosure>}
             </Box>
-            {detailLoading && <Box sx={panel}><ContentSkeleton variant="table" rows={3} label="Loading case history" /></Box>}
+            {detailLoading && <Box sx={panel}><ContentSkeleton variant="table" rows={3} label={t("Loading case history")} /></Box>}
             {history && <Box id="exception-review-form" component="form" onSubmit={save} sx={{
               ...panel, boxShadow: "none", display: "grid", alignContent: "start", gap: 1.25, p: 1.25,
             }}>
-              <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>Review decision</Typography>
-              <TextField select size="small" label="Case action" value={action} disabled={saving}
+              <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{t("Review decision")}</Typography>
+              <TextField select size="small" label={t("Case action")} value={action} disabled={saving}
                 onChange={event => setAction(event.target.value as Decision | "")}>
-                <MenuItem value="">Choose an action</MenuItem>
+                <MenuItem value="">{t("Choose an action")}</MenuItem>
                 {availableActions.map(value => <MenuItem key={value} value={value}>{decisionLabel(value, selected)}</MenuItem>)}
               </TextField>
               {action === "assign" && <Box sx={{ display: "grid", gridTemplateColumns: { sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 }}>
-                <TextField select size="small" fullWidth required label="Owner" value={owner} onChange={event => setOwner(event.target.value)}>
-                  {owner && !owners.some(item => item.id === owner) && <MenuItem disabled value={owner}>{selected.owner || "Unavailable owner"}</MenuItem>}
+                <TextField select size="small" fullWidth required label={t("Owner")} value={owner} onChange={event => setOwner(event.target.value)}>
+                  {owner && !owners.some(item => item.id === owner) && <MenuItem disabled value={owner}>{selected.owner || t("Unavailable owner")}</MenuItem>}
                   {owners.map(item => <MenuItem key={item.id} value={item.id}>{item.email}</MenuItem>)}
                 </TextField>
-                <TextField required size="small" fullWidth type="datetime-local" label="Deadline" value={due} onChange={event => setDue(event.target.value)}
+                <TextField required size="small" fullWidth type="datetime-local" label={t("Deadline")} value={due} onChange={event => setDue(event.target.value)}
                   slotProps={{ inputLabel: { shrink: true } }} />
               </Box>}
-              {action && <TextField size="small" required multiline minRows={2} label="Review note" value={note} onChange={event => setNote(event.target.value)}
+              {action && <TextField size="small" required multiline minRows={2} label={t("Review note")} value={note} onChange={event => setNote(event.target.value)}
                 slotProps={{ htmlInput: { maxLength: 1000 } }} />}
-              {needsPublicReply && <TextField required size="small" multiline minRows={2} label="Response for the customer"
-                helperText="The customer can see this response after you resolve the case." value={publicReply}
+              {needsPublicReply && <TextField required size="small" multiline minRows={2} label={t("Response for the customer")}
+                helperText={t("The customer can see this response after you resolve the case.")} value={publicReply}
                 onChange={event => setPublicReply(event.target.value)} slotProps={{ htmlInput: { maxLength: 1000 } }} />}
             </Box>}
           </Box>
         </Box>}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5 }}>
-        <Button disabled={saving} onClick={closeReview}>Close</Button>
+        <Button disabled={saving} onClick={closeReview}>{t("Close")}</Button>
         {action && selected && <Button type="submit" form="exception-review-form" variant="contained" disableElevation disabled={!canSubmit}>
-          {saving ? "Saving…" : decisionLabel(action, selected)}
+          {saving ? t("Saving…") : decisionLabel(action, selected)}
         </Button>}
       </DialogActions>
     </Dialog>
@@ -384,6 +381,7 @@ function CaseBadge({ row }: { row: Case }) {
 }
 
 function ExceptionRow({ row, disabled, onOpen }: { row: Case; disabled: boolean; onOpen: () => void }) {
+  const { t } = useLanguage();
   const shipment = [row.evidence.trip_number && `Trip ${row.evidence.trip_number}`, row.evidence.order_number && `Order ${row.evidence.order_number}`].filter(Boolean).join(" · ");
   return <Box role="rowgroup" sx={{ "& + &": { borderTop: "1px solid", borderColor: "divider" }, overflowWrap: "anywhere" }}>
     <Box role="row" sx={{ ...registerRow, py: 1.25, [wide]: { ...registerRow[wide], py: 1.1 } }}>
@@ -391,34 +389,34 @@ function ExceptionRow({ row, disabled, onOpen }: { row: Case; disabled: boolean;
         <Box sx={iconTile}><ClipboardList size={17} aria-hidden /></Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{label(row.category)}</Typography>
-          {row.evidence.message && <Typography sx={{ fontSize: ".8125rem", mt: .25 }}>{row.evidence.message}</Typography>}
+          {row.evidence.message && <Typography sx={{ fontSize: ".8125rem", mt: .25 }}><ProviderMessage message={row.evidence.message} /></Typography>}
           {shipment && <Typography sx={muted}>{shipment}</Typography>}
-          {Boolean(row.evidence.synthetic_demo) && <Chip size="small" variant="outlined" label="Simulation" sx={{ mt: .5 }} />}
+          {Boolean(row.evidence.synthetic_demo) && <Chip size="small" variant="outlined" label={t("Simulation")} sx={{ mt: .5 }} />}
         </Box>
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>Status</Typography>
+        <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>{t("Status")}</Typography>
         <CaseBadge row={row} />
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={mobileLabel}>Owner</Typography>
-        <Typography sx={{ fontSize: ".875rem", fontWeight: 650, color: row.owner ? "inherit" : "#53685C" }}>{row.owner || "Unassigned"}</Typography>
+        <Typography aria-hidden sx={mobileLabel}>{t("Owner")}</Typography>
+        <Typography sx={{ fontSize: ".875rem", fontWeight: 650, color: row.owner ? "inherit" : "#53685C" }}>{row.owner || t("Unassigned")}</Typography>
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={mobileLabel}>Deadline</Typography>
+        <Typography aria-hidden sx={mobileLabel}>{t("Deadline")}</Typography>
         {row.due_at ? <Typography component="time" dateTime={row.due_at} sx={{ ...muted, display: "block", color: row.overdue ? "#932F36" : muted.color }}>{date(row.due_at)}</Typography>
-          : <Typography sx={muted}>No deadline</Typography>}
-        {row.overdue && <Chip size="small" label="Overdue" sx={{ mt: .35, bgcolor: "#F9E7E6", color: "#932F36", fontWeight: 700 }} />}
+          : <Typography sx={muted}>{t("No deadline")}</Typography>}
+        {row.overdue && <Chip size="small" label={t("Overdue")} sx={{ mt: .35, bgcolor: "#F9E7E6", color: "#932F36", fontWeight: 700 }} />}
       </Box>
       <Box role="cell">
         <Button variant="outlined" size="small" aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
-          {activeCase(row) ? "Review case" : "View case"}
+          {activeCase(row) ? t("Review case") : t("View case")}
         </Button>
       </Box>
     </Box>
     {activeCase(row) && row.evidence.next_action && <Box role="row" sx={{ px: { xs: 1.5, sm: 2 }, pb: 1 }}>
       <Typography role="cell" aria-colspan={5} sx={{ ...muted, px: 1, py: .6, borderRadius: 1.5, bgcolor: "#F6F8F3" }}>
-        <strong>Suggested next step</strong> · {row.evidence.next_action}
+        <strong>{t("Suggested next step")}</strong> · {row.evidence.next_action}
       </Typography>
     </Box>}
   </Box>;

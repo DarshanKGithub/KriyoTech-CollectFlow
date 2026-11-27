@@ -1,4 +1,7 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
+import { LanguagePicker } from "@/components/language-picker";
 import { ProductName, usePartnerBrand } from "@/components/partner-brand";
 import { authStorage, authSessionStorage, partnerHeaders } from "@/lib/partner";
 
@@ -17,6 +20,7 @@ type Workspace = {
     role: string;
 };
 export default function LoginPage() {
+    const { t } = useLanguage();
     const brand = usePartnerBrand();
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
@@ -93,51 +97,54 @@ export default function LoginPage() {
     }
     return <main className="login-page">
       <header className="login-header">
-        <Link href="/login" className="login-brand" aria-label={`${brand.product_name} sign in`}><Image className="login-brand-wordmark" src="/kriyotech-logistics-wordmark.png" alt="KriyoTech" width={188} height={50} priority/><span className="login-brand-divider" aria-hidden="true"/><span className="login-brand-product"><ProductName/><small>TRANSPORT ERP</small></span></Link>
-        <span className="login-secure"><LockKeyhole size={13}/>Secure company access</span>
+        <Link href="/login" className="login-brand" aria-label={t("{value1} sign in", { value1: String(brand.product_name) })}><Image className="login-brand-wordmark" src="/kriyotech-logistics-wordmark.png" alt="KriyoTech" width={188} height={50} priority/><span className="login-brand-divider" aria-hidden="true"/><span className="login-brand-product"><ProductName/><small>{t("TRANSPORT ERP")}</small></span></Link>
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="login-secure"><LockKeyhole size={13}/>{t("Secure company access")}</span>
+          <LanguagePicker />
+        </div>
       </header>
       <div className="login-layout">
         <section className="login-story" aria-labelledby="login-story-title">
           <div className="login-story-content">
-            <div className="login-eyebrow"><span/>YOUR TRANSPORT CONTROL CENTER</div>
-            <h1 id="login-story-title">Every trip.<br/>Every delivery.<br/><em>In one view.</em></h1>
-            <p className="login-intro">Plan dispatch, follow your fleet, and keep customer billing connected from pickup to payment.</p>
-            <div className="login-route-preview" aria-label="Illustration of a shipment route from Bengaluru to Chennai">
-              <div className="login-preview-heading"><span><Route size={15}/>SHIPMENT OVERVIEW</span><span className="login-preview-tag">WORKSPACE PREVIEW</span></div>
+            <div className="login-eyebrow"><span/>{t("YOUR TRANSPORT CONTROL CENTER")}</div>
+            <h1 id="login-story-title">{t("Every trip.")}<br/>{t("Every delivery.")}<br/><em>{t("In one view.")}</em></h1>
+            <p className="login-intro">{t("Plan dispatch, follow your fleet, and keep customer billing connected from pickup to payment.")}</p>
+            <div className="login-route-preview" aria-label={t("Illustration of a shipment route from Bengaluru to Chennai")}>
+              <div className="login-preview-heading"><span><Route size={15}/>{t("SHIPMENT OVERVIEW")}</span><span className="login-preview-tag">{t("WORKSPACE PREVIEW")}</span></div>
               <div className="login-route-map" aria-hidden="true">
                 <div className="login-map-grid"/>
                 <svg className="login-route-line" viewBox="0 0 600 190" preserveAspectRatio="none">
                   <path className="login-route-shadow" d="M88 135 C150 135 150 65 240 72 S350 130 410 90 S500 50 525 52"/>
                   <path className="login-route-dash" d="M88 135 C150 135 150 65 240 72 S350 130 410 90 S500 50 525 52"/>
                 </svg>
-                <span className="login-map-pin login-map-start"><span><MapPin size={14}/></span><small>BENGALURU</small></span>
-                <span className="login-map-pin login-map-end"><span><MapPin size={14}/></span><small>CHENNAI</small></span>
+                <span className="login-map-pin login-map-start"><span><MapPin size={14}/></span><small>{t("BENGALURU")}</small></span>
+                <span className="login-map-pin login-map-end"><span><MapPin size={14}/></span><small>{t("CHENNAI")}</small></span>
                 <span className="login-map-truck"><Truck size={17}/></span>
-                <span className="login-map-caption"><Navigation size={12}/> Route at a glance</span>
+                <span className="login-map-caption"><Navigation size={12}/>{t(" Route at a glance")}</span>
               </div>
-              <div className="login-route-summary"><span className="login-route-summary-icon"><PackageCheck size={19}/></span><span className="login-route-copy"><strong>One connected journey</strong><small>Dispatch · Live tracking · Customer invoice</small></span><CircleCheck className="login-route-check" size={19}/></div>
+              <div className="login-route-summary"><span className="login-route-summary-icon"><PackageCheck size={19}/></span><span className="login-route-copy"><strong>{t("One connected journey")}</strong><small>{t("Dispatch · Live tracking · Customer invoice")}</small></span><CircleCheck className="login-route-check" size={19}/></div>
           </div>
-            <div className="login-trust"><span><ShieldCheck size={15}/>Role-based access</span><span><Building2 size={15}/>Separate company workspaces</span></div>
+            <div className="login-trust"><span><ShieldCheck size={15}/>{t("Role-based access")}</span><span><Building2 size={15}/>{t("Separate company workspaces")}</span></div>
           </div>
         </section>
         <section className="login-access" aria-labelledby="login-access-title"><div className="login-card">
           <span className="login-access-icon"><LockKeyhole size={22}/></span>
-          <div className="login-eyebrow">{choices.length?"YOUR COMPANIES":"WELCOME BACK"}</div>
-          <h2 id="login-access-title">{choices.length?"Choose a workspace":"Sign in to KriyoPay"}</h2>
-          <p className="login-card-description">{choices.length?"Select the company you want to work with.":"Access your trips, fleet, and financial work in one place."}</p>
+          <div className="login-eyebrow">{choices.length?t("YOUR COMPANIES"):t("WELCOME BACK")}</div>
+          <h2 id="login-access-title">{choices.length?t("Choose a workspace"):t("Sign in to KriyoPay")}</h2>
+          <p className="login-card-description">{choices.length?t("Select the company you want to work with."):t("Access your trips, fleet, and financial work in one place.")}</p>
           {!choices.length?<>
-            {sessionExpired&&<div role="status" className="login-notice">Your session expired. Sign in to continue where you left off.</div>}
+            {sessionExpired&&<div role="status" className="login-notice">{t("Your session expired. Sign in to continue where you left off.")}</div>}
             <form onSubmit={submit} className="login-form">
-              <div><label htmlFor="login-email">Work email</label><Input id="login-email" name="email" type="email" autoComplete="username" required placeholder="you@company.com" className="login-input" disabled={busy}/></div>
-              <div><div className="login-label-row"><label htmlFor="login-password">Password</label><Link href="/forgot-password">Forgot password?</Link></div><div className="login-password"><Input id="login-password" name="password" type={showPassword?"text":"password"} autoComplete="current-password" required placeholder="Enter your password" className="login-input" disabled={busy}/><button type="button" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} disabled={busy}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></div>
-              {error&&<div role="alert" className="login-error">{error}</div>}
-              <Button type="submit" disabled={busy} className="login-submit">{busy?<><LoaderCircle size={17} className="animate-spin"/>Signing in…</>:<>Sign in to your workspace<ArrowRight size={17}/></>}</Button>
+              <div><label htmlFor="login-email">{t("Work email")}</label><Input id="login-email" name="email" type="email" autoComplete="username" required placeholder="you@company.com" className="login-input" disabled={busy}/></div>
+              <div><div className="login-label-row"><label htmlFor="login-password">{t("Password")}</label><Link href="/forgot-password">{t("Forgot password?")}</Link></div><div className="login-password"><Input id="login-password" name="password" type={showPassword?"text":"password"} autoComplete="current-password" required placeholder={t("Enter your password")} className="login-input" disabled={busy}/><button type="button" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword?t("Hide password"):t("Show password")} aria-pressed={showPassword} disabled={busy}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></div>
+              {error&&<div role="alert" className="login-error"><ProviderMessage message={error} /></div>}
+              <Button type="submit" disabled={busy} className="login-submit">{busy?<><LoaderCircle size={17} className="animate-spin"/>{t("Signing in…")}</>:<>{t("Sign in to your workspace")}<ArrowRight size={17}/></>}</Button>
             </form>
-            <div className="login-account-note"><ShieldCheck size={18}/><p><strong>Your work stays with your company.</strong><span>Company access and available actions follow your assigned role.</span></p></div>
-            <p className="login-invite-note">New to your team? Ask your company administrator for an invitation.</p>
+            <div className="login-account-note"><ShieldCheck size={18}/><p><strong>{t("Your work stays with your company.")}</strong><span>{t("Company access and available actions follow your assigned role.")}</span></p></div>
+            <p className="login-invite-note">{t("New to your team? Ask your company administrator for an invitation.")}</p>
           </>:<div className="login-workspaces">{choices.map(workspace=><button type="button" key={workspace.workspace_key} onClick={()=>enterWorkspace(workspace)}><span className="login-workspace-icon"><Building2 size={20}/></span><span><strong>{workspace.tenant}</strong><small>{workspace.role.replaceAll("_"," ")}</small></span><ArrowRight size={17}/></button>)}</div>}
-        </div><p className="login-access-caption"><LockKeyhole size={12}/>Access follows your company role and permissions.</p></section>
+        </div><p className="login-access-caption"><LockKeyhole size={12}/>{t("Access follows your company role and permissions.")}</p></section>
       </div>
-      <footer className="login-footer"><span>© {new Date().getFullYear()} <ProductName/></span><a href={`mailto:${brand.support_email}`} className="underline underline-offset-4">Contact KriyoPay support</a></footer>
+      <footer className="login-footer"><span>© {new Date().getFullYear()} <ProductName/></span><a href={`mailto:${brand.support_email}`} className="underline underline-offset-4">{t("Contact KriyoPay support")}</a></footer>
     </main>;
 }

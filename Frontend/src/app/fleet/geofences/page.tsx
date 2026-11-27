@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { EmptyState } from "@/components/empty-state";
@@ -36,6 +38,7 @@ async function request<T>(path: string, errorMessage: string, options?: RequestI
 }
 
 export default function FleetGeofencesPage() {
+    const { t } = useLanguage();
     const [sites, setSites] = useState<Sites | null>(null);
     const [events, setEvents] = useState<GeofenceEvent[]>([]);
     const [loading, setLoading] = useState(true);
@@ -141,30 +144,26 @@ export default function FleetGeofencesPage() {
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
             <Box>
-                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Geofences</Typography>
-                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-                    Set site boundaries and dwell alerts, and review confirmed vehicle arrivals and departures.
-                </Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Geofences")}</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Set site boundaries and dwell alerts, and review confirmed vehicle arrivals and departures.")}</Typography>
             </Box>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                 <Button variant="outlined" disabled={busy} onClick={() => void load()} startIcon={<RefreshCw size={16} aria-hidden />}
                     sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-                    {loading && sites ? "Refreshing…" : "Refresh"}
+                    {loading && sites ? t("Refreshing…") : t("Refresh")}
                 </Button>
                 <Button variant="contained" disableElevation disabled={busy} onClick={() => openEditor(null)} startIcon={<Plus size={17} aria-hidden />}
-                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
-                    Add site
-                </Button>
+                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>{t("Add site")}</Button>
             </Box>
         </Box>
 
-        {loadError && <Alert severity="warning">{loadError}{sites ? " Showing the previously loaded sites and events." : ""}</Alert>}
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+        {loadError && <Alert severity="warning"><ProviderMessage message={loadError} />{sites ? t(" Showing the previously loaded sites and events.") : ""}</Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
 
         {editor && <GeofenceEditor key={editor.fence?.id ?? "new"} fence={editor.fence} saving={saving} loading={loading} error={editorError}
             onSave={saveFence} onClose={() => setEditor(null)} />}
 
-        <Box component="section" aria-label="Filter sites by status" sx={{
+        <Box component="section" aria-label={t("Filter sites by status")} sx={{
             display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container geofences (min-width: 490px)": { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
         }}>
@@ -188,43 +187,43 @@ export default function FleetGeofencesPage() {
         <Box component="section" aria-labelledby="geofence-sites" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
             <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
                 <Box>
-                    <Typography component="h2" id="geofence-sites" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Site register</Typography>
+                    <Typography component="h2" id="geofence-sites" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Site register")}</Typography>
                     {sites && <Typography aria-live="polite" sx={muted}>
-                        {filtered ? `${number.format(visible.length)} of ${number.format(fences.length)} sites` : `${number.format(fences.length)} ${fences.length === 1 ? "site" : "sites"}`}
+                        {filtered ? t("{value1} of {value2} sites", { value1: String(number.format(visible.length)), value2: String(number.format(fences.length)) }) : `${number.format(fences.length)} ${fences.length === 1 ? "site" : "sites"}`}
                     </Typography>}
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 1, flex: "1 1 280px" }}>
-                    <TextField size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder="Site name, type, or shape"
+                    <TextField size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Site name, type, or shape")}
                         slotProps={{ htmlInput: { "aria-label": "Search geofences" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
                         sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 290px" } }} />
-                    {filtered && <Button size="small" onClick={() => { setSearch(""); setFilter(""); }}>Clear filters</Button>}
+                    {filtered && <Button size="small" onClick={() => { setSearch(""); setFilter(""); }}>{t("Clear filters")}</Button>}
                 </Box>
             </Box>
-            {siteError && <Alert severity="error" onClose={() => setSiteError("")}>{siteError}</Alert>}
-            {loading && !sites ? <ContentSkeleton variant="table" rows={4} label="Loading fleet geofences" /> : sitePage.rows.length ? <>
+            {siteError && <Alert severity="error" onClose={() => setSiteError("")}><ProviderMessage message={siteError} /></Alert>}
+            {loading && !sites ? <ContentSkeleton variant="table" rows={4} label={t("Loading fleet geofences")} /> : sitePage.rows.length ? <>
                 {sitePage.rows.map(fence => <SiteRow key={fence.id} fence={fence} busy={busy}
                     onEdit={() => openEditor(fence)} onUpdate={changes => updateFence(fence, changes)} />)}
                 {visible.length > 10 && sitePage.controls}
             </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-                {!sites ? <EmptyState kind="error" title="Could not load sites" actionLabel="Retry" onAction={() => void load()} />
-                    : filtered ? <EmptyState kind="search" title="No matching sites" description="Try another site name, type, or status." />
-                    : <EmptyState title="No sites configured" description="Add a site to start recording confirmed arrivals and departures." />}
+                {!sites ? <EmptyState kind="error" title={t("Could not load sites")} actionLabel={t("Retry")} onAction={() => void load()} />
+                    : filtered ? <EmptyState kind="search" title={t("No matching sites")} description={t("Try another site name, type, or status.")} />
+                    : <EmptyState title={t("No sites configured")} description={t("Add a site to start recording confirmed arrivals and departures.")} />}
             </Box>}
-            {sites?.has_more && <Typography sx={{ ...muted, px: 2, py: 1, borderTop: "1px solid", borderColor: "divider" }}>Showing the first 1,000 configured sites.</Typography>}
+            {sites?.has_more && <Typography sx={{ ...muted, px: 2, py: 1, borderTop: "1px solid", borderColor: "divider" }}>{t("Showing the first 1,000 configured sites.")}</Typography>}
         </Box>
 
         {sites && <Box component="section" aria-labelledby="geofence-events" sx={{ ...panel, overflow: "hidden" }}>
             <Box component="header" sx={{ display: "flex", alignItems: "center", gap: 1, p: { xs: 1.5, sm: 2 } }}>
                 <Box sx={iconTile}><Activity size={17} aria-hidden /></Box>
                 <Box>
-                    <Typography component="h2" id="geofence-events" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Recent arrivals and departures</Typography>
-                    <Typography sx={muted}>Confirmed by two consistent GPS readings over at least 30 seconds, with accuracy of 100 m or better.</Typography>
+                    <Typography component="h2" id="geofence-events" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Recent arrivals and departures")}</Typography>
+                    <Typography sx={muted}>{t("Confirmed by two consistent GPS readings over at least 30 seconds, with accuracy of 100 m or better.")}</Typography>
                 </Box>
             </Box>
             {eventPage.rows.length ? <>
                 {eventPage.rows.map(event => <EventRow key={event.id} event={event} />)}
                 {events.length > 10 && eventPage.controls}
-            </> : <Typography sx={{ ...muted, px: 2, py: 1.5, borderTop: "1px solid", borderColor: "divider" }}>No confirmed site events yet.</Typography>}
+            </> : <Typography sx={{ ...muted, px: 2, py: 1.5, borderTop: "1px solid", borderColor: "divider" }}>{t("No confirmed site events yet.")}</Typography>}
         </Box>}
     </Box>;
 }
@@ -235,6 +234,7 @@ function SiteRow({ fence, busy, onEdit, onUpdate }: {
     onEdit: () => void;
     onUpdate: (changes: FenceChanges) => Promise<boolean>;
 }) {
+    const { t } = useLanguage();
     const [dwell, setDwell] = useState<string | null>(null);
     const value = dwell ?? String(fence.dwell_alert_minutes);
     const center = fence.geometry?.center;
@@ -257,15 +257,15 @@ function SiteRow({ fence, busy, onEdit, onUpdate }: {
             <Box>
                 <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: .75 }}>
                     <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{fence.name}</Typography>
-                    <Chip size="small" label={fence.active ? "Active" : "Paused"} sx={{ ...(fence.active ? positive : neutral), fontWeight: 700 }} />
+                    <Chip size="small" label={fence.active ? t("Active") : t("Paused")} sx={{ ...(fence.active ? positive : neutral), fontWeight: 700 }} />
                 </Box>
-                <Typography sx={muted}>{siteTypes[fence.site_type] ?? fence.site_type} · Boundary v{fence.current_version}</Typography>
+                <Typography sx={muted}>{siteTypes[fence.site_type] ?? fence.site_type}{t(" · Boundary v")}{fence.current_version}</Typography>
             </Box>
         </Box>
         <Box>
             <Typography sx={{ fontSize: ".875rem", fontWeight: 700 }}>
-                {isCircle && fence.geometry?.radius_m != null ? `${shape} · ${number.format(fence.geometry.radius_m)} m radius`
-                    : !isCircle && pointCount > 0 ? `${shape} · ${number.format(pointCount)} vertices` : shape}
+                {isCircle && fence.geometry?.radius_m != null ? t("{value1} · {value2} m radius", { value1: String(shape), value2: String(number.format(fence.geometry.radius_m)) })
+                    : !isCircle && pointCount > 0 ? t("{value1} · {value2} vertices", { value1: String(shape), value2: String(number.format(pointCount)) }) : shape}
             </Typography>
             {isCircle && center && <Typography sx={{ ...muted, fontVariantNumeric: "tabular-nums" }}>
                 {coordinates.format(center[1])}, {coordinates.format(center[0])}
@@ -273,25 +273,26 @@ function SiteRow({ fence, busy, onEdit, onUpdate }: {
         </Box>
         <Box component="form" onSubmit={event => void saveDwell(event)}>
             <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: .75 }}>
-                <TextField label="Dwell (min)" size="small" type="number" value={value} disabled={busy}
+                <TextField label={t("Dwell (min)")} size="small" type="number" value={value} disabled={busy}
                     onChange={event => setDwell(event.target.value)} required
                     slotProps={{ htmlInput: { "aria-label": `Dwell alert minutes for ${fence.name}`, min: 0, max: 10080, step: 1 } }}
                     sx={{ width: 124, maxWidth: "100%" }} />
                 <Button type="submit" size="small" variant="outlined" disabled={busy || value === String(fence.dwell_alert_minutes)}
-                    aria-label={`Save dwell for ${fence.name}`} sx={{ minHeight: 38 }}>Save</Button>
+                    aria-label={t("Save dwell for {value1}", { value1: String(fence.name) })} sx={{ minHeight: 38 }}>{t("Save")}</Button>
             </Box>
-            <Typography sx={{ ...muted, mt: .25 }}>0 turns off dwell alerts</Typography>
+            <Typography sx={{ ...muted, mt: .25 }}>{t("0 turns off dwell alerts")}</Typography>
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: .5, [wide]: { justifyContent: "flex-end" } }}>
-            <Button size="small" variant="outlined" disabled={busy} onClick={onEdit}>Edit boundary</Button>
+            <Button size="small" variant="outlined" disabled={busy} onClick={onEdit}>{t("Edit boundary")}</Button>
             <Button size="small" disabled={busy} onClick={() => void onUpdate({ active: !fence.active })}>
-                {fence.active ? "Pause geofence" : "Activate geofence"}
+                {fence.active ? t("Pause geofence") : t("Activate geofence")}
             </Button>
         </Box>
     </Box>;
 }
 
 function EventRow({ event }: { event: GeofenceEvent }) {
+    const { t } = useLanguage();
     const arrival = event.event_type === "ARRIVAL";
     const Icon = arrival ? ArrowDownLeft : ArrowUpRight;
     const tone = arrival ? positive : { bgcolor: "#E9F0F4", color: "#31586A" };
@@ -303,12 +304,12 @@ function EventRow({ event }: { event: GeofenceEvent }) {
             <Box sx={{ ...iconTile, ...tone }}><Icon size={17} aria-hidden /></Box>
             <Box>
                 <Typography sx={{ fontSize: ".875rem", fontWeight: 750 }}>{event.geofence_name}</Typography>
-                <Typography sx={muted}>{arrival ? "Arrival" : "Departure"} · Boundary v{event.geofence_version}</Typography>
+                <Typography sx={muted}>{arrival ? t("Arrival") : t("Departure")}{t(" · Boundary v")}{event.geofence_version}</Typography>
             </Box>
         </Box>
         <Box>
             <Typography sx={{ fontSize: ".875rem", fontWeight: 700 }}>{event.vehicle}</Typography>
-            <Typography sx={muted}>Trip {event.trip_number} · {event.driver}</Typography>
+            <Typography sx={muted}>{t("Trip ")}{event.trip_number} · {event.driver}</Typography>
         </Box>
         <Typography component="time" dateTime={event.occurred_at} sx={{ ...muted, [wide]: { justifySelf: "end" } }}>
             {timestamp.format(new Date(event.occurred_at))}

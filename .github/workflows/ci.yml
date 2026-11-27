@@ -13,6 +13,10 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U kriyopay" --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +28,25 @@ jobs:
         env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
       - run: pytest
         env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost, DJANGO_SECRET_KEY: ci-secret}
+      - name: Dependency scan (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --format=json --output=pip-audit-report.json || true
+          pip-audit -r requirements.txt --format=text
+      - name: Dependency scan (safety)
+        run: |
+          pip install safety
+          safety check -r requirements.txt --json --output=safety-report.json || true
+          safety check -r requirements.txt
+      - name: Upload security reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: |
+            backend/pip-audit-report.json
+            backend/safety-report.json
+
   frontend:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: Frontend}}
@@ -36,3 +59,127 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --passWithNoTests
       - run: npm run build
+      - name: Dependency scan (npm audit)
+        run: |
+          npm audit --audit-level=high --json > npm-audit-report.json || true
+          npm audit --audit-level=high
+      - name: Upload security reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: Frontend/npm-audit-report.json
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+
+  # E2E Tests (requires backend services)
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:18
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kriyopay" --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm, cache-dependency-path: Frontend/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: "pip"}
+      - name: Setup backend
+        run: |
+          cd backend
+          pip install -r requirements.txt
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
+      - name: Run migrations
+        run: |
+          cd backend
+          python manage.py migrate
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
+      - name: Start backend server
+        run: |
+          cd backend
+          nohup python manage.py runserver 0.0.0.0:8000 > backend.log 2>&1 &
+          sleep 10
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
+      - name: Build frontend
+        run: |
+          cd Frontend
+          npm ci
+          npm run build
+      - name: Start frontend server
+        run: |
+          cd Frontend
+          nohup npm run start > frontend.log 2>&1 &
+          sleep 15
+      - name: Run Playwright E2E tests
+        run: |
+          cd Frontend
+          npm run test:e2e
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+
+  # Load Tests (manual trigger)
+  load-test:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    services:
+      postgres:
+        image: postgres:18
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kriyopay" --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: "pip"}
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.21'}
+      - name: Install k6
+        run: |
+          wget https://github.com/grafana/k6/releases/download/v0.49.0/k6-v0.49.0-linux-amd64.tar.gz
+          tar -xzf k6-v0.49.0-linux-amd64.tar.gz
+          sudo mv k6-v0.49.0-linux-amd64/k6 /usr/local/bin/
+      - name: Setup backend
+        run: |
+          cd backend
+          pip install -r requirements.txt
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
+      - name: Run migrations
+        run: |
+          cd backend
+          python manage.py migrate
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
+      - name: Start backend server
+        run: |
+          cd backend
+          nohup python manage.py runserver 0.0.0.0:8000 > backend.log 2>&1 &
+          sleep 10
+        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
+      - name: Run k6 health check load test
+        run: |
+          k6 run backend/load-tests/health-check.js -e BASE_URL=http://localhost:8000
+      - name: Run k6 API load test
+        run: |
+          k6 run backend/load-tests/api-endpoints.js -e BASE_URL=http://localhost:8000
+        env:
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+          WORKSPACE_KEY: ${{ secrets.WORKSPACE_KEY }}
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}

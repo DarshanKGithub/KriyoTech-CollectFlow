@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/language-provider";
 
 import { Box, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
@@ -16,6 +17,7 @@ export function OverviewPriorityChart({ aging, byStatus }: {
   aging?: DashboardAnalytics["payable_aging"];
   byStatus: Record<string, number>;
 }) {
+  const { t } = useLanguage();
   const theme = useTheme();
   const primary = theme.palette.primary.main;
   const secondary = "#607D57";
@@ -29,11 +31,11 @@ export function OverviewPriorityChart({ aging, byStatus }: {
       { label: "Payment ready", statuses: ["PAYMENT_READY"] },
     ].map(item => ({ label: item.label, value: item.statuses.reduce((sum, status) => sum + (byStatus[status] || 0), 0) }));
   const hasValues = rows.some(row => row.value > 0);
-  return <Box component="section" aria-label={aging ? "Outstanding invoices by due date" : "Active invoice workflow"}
+  return <Box component="section" aria-label={aging ? t("Outstanding invoices by due date") : t("Active invoice workflow")}
     sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, height: "100%" }}>
-    <Typography component="h2" variant="subtitle2">{aging ? "Outstanding invoices by due date" : "Active invoice workflow"}</Typography>
+    <Typography component="h2" variant="subtitle2">{aging ? t("Outstanding invoices by due date") : t("Active invoice workflow")}</Typography>
     <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>
-      {aging ? "Unpaid approved balances · INR" : "Invoices currently waiting at each stage"}
+      {aging ? t("Unpaid approved balances · INR") : t("Invoices currently waiting at each stage")}
     </Typography>
     <Box sx={{ flex: 1, minHeight: { xs: 220, md: 0 }, minWidth: 0 }}>
       <BarChart layout="horizontal" skipAnimation hideLegend
@@ -45,16 +47,17 @@ export function OverviewPriorityChart({ aging, byStatus }: {
         grid={{ vertical: true }} borderRadius={4} margin={{ top: 4, right: 20, bottom: 4 }}
       />
     </Box>
-    {!hasValues && <Typography variant="caption" color="text.secondary">{aging ? "No approved balances outstanding — all categories are zero." : "No invoices waiting — all stages are zero."}</Typography>}
+    {!hasValues && <Typography variant="caption" color="text.secondary">{aging ? t("No approved balances outstanding — all categories are zero.") : t("No invoices waiting — all stages are zero.")}</Typography>}
   </Box>;
 }
 
 export function OverviewActivityChart({ analytics }: { analytics?: DashboardAnalytics }) {
+  const { t } = useLanguage();
   const theme = useTheme();
   const uploads = analytics?.daily_uploads || [];
-  return <Box component="section" aria-label="Invoice uploads over the last 30 days" sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, minWidth: 0 }}>
-    <Typography component="h2" variant="subtitle2">Invoice activity</Typography>
-    <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>Daily uploads · last 30 days</Typography>
+  return <Box component="section" aria-label={t("Invoice uploads over the last 30 days")} sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, minWidth: 0 }}>
+    <Typography component="h2" variant="subtitle2">{t("Invoice activity")}</Typography>
+    <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>{t("Daily uploads · last 30 days")}</Typography>
     <Box sx={{ flex: 1, minWidth: 0, minHeight: { xs: 220, md: 0 } }}>
       {uploads.length ? <LineChart skipAnimation hideLegend
         xAxis={[{ scaleType: "point", data: uploads.map(item => item.date), tickLabelInterval: (_, index) => index % 7 === 0,
@@ -63,7 +66,7 @@ export function OverviewActivityChart({ analytics }: { analytics?: DashboardAnal
         series={[{ data: uploads.map(item => item.count), label: "Invoices uploaded", color: theme.palette.primary.main, area: true, showMark: false, curve: "linear", valueFormatter: value => `${value ?? 0} invoices` }]}
         grid={{ horizontal: true }} margin={{ top: 8, right: 20, bottom: 4 }}
         sx={{ "& .MuiAreaElement-root": { fillOpacity: 0.15 } }}
-      /> : <Typography variant="body2" color="text.secondary" sx={{ p: 3 }}>Upload history unavailable. Refresh to try again.</Typography>}
+      /> : <Typography variant="body2" color="text.secondary" sx={{ p: 3 }}>{t("Upload history unavailable. Refresh to try again.")}</Typography>}
     </Box>
   </Box>;
 }

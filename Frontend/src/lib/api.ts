@@ -1,6 +1,15 @@
 import { authStorage, partnerHeaders, partnerKey } from "@/lib/partner";
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1").replace(/\/+$/, "");
 export function workspaceKey() { return typeof window === "undefined" ? "" : authStorage.getItem("kriyopay_workspace") || ""; }
+export function activeBranchId(): string { return typeof window === "undefined" ? "" : authStorage.getItem("kriyopay_branch") || ""; }
+export function setActiveBranchId(branchId: string) {
+  if (typeof window === "undefined") return;
+  if (branchId) authStorage.setItem("kriyopay_branch", branchId);
+  else authStorage.removeItem("kriyopay_branch");
+  readCacheEpoch += 1;
+  recentReads.clear();
+  window.dispatchEvent(new CustomEvent("kriyopay:branch-change", { detail: branchId }));
+}
 export function accessToken() { return typeof window === "undefined" ? "" : authStorage.getItem("kriyopay_access") || ""; }
 export function refreshToken() { return typeof window === "undefined" ? "" : authStorage.getItem("kriyopay_refresh") || ""; }
 
@@ -8,7 +17,7 @@ let refreshInFlight: Promise<string | null> | null = null;
 
 function expireSession() {
   if (typeof window === "undefined") return;
-  ["kriyopay_access", "kriyopay_refresh", "kriyopay_workspace"].forEach(key => authStorage.removeItem(key));
+  ["kriyopay_access", "kriyopay_refresh", "kriyopay_workspace", "kriyopay_branch"].forEach(key => authStorage.removeItem(key));
   if (window.location.pathname === "/login") return;
   const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   window.location.assign(`/login?reason=session_expired&next=${encodeURIComponent(next)}`);
@@ -97,6 +106,8 @@ async function performFetch(path: string, init: RequestInit) {
     if (token) headers.set("Authorization", `Bearer ${token}`);
     const workspace = workspaceKey();
     if (workspace) headers.set("X-Workspace", workspace);
+    const branch = activeBranchId();
+    if (branch) headers.set("X-Branch", branch);
     if (typeof FormData !== "undefined" && !(init.body instanceof FormData) && init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     return headers;
   };

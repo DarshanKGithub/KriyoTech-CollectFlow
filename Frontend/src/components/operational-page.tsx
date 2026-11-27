@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 import { EmptyState } from "@/components/empty-state";
 import { WorkflowFeedback } from "@/components/workflow-feedback";
 import { ContentSkeleton } from "@/components/content-skeleton";
@@ -12,6 +13,7 @@ export function OperationalPage({ title, description, path }: {
     description: string;
     path: string;
 }) {
+    const { t } = useLanguage();
     const [rows, setRows] = useState<Record<string, unknown>[]>([]);
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(true);
@@ -30,10 +32,10 @@ export function OperationalPage({ title, description, path }: {
         if (value === null || value === undefined || value === "")
             return "—";
         if (typeof value === "boolean")
-            return value ? "Yes" : "No";
+            return t(value ? "Yes" : "No");
         if (typeof value === "object")
             return JSON.stringify(value);
         return String(value).replaceAll("_", " ");
     }
-    return <UiMain className="w-full min-w-0 min-h-screen px-5 py-8"><Link href="/" className="text-xs font-semibold text-forest">← Overview</Link><UiBox className="mt-6 flex items-end justify-between"><UiBox><UiH1 className="text-2xl font-bold">{title}</UiH1><UiText className="mt-1 text-sm text-slate-500">{description}</UiText></UiBox><UiButton onClick={load} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold">Refresh</UiButton></UiBox>{message && <WorkflowFeedback message={message} onRefresh={()=>load()} />}<UiSection className="mt-6 overflow-hidden rounded-xl border border-line bg-white shadow-card">{loading ? <ContentSkeleton variant="table" label="Loading records" /> : rows.length === 0 ? <EmptyState kind={message ? "error" : "empty"} description={message || "No records to show. Add records or import data to get started."} onAction={()=>void load()} actionLabel={message ? "Retry" : "Refresh data"} /> : <UiBox className="overflow-x-auto"><RecordDataGrid rows={rows} columns={columns} format={display} key={path}/></UiBox>}</UiSection></UiMain>;
+    return <UiMain className="w-full min-w-0 min-h-screen px-5 py-8"><Link href="/" className="text-xs font-semibold text-forest">{t("← Overview")}</Link><UiBox className="mt-6 flex items-end justify-between"><UiBox><UiH1 className="text-2xl font-bold">{t(title)}</UiH1><UiText className="mt-1 text-sm text-slate-500">{t(description)}</UiText></UiBox><UiButton onClick={load} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold">{t("Refresh")}</UiButton></UiBox>{message && <WorkflowFeedback message={message} onRefresh={()=>load()} />}<UiSection className="mt-6 overflow-hidden rounded-xl border border-line bg-white shadow-card">{loading ? <ContentSkeleton variant="table" label={t("Loading records")} /> : rows.length === 0 ? <EmptyState kind={message ? "error" : "empty"} description={translateLabel(message, t) || t("No records to show. Add records or import data to get started.")} onAction={()=>void load()} actionLabel={message ? t("Retry") : t("Refresh data")} /> : <UiBox className="overflow-x-auto"><RecordDataGrid rows={rows} columns={columns} format={display} key={path}/></UiBox>}</UiSection></UiMain>;
 }

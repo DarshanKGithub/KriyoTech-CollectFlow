@@ -29,7 +29,7 @@ from accounts.permissions import HasTenantMembership
 from audit.models import AuditLog
 from documents.models import Document
 from settlements.models import SourceAccount
-from .models import DockAppointment, DriverAdvance, DriverAdvanceRecovery, DriverExpenseSettlement, DriverPayPolicy, DriverSalaryAdjustment, DriverSalaryPayment, DriverSalaryRecord, DriverTripEarning, FleetCustomer, FleetDock, FleetDriver, FleetDriverSchedule, FleetFollowUp, FleetLogisticsDocument, FleetMaintenanceRecord, FleetResourceReservation, FleetStopEpisode, FleetTrip, FleetTripManifestItem, FleetTripStop, FleetTripLocation, FleetTripLocationSample, FleetVehicle, FleetVehicleDocument, FreightImportBatch, FreightImportRow, ReturnLoadOffer, TransportCollection, TransportInvoice, TransportOrder, TripExpenseLine, TripRevenueLine
+from .models import DockAppointment, DriverAdvance, DriverAdvanceRecovery, DriverExpenseSettlement, DriverPayPolicy, DriverSalaryAdjustment, DriverSalaryPayment, DriverSalaryRecord, DriverTripEarning, FleetCustomer, FleetDock, FleetDriver, FleetDriverSchedule, FleetFollowUp, FleetLogisticsDocument, FleetMaintenanceRecord, FleetResourceReservation, FleetStopEpisode, FleetTrip, FleetTripManifestItem, FleetTripStop, FleetTripLocation, FleetTripLocationSample, FleetVehicle, FleetVehicleDocument, FreightImportBatch, FreightImportRow, ReturnLoadOffer, TransportCollection, TransportInvoice, TransportOrder, TripExpenseLine, TripRevenueLine, FleetTollTransaction, TransportCreditNote
 from .serializers import DriverAdvanceCreateSerializer, DriverAdvanceRecoveryCreateSerializer, DriverPayPolicySerializer, DriverSalaryAdjustmentSerializer, DriverSalaryPaymentSerializer, DriverSalaryRecordSerializer, FleetCustomerSerializer, FleetDriverSerializer, FleetFollowUpSerializer, FleetTripSerializer, FleetVehicleSerializer, TransportCollectionCreateSerializer, TransportInvoiceCreateSerializer, TransportOrderSerializer, TripExpenseLineSerializer, TripRevenueLineSerializer
 from .compatibility import load_compatibility
 from .pod import prepare_proof
@@ -464,6 +464,9 @@ class TransportOrders(APIView):
 def transport_invoice_data(invoice):
     collections = list(invoice.collections.all())
     paid = sum((collection.amount for collection in collections), Decimal("0.00"))
+    credit_notes = list(invoice.credit_notes.filter(status="ISSUED")) if hasattr(invoice, "credit_notes") else []
+    credit_total = sum((cn.amount for cn in credit_notes), Decimal("0.00"))
+    outstanding = max(invoice.amount - paid - credit_total, Decimal("0.00"))
     return {
         "id": str(invoice.id), "invoice_number": invoice.invoice_number,
         "billing_snapshot": invoice.billing_snapshot,
@@ -472,10 +475,20 @@ def transport_invoice_data(invoice):
         "trip": {"id": str(invoice.trip_id), "trip_number": invoice.trip.trip_number},
         "invoice_date": invoice.invoice_date.isoformat(),
         "due_date": invoice.due_date.isoformat() if invoice.due_date else None,
-        "amount": f"{invoice.amount:.2f}", "paid_amount": f"{paid:.2f}",
-        "outstanding_amount": f"{max(invoice.amount - paid, Decimal('0.00')):.2f}",
+        "amount": f"{invoice.amount:.2f}",
+        "taxable_amount": f"{(invoice.taxable_amount or invoice.amount):.2f}",
+        "gst_rate": f"{invoice.gst_rate:.2f}",
+        "cgst_amount": f"{invoice.cgst_amount:.2f}",
+        "sgst_amount": f"{invoice.sgst_amount:.2f}",
+        "igst_amount": f"{invoice.igst_amount:.2f}",
+        "is_rcm": invoice.is_rcm,
+        "irn": invoice.irn,
+        "paid_amount": f"{paid:.2f}",
+        "credit_notes_total": f"{credit_total:.2f}",
+        "outstanding_amount": f"{outstanding:.2f}",
         "status": invoice.status, "notes": invoice.notes,
         "collections": [{"id": str(c.id), "amount": f"{c.amount:.2f}", "received_date": c.received_date.isoformat(), "method": c.method, "reference": c.reference, "source_account": str(c.source_account_id) if c.source_account_id else None, "currency": c.currency, "provenance_note": c.provenance_note} for c in sorted(collections, key=lambda item: (item.received_date, item.created_at), reverse=True)],
+        "credit_notes": [{"id": str(cn.id), "credit_note_number": cn.credit_note_number, "amount": f"{cn.amount:.2f}", "date": cn.credit_note_date.isoformat(), "reason": cn.reason, "status": cn.status} for cn in credit_notes],
     }
 
 
@@ -485,7 +498,7 @@ class TransportInvoices(APIView):
     def get(self, request):
         if request.membership.role == Membership.Role.DRIVER:
             return Response({"error": "Customer billing access required."}, status=403)
-        rows = TransportInvoice.objects.filter(tenant=request.tenant).select_related("customer", "order", "trip").prefetch_related("collections").order_by("-created_at")
+        rows = TransportInvoice.objects.filter(tenant=request.tenant).select_related("customer", "order", "trip").prefetch_related("collections", "credit_notes").order_by("-created_at")
         return Response([transport_invoice_data(row) for row in rows])
 
     @transaction.atomic
@@ -732,6 +745,188 @@ class TransportInvoiceCollections(APIView):
         audit(request, "TRANSPORT_CUSTOMER_COLLECTION_RECORDED", collection, {"invoice_id": str(invoice.id), "amount": str(collection.amount), "reference": collection.reference, "source_account_id": str(collection.source_account_id) if collection.source_account_id else None, "currency": collection.currency})
         invoice = TransportInvoice.objects.select_related("customer", "order", "trip").prefetch_related("collections").get(id=invoice.id)
         return Response(transport_invoice_data(invoice), status=201)
+
+
+class TransportInvoicePdfDownload(APIView):
+    permission_classes = [HasTenantMembership]
+
+    def get(self, request, invoice_id):
+        if request.membership.role == Membership.Role.DRIVER:
+            return Response({"error": "Invoice download requires billing access."}, status=403)
+
+        invoice = get_object_or_404(
+            TransportInvoice.objects.filter(tenant=request.tenant).select_related(
+                "tenant", "customer", "order", "trip", "trip__vehicle"
+            ),
+            id=invoice_id
+        )
+
+        import re
+        from fleet.invoice_pdf import render_transport_invoice_pdf
+        pdf_bytes = render_transport_invoice_pdf(invoice)
+        filename = re.sub(r"[^a-zA-Z0-9_-]", "-", invoice.invoice_number)
+        return HttpResponse(
+            pdf_bytes,
+            content_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="Invoice-{filename}.pdf"',
+                "Cache-Control": "private, no-store",
+            }
+        )
+
+
+class TransportInvoiceCreditNotes(APIView):
+    permission_classes = [HasTenantMembership]
+
+    def get(self, request, invoice_id):
+        invoice = get_object_or_404(TransportInvoice, tenant=request.tenant, id=invoice_id)
+        cns = invoice.credit_notes.all().order_by("-created_at")
+        return Response([
+            {
+                "id": str(cn.id),
+                "credit_note_number": cn.credit_note_number,
+                "amount": f"{cn.amount:.2f}",
+                "credit_note_date": cn.credit_note_date.isoformat(),
+                "reason": cn.reason,
+                "status": cn.status,
+            }
+            for cn in cns
+        ])
+
+    @transaction.atomic
+    def post(self, request, invoice_id):
+        if request.membership.role not in EDIT_ROLES | REVIEW_ROLES:
+            return Response({"error": "Credit note issue requires finance permissions."}, status=403)
+        invoice = get_object_or_404(
+            TransportInvoice.objects.select_for_update().select_related("customer", "order", "trip"),
+            tenant=request.tenant, id=invoice_id
+        )
+        if invoice.status not in {TransportInvoice.Status.ISSUED, TransportInvoice.Status.PARTIALLY_PAID, TransportInvoice.Status.PAID}:
+            return Response({"error": "Credit notes can only be issued against issued invoices."}, status=400)
+
+        raw_amount = request.data.get("amount")
+        reason = str(request.data.get("reason", "")).strip()
+        if not raw_amount:
+            return Response({"error": "Enter a valid credit note amount."}, status=400)
+        if len(reason) < 3:
+            return Response({"error": "Enter a reason for the credit note (at least 3 characters)."}, status=400)
+
+        try:
+            amount = Decimal(str(raw_amount))
+            if amount <= Decimal("0.00"):
+                raise ValueError()
+        except Exception:
+            return Response({"error": "Amount must be a positive number."}, status=400)
+
+        existing_cn_total = sum((cn.amount for cn in invoice.credit_notes.filter(status="ISSUED")), Decimal("0.00"))
+        max_allowed = invoice.amount - existing_cn_total
+        if amount > max_allowed:
+            return Response({"error": f"Credit note amount exceeds remaining invoice balance of ₹{max_allowed:.2f}."}, status=400)
+
+        count = TransportCreditNote.objects.filter(tenant=request.tenant).count() + 1
+        year = timezone.now().year
+        cn_number = f"CN-{year}-{count:04d}"
+
+        cn = TransportCreditNote.objects.create(
+            tenant=request.tenant,
+            invoice=invoice,
+            credit_note_number=cn_number,
+            credit_note_date=request.data.get("credit_note_date") or timezone.localdate(),
+            amount=amount,
+            reason=reason[:300],
+            created_by=request.user,
+        )
+
+        AuditLog.objects.create(
+            tenant=request.tenant,
+            actor=request.user,
+            action="CUSTOMER_INVOICE_CREDIT_NOTE_ISSUED",
+            object_type="TransportCreditNote",
+            object_id=str(cn.id),
+            metadata={"invoice_id": str(invoice.id), "invoice_number": invoice.invoice_number, "credit_note_number": cn_number, "amount": str(amount)}
+        )
+
+        invoice.refresh_from_db()
+        return Response(transport_invoice_data(invoice), status=201)
+
+
+class FleetFastagTransactions(APIView):
+    permission_classes = [HasTenantMembership]
+
+    def get(self, request):
+        if request.membership.role == Membership.Role.DRIVER:
+            return Response({"error": "Operations access required."}, status=403)
+        qs = FleetTollTransaction.objects.filter(tenant=request.tenant).select_related("vehicle", "trip").order_by("-transaction_time")
+        vehicle_id = request.query_params.get("vehicle_id")
+        if vehicle_id:
+            qs = qs.filter(vehicle_id=vehicle_id)
+        status = request.query_params.get("match_status")
+        if status:
+            qs = qs.filter(match_status=status)
+        return Response([
+            {
+                "id": str(tx.id),
+                "vehicle": tx.vehicle.registration_number,
+                "vehicle_id": str(tx.vehicle_id),
+                "trip_number": tx.trip.trip_number if tx.trip else None,
+                "trip_id": str(tx.trip_id) if tx.trip_id else None,
+                "toll_plaza": tx.toll_plaza,
+                "transaction_id": tx.transaction_id,
+                "transaction_time": tx.transaction_time.isoformat(),
+                "amount": f"{tx.amount:.2f}",
+                "match_status": tx.match_status,
+            }
+            for tx in qs[:100]
+        ])
+
+    def post(self, request):
+        if request.membership.role not in EDIT_ROLES:
+            return Response({"error": "Operations edit access required."}, status=403)
+        from fleet.fastag import FastagSyncService
+        rechecked = FastagSyncService.recheck_unmatched(request.tenant)
+        return Response({"rechecked_and_matched": rechecked, "status": "ok"})
+
+
+class FleetFastagStatementImport(APIView):
+    permission_classes = [HasTenantMembership]
+
+    def post(self, request):
+        if request.membership.role not in EDIT_ROLES:
+            return Response({"error": "Operations edit access required."}, status=403)
+        csv_file = request.FILES.get("file")
+        csv_content = None
+        if csv_file:
+            csv_content = csv_file.read().decode("utf-8", errors="ignore")
+        else:
+            csv_content = request.data.get("csv_content")
+
+        if not csv_content:
+            return Response({"error": "Provide a CSV file or csv_content."}, status=400)
+
+        from fleet.fastag import parse_fastag_statement_csv
+        result = parse_fastag_statement_csv(csv_content, request.tenant, actor=request.user)
+        return Response(result, status=200 if result.get("imported", 0) > 0 or not result.get("errors") else 400)
+
+
+class FleetFuelStatementImport(APIView):
+    permission_classes = [HasTenantMembership]
+
+    def post(self, request):
+        if request.membership.role not in EDIT_ROLES:
+            return Response({"error": "Operations edit access required."}, status=403)
+        csv_file = request.FILES.get("file")
+        csv_content = None
+        if csv_file:
+            csv_content = csv_file.read().decode("utf-8", errors="ignore")
+        else:
+            csv_content = request.data.get("csv_content")
+
+        if not csv_content:
+            return Response({"error": "Provide a CSV file or csv_content."}, status=400)
+
+        from fleet.fastag import parse_fuel_statement_csv
+        result = parse_fuel_statement_csv(csv_content, request.tenant, actor=request.user)
+        return Response(result, status=200 if result.get("imported", 0) > 0 or not result.get("errors") else 400)
 
 
 class TripCollection(APIView):
@@ -2183,6 +2378,13 @@ class TripAction(APIView):
             trip.expense_lines.update(status=TripExpenseLine.ReviewStatus.APPROVED if action == "approve" else TripExpenseLine.ReviewStatus.REJECTED)
             verb = "FLEET_TRIP_APPROVED" if action == "approve" else "FLEET_TRIP_REJECTED"
             if action == "approve":
+                epod = getattr(trip, "epod", None)
+                if epod and epod.verification_status == TripDeliveryProof.VerificationStatus.PENDING:
+                    epod.verification_status = TripDeliveryProof.VerificationStatus.APPROVED
+                    epod.verified_by = request.user
+                    epod.verified_at = timezone.now()
+                    epod.verification_notes = note or "Approved on trip closeout review"
+                    epod.save(update_fields=["verification_status", "verified_by", "verified_at", "verification_notes"])
                 earning, driver_earning_warning = accrue_driver_trip_earning(trip, request)
                 if earning:
                     audit(request, "FLEET_DRIVER_TRIP_EARNING_ACCRUED", earning, {"trip_id": str(trip.id), "amount": str(earning.amount), "basis": earning.basis})

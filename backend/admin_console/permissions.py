@@ -35,3 +35,11 @@ class IsAdminStaff(BasePermission):
             AdminAuditLog.objects.create(actor=request.user, actor_role=staff.role, action="ADMIN_PERMISSION_DENIED", object_type=view.__class__.__name__, metadata={"path": request.path, "method": request.method})
             return False
         return True
+
+
+class IsSuperAdmin(IsAdminStaff):
+    allowed_roles = [AdminStaff.Role.SUPER_ADMIN]
+
+
+class IsBillingAdmin(IsAdminStaff):
+    allowed_roles = [AdminStaff.Role.SUPER_ADMIN, AdminStaff.Role.BILLING_ADMIN]

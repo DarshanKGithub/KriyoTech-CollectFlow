@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from tenants.models import Tenant
+from config.models import WhiteLabelConfig, DomainVerification
 from .models import AdminAuditLog, BillingInvoice, Feature, Payment, PaymentRefund, Plan, PlanFeature, Subscription, TenantUsage
 
 
@@ -96,3 +97,75 @@ class AuditSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdminAuditLog
         fields = "__all__"
+
+
+class DomainVerificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DomainVerification
+        fields = "__all__"
+        read_only_fields = ["id", "whitelabel", "verified", "verified_at", "attempts", "last_checked", "created_at"]
+
+
+class WhiteLabelConfigSerializer(serializers.ModelSerializer):
+    logo_light_url = serializers.SerializerMethodField()
+    logo_dark_url = serializers.SerializerMethodField()
+    favicon_url = serializers.SerializerMethodField()
+    login_background_url = serializers.SerializerMethodField()
+    domain_verifications = DomainVerificationSerializer(source="verifications", many=True, read_only=True)
+
+    class Meta:
+        model = WhiteLabelConfig
+        fields = "__all__"
+        read_only_fields = ["id", "tenant", "created_at", "updated_at", "domain_verified", "domain_verified_at"]
+
+    def get_logo_light_url(self, obj):
+        if obj.logo_light:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.logo_light.url)
+            return obj.logo_light.url
+        return None
+
+    def get_logo_dark_url(self, obj):
+        if obj.logo_dark:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.logo_dark.url)
+            return obj.logo_dark.url
+        return None
+
+    def get_favicon_url(self, obj):
+        if obj.favicon:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.favicon.url)
+            return obj.favicon.url
+        return None
+
+    def get_login_background_url(self, obj):
+        if obj.login_background:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.login_background.url)
+            return obj.login_background.url
+        return None
+
+    def update(self, instance, validated_data):
+        # Handle file uploads
+        file_fields = ["logo_light", "logo_dark", "favicon", "login_background"]
+        for field in file_fields:
+            if field in self.initial_data and self.initial_data[field] is None:
+                # Explicit null means delete the file
+                getattr(instance, field).delete(save=False)
+                setattr(instance, field, None)
+            elif field in self.initial_data and hasattr(self.initial_data[field], 'content_type'):
+                # New file upload
+                setattr(instance, field, self.initial_data[field])
+
+        # Handle SMTP password encryption
+        if "smtp_password" in self.initial_data:
+            from config.encryption import field_encryption
+            instance.smtp_password_encrypted = field_encryption.encrypt(self.initial_data["smtp_password"])
+            validated_data.pop("smtp_password", None)
+
+        return super().update(instance, validated_data)

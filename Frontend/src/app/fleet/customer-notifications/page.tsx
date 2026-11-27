@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, TextField, Typography } from "@mui/material";
@@ -48,6 +50,7 @@ const registerRow = {
 const mobileLabel = { ...muted, fontSize: ".75rem", fontWeight: 700, [wide]: { display: "none" } };
 
 export default function CustomerNotifications() {
+  const { t } = useLanguage();
   const [data, setData] = useState<NotificationState | null>(null);
   const [error, setError] = useState("");
   const [noticeMessage, setNoticeMessage] = useState("");
@@ -114,20 +117,16 @@ export default function CustomerNotifications() {
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-          Customer Notifications
-        </Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-          Track email and WhatsApp shipment updates and review delivery attempts.
-        </Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Customer Notifications")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Track email and WhatsApp shipment updates and review delivery attempts.")}</Typography>
       </Box>
       <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} onClick={() => void load()} disabled={loading || busy}
         sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-        {loading && data ? "Refreshing…" : "Refresh"}
+        {loading && data ? t("Refreshing…") : t("Refresh")}
       </Button>
     </Box>
 
-    <Box role="group" aria-label="Filter shipment updates by outcome" sx={{
+    <Box role="group" aria-label={t("Filter shipment updates by outcome")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "@container customer-notifications (min-width: 650px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
     }}>
@@ -148,27 +147,27 @@ export default function CustomerNotifications() {
       </ButtonBase>)}
     </Box>
 
-    {error && <Alert severity={data ? "warning" : "error"}>{error}{data ? " Showing the last loaded updates." : ""}</Alert>}
-    {noticeMessage && <Alert severity="success" onClose={() => setNoticeMessage("")}>{noticeMessage}</Alert>}
+    {error && <Alert severity={data ? "warning" : "error"}><ProviderMessage message={error} />{data ? t(" Showing the last loaded updates.") : ""}</Alert>}
+    {noticeMessage && <Alert severity="success" onClose={() => setNoticeMessage("")}><ProviderMessage message={noticeMessage} /></Alert>}
 
     <Box component="section" aria-labelledby="shipment-update-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
       <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
         <Box>
-          <Typography id="shipment-update-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Shipment updates</Typography>
+          <Typography id="shipment-update-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Shipment updates")}</Typography>
           {data && <Typography aria-live="polite" sx={muted}>
-            {hasFilters ? `${number.format(filtered.length)} of ${number.format(notices.length)} recent updates`
-              : `${number.format(notices.length)} recent ${notices.length === 1 ? "update" : "updates"}`}
+            {hasFilters ? t("{value1} of {value2} recent updates", { value1: String(number.format(filtered.length)), value2: String(number.format(notices.length)) })
+              : t("{value1} recent {value2}", { value1: String(number.format(notices.length)), value2: String(notices.length === 1 ? "update" : "updates") })}
           </Typography>}
         </Box>
         <Box sx={{ flex: "1 1 290px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1 }}>
-          <TextField size="small" placeholder="Order, trip, event, or channel" value={search} onChange={event => setSearch(event.target.value)}
+          <TextField size="small" placeholder={t("Order, trip, event, or channel")} value={search} onChange={event => setSearch(event.target.value)}
             slotProps={{ htmlInput: { "aria-label": "Search updates" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
             sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 300px" } }} />
-          {hasFilters && <Button size="small" onClick={() => { setFilter(""); setSearch(""); }}>Clear filters</Button>}
+          {hasFilters && <Button size="small" onClick={() => { setFilter(""); setSearch(""); }}>{t("Clear filters")}</Button>}
         </Box>
       </Box>
 
-      {loading && !data ? <ContentSkeleton variant="table" rows={5} label="Loading shipment updates" /> : page.rows.length ? <>
+      {loading && !data ? <ContentSkeleton variant="table" rows={5} label={t("Loading shipment updates")} /> : page.rows.length ? <>
         <Box role="table" aria-labelledby="shipment-update-register" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
           <Box role="rowgroup" sx={{
             position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
@@ -183,9 +182,9 @@ export default function CustomerNotifications() {
         </Box>
         {filtered.length > 10 && page.controls}
       </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-        {!data ? <EmptyState kind="error" title="Could not load shipment updates" actionLabel="Retry" onAction={() => void load()} />
-          : hasFilters ? <EmptyState kind="search" title="No matching updates" description="Try a different search or delivery outcome." />
-          : <EmptyState title="No shipment updates yet" description="Email and WhatsApp updates appear here once they’re queued for a shipment." />}
+        {!data ? <EmptyState kind="error" title={t("Could not load shipment updates")} actionLabel={t("Retry")} onAction={() => void load()} />
+          : hasFilters ? <EmptyState kind="search" title={t("No matching updates")} description={t("Try a different search or delivery outcome.")} />
+          : <EmptyState title={t("No shipment updates yet")} description={t("Email and WhatsApp updates appear here once they’re queued for a shipment.")} />}
       </Box>}
     </Box>
 
@@ -198,12 +197,12 @@ export default function CustomerNotifications() {
       }}>
         <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Box component="span" sx={iconTile}><BellRing size={17} aria-hidden /></Box>
-          <Typography component="span" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>Provider setup and delivery status</Typography>
+          <Typography component="span" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{t("Provider setup and delivery status")}</Typography>
         </Box>
         <ChevronDown className="provider-chevron" size={17} aria-hidden />
       </Box>
       <Box sx={{ p: { xs: 1.5, sm: 2 }, borderTop: "1px solid", borderColor: "divider" }}>
-        <Typography sx={{ ...muted, mb: 1.25 }}>{data?.notice || "Provider acceptance confirms submission. Delivery confirmation appears when the provider reports it."}</Typography>
+        <Typography sx={{ ...muted, mb: 1.25 }}>{translateLabel(data?.notice, t) || t("Provider acceptance confirms submission. Delivery confirmation appears when the provider reports it.")}</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: 1 }}>
           {services.map(({ label, configured, icon: Icon }) => <Box key={label} sx={{
             minWidth: 0, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: .75,
@@ -213,7 +212,7 @@ export default function CustomerNotifications() {
               <Icon size={17} color="#214735" aria-hidden />
               <Typography sx={{ fontSize: ".875rem", fontWeight: 700 }}>{label}</Typography>
             </Box>
-            <Chip size="small" label={configured === undefined ? "Status unavailable" : configured ? "Configured" : "Needs setup"}
+            <Chip size="small" label={configured === undefined ? t("Status unavailable") : configured ? t("Configured") : t("Needs setup")}
               sx={{ bgcolor: configured ? "#E2F0E5" : configured === false ? "#F8ECD9" : "#EEF0ED",
                 color: configured ? "#174C35" : configured === false ? "#794310" : "#48564D", fontWeight: 700 }} />
           </Box>)}
@@ -223,34 +222,34 @@ export default function CustomerNotifications() {
 
     <Dialog open={Boolean(target)} onClose={() => { if (!busy) setTarget(null); }} fullWidth maxWidth="sm" aria-labelledby="notification-retry-title">
       <DialogTitle id="notification-retry-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
-        <Box component="span" sx={iconTile}><RefreshCw size={18} aria-hidden /></Box> Review delivery retry
-      </DialogTitle>
+        <Box component="span" sx={iconTile}><RefreshCw size={18} aria-hidden /></Box>{t(" Review delivery retry")}</DialogTitle>
       <DialogContent dividers>
         <Box sx={{ display: "grid", gap: 1.5 }}>
-          {retryError && <Alert severity="error">{retryError}</Alert>}
+          {retryError && <Alert severity="error"><ProviderMessage message={retryError} /></Alert>}
           {target && <Box sx={{ bgcolor: "#F6F8F3", borderRadius: 1.75, p: 1.25, overflowWrap: "anywhere" }}>
             <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{eventLabel(target.event)} · {channelLabel(target.channel)}</Typography>
             <Typography sx={muted}>{[target.order_number && `Order ${target.order_number}`, target.trip_number && `Trip ${target.trip_number}`].filter(Boolean).join(" · ")}</Typography>
-            {target.last_error && <Typography sx={{ ...muted, mt: .5 }}>{target.last_error}</Typography>}
-            {target.provider_reference && <Typography sx={muted}>Provider reference · {target.provider_reference}</Typography>}
+            {target.last_error && <Typography sx={{ ...muted, mt: .5 }}><ProviderMessage message={target.last_error} /></Typography>}
+            {target.provider_reference && <Typography sx={muted}>{t("Provider reference · ")}{target.provider_reference}</Typography>}
           </Box>}
-          <TextField size="small" multiline minRows={2} label="Reason for retry" value={reason} onChange={event => setReason(event.target.value)}
+          <TextField size="small" multiline minRows={2} label={t("Reason for retry")} value={reason} onChange={event => setReason(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 500 } }} />
           <FormControlLabel control={<Checkbox size="small" checked={checked} onChange={event => setChecked(event.target.checked)} />}
-            label="I checked the provider logs and confirmed this message was not sent."
+            label={t("I checked the provider logs and confirmed this message was not sent.")}
             sx={{ m: 0, "& .MuiFormControlLabel-label": { fontSize: ".8125rem", fontWeight: 650 } }} />
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5 }}>
-        <Button disabled={busy} onClick={() => setTarget(null)}>Cancel</Button>
+        <Button disabled={busy} onClick={() => setTarget(null)}>{t("Cancel")}</Button>
         <Button variant="contained" disableElevation disabled={busy || !target || !checked || !reason.trim()}
-          onClick={() => { if (target) void retry(target.id); }}>{busy ? "Queuing…" : "Queue retry"}</Button>
+          onClick={() => { if (target) void retry(target.id); }}>{busy ? t("Queuing…") : t("Queue retry")}</Button>
       </DialogActions>
     </Dialog>
   </Box>;
 }
 
 function NoticeRow({ notice, busy, onRetry }: { notice: Notice; busy: boolean; onRetry: () => void }) {
+  const { t } = useLanguage();
   const canRetry = notice.status === "FAILED" || notice.status === "UNKNOWN";
   const tone = notice.status === "UNKNOWN" ? { bgcolor: "#F8ECD9", color: "#794310" } : outcomeFor(notice.status);
   const Icon = notice.channel === "WHATSAPP" ? MessageCircle : Mail;
@@ -266,35 +265,35 @@ function NoticeRow({ notice, busy, onRetry }: { notice: Notice; busy: boolean; o
         </Box>
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={mobileLabel}>Channel</Typography>
+        <Typography aria-hidden sx={mobileLabel}>{t("Channel")}</Typography>
         <Typography sx={{ fontSize: ".875rem", fontWeight: 650 }}>{channelLabel(notice.channel)}</Typography>
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>Outcome</Typography>
+        <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>{t("Outcome")}</Typography>
         <Chip size="small" label={labels[notice.status] || labelText(notice.status)}
           sx={{ bgcolor: tone.bgcolor, color: tone.color, fontWeight: 700, maxWidth: "100%", height: "auto", minHeight: 24,
             "& .MuiChip-label": { whiteSpace: "normal", py: .35 } }} />
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={mobileLabel}>Attempts</Typography>
+        <Typography aria-hidden sx={mobileLabel}>{t("Attempts")}</Typography>
         <Typography sx={{ fontSize: ".875rem", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{number.format(notice.attempts)}</Typography>
       </Box>
       <Box role="cell">
-        <Typography aria-hidden sx={mobileLabel}>Last updated</Typography>
+        <Typography aria-hidden sx={mobileLabel}>{t("Last updated")}</Typography>
         {notice.updated_at ? <Typography component="time" dateTime={notice.updated_at} sx={muted}>{timestamp.format(new Date(notice.updated_at))}</Typography>
           : <Typography sx={muted}>—</Typography>}
       </Box>
       <Box role="cell" sx={{ gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
-        {canRetry && <Button variant="outlined" size="small" disabled={busy} aria-haspopup="dialog" onClick={onRetry}>Review retry</Button>}
+        {canRetry && <Button variant="outlined" size="small" disabled={busy} aria-haspopup="dialog" onClick={onRetry}>{t("Review retry")}</Button>}
       </Box>
     </Box>
     {(notice.last_error || notice.provider_reference) && <Box role="row" sx={{ px: { xs: 1.5, sm: 2 }, pb: 1 }}>
       <Box role="cell" aria-colspan={6} sx={{ display: "flex", flexWrap: "wrap", alignItems: "start", gap: .75, px: 1, py: .6, borderRadius: 1.5,
         bgcolor: canRetry && notice.last_error ? "#FDF5E8" : "#F6F8F3" }}>
         {notice.last_error && <Typography sx={{ ...muted, color: canRetry ? "#794310" : muted.color, flex: "1 1 220px" }}>
-          {canRetry ? notice.last_error : `Last attempt · ${notice.last_error}`}
+          {!canRetry && t("Last attempt · {value1}", { value1: "" })}<ProviderMessage message={notice.last_error} />
         </Typography>}
-        {notice.provider_reference && <Typography sx={muted}>Provider reference · {notice.provider_reference}</Typography>}
+        {notice.provider_reference && <Typography sx={muted}>{t("Provider reference · ")}{notice.provider_reference}</Typography>}
       </Box>
     </Box>}
   </Box>;

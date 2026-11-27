@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, TextField, Typography } from "@mui/material";
@@ -48,6 +50,7 @@ function amountFor(item: LeakageItem): [string, string | null | undefined] {
 }
 
 export default function FleetRevenueLeakagePage() {
+  const { t } = useLanguage();
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -90,16 +93,16 @@ export default function FleetRevenueLeakagePage() {
   return <Box component="main" className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
     <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
       <Box>
-        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Finance</Typography>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 750 }}>Revenue leakage</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>Find delivered trips that need invoices and customer payments that are past due.</Typography>
+        <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>{t("Fleet · Finance")}</Typography>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 750 }}>{t("Revenue leakage")}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>{t("Find delivered trips that need invoices and customer payments that are past due.")}</Typography>
       </Box>
-      <Button variant="outlined" onClick={() => void load()} disabled={loading} startIcon={<RefreshCw size={16}/>}>Refresh</Button>
+      <Button variant="outlined" onClick={() => void load()} disabled={loading} startIcon={<RefreshCw size={16}/>}>{t("Refresh")}</Button>
     </Stack>
-    {error && <Alert severity="error">{error}</Alert>}
-    {loading && <LinearProgress aria-label="Loading revenue leakage report"/>}
+    {error && <Alert severity="error"><ProviderMessage message={error} /></Alert>}
+    {loading && <LinearProgress aria-label={t("Loading revenue leakage report")}/>}
     {report && <>
-      <Box role="group" aria-label="Revenue issue views" className="grid gap-3 sm:grid-cols-3">
+      <Box role="group" aria-label={t("Revenue issue views")} className="grid gap-3 sm:grid-cols-3">
         {views.map(({ value, label, icon: Icon, tone }) => <Button key={value} variant="outlined" aria-pressed={view === value}
           onClick={() => { setView(value); setSearch(""); }}
           sx={{ justifyContent: "space-between", gap: 1, p: 2, bgcolor: view === value ? "action.selected" : "background.paper", borderColor: view === value ? "primary.main" : "divider" }}>
@@ -114,12 +117,11 @@ export default function FleetRevenueLeakagePage() {
           <Box>
             <Typography component="h2" variant="h6">{currentView?.label}</Typography>
             <Typography variant="body2" color="text.secondary" aria-live="polite">
-              {filtered.length} matching {filtered.length === 1 ? "item" : "items"} · {total} in this view
-            </Typography>
+              {filtered.length}{t(" matching ")}{filtered.length === 1 ? t("item") : t("items")} · {total}{t(" in this view")}</Typography>
           </Box>
-          <TextField size="small" label="Search issues" placeholder="Customer, trip, order, or invoice" value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { md: 280 } }}/>
+          <TextField size="small" label={t("Search issues")} placeholder={t("Customer, trip, order, or invoice")} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { md: 280 } }}/>
         </Stack>
-        {viewRows.length < total && <Alert severity="info">Showing {viewRows.length} of {total} issues in this view. Search covers the issues shown here.</Alert>}
+        {viewRows.length < total && <Alert severity="info">{t("Showing ")}{viewRows.length}{t(" of ")}{total}{t(" issues in this view. Search covers the issues shown here.")}</Alert>}
         {page.rows.map(item => {
           const [amountLabel, amount] = amountFor(item);
           const waitingForDetails = missingView && Boolean(item.reasons?.length);
@@ -129,43 +131,43 @@ export default function FleetRevenueLeakagePage() {
                 <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center" }}>
                   <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>{item.customer}</Typography>
                   <Chip size="small" color={overdueView ? "error" : missingView ? "warning" : "default"} label={
-                    overdueView ? "Past due" : missingView ? waitingForDetails ? "Missing billing details" : "Ready to invoice" : issueLabels[item.issue] || item.issue.replaceAll("_", " ").toLowerCase()
+                    overdueView ? t("Past due") : missingView ? waitingForDetails ? t("Missing billing details") : t("Ready to invoice") : issueLabels[item.issue] || item.issue.replaceAll("_", " ").toLowerCase()
                   }/>
                 </Stack>
-                <Typography variant="body2" sx={{ mt: .5, fontWeight: 600 }}>Trip {item.trip_number} · Order {item.order_number}</Typography>
+                <Typography variant="body2" sx={{ mt: .5, fontWeight: 600 }}>{t("Trip ")}{item.trip_number}{t(" · Order ")}{item.order_number}</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {[item.invoice_number && `Invoice ${item.invoice_number}`, item.vehicle && `Truck ${item.vehicle}`].filter(Boolean).join(" · ")}
                 </Typography>
                 {waitingForDetails && <Box component="ul" sx={{ mt: 1, mb: 0, pl: 2.5, fontSize: 14 }}>{item.reasons?.map(reason => <li key={reason}>{reason}</li>)}</Box>}
-                {view === otherIssues && <Typography variant="body2" sx={{ mt: 1 }}>{item.message}</Typography>}
+                {view === otherIssues && <Typography variant="body2" sx={{ mt: 1 }}><ProviderMessage message={item.message} /></Typography>}
               </Box>
               <Box sx={{ bgcolor: "action.hover", borderRadius: 2, p: 1.5, overflowWrap: "anywhere" }}>
                 <Typography variant="caption" color="text.secondary">{amountLabel}</Typography>
                 <Typography variant="h6" color={overdueView ? "error.main" : "text.primary"} sx={{ fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{money(amount)}</Typography>
-                {item.due_date && <Typography variant="body2" color="error.main">Due {dateLabel(item.due_date)}</Typography>}
-                {item.paid_amount != null && <Typography variant="caption" color="text.secondary">Received {money(item.paid_amount)}</Typography>}
-                {view === otherIssues && item.expected_amount != null && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Expected {money(item.expected_amount)}</Typography>}
+                {item.due_date && <Typography variant="body2" color="error.main">{t("Due ")}{dateLabel(item.due_date)}</Typography>}
+                {item.paid_amount != null && <Typography variant="caption" color="text.secondary">{t("Received ")}{money(item.paid_amount)}</Typography>}
+                {view === otherIssues && item.expected_amount != null && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{t("Expected ")}{money(item.expected_amount)}</Typography>}
               </Box>
             </Box>
-            <Typography variant="body2" sx={{ mt: 1.25 }}><strong>Next step</strong> · {item.next_action}</Typography>
+            <Typography variant="body2" sx={{ mt: 1.25 }}><strong>{t("Next step")}</strong> · {item.next_action}</Typography>
             {view === otherIssues && Boolean(item.reasons?.length) && <Box component="details" sx={{ mt: 1, fontSize: 14 }}>
-              <Box component="summary" sx={{ cursor: "pointer", color: "primary.main" }}>Review notes</Box>
+              <Box component="summary" sx={{ cursor: "pointer", color: "primary.main" }}>{t("Review notes")}</Box>
               <Box component="ul" sx={{ pl: 2.5, mb: 0 }}>{item.reasons?.map(reason => <li key={reason}>{reason}</li>)}</Box>
             </Box>}
           </Box>;
         })}
         {!filtered.length && <Stack spacing={1} sx={{ p: 5, textAlign: "center", alignItems: "center" }}>
           <Search size={24} aria-hidden="true"/>
-          <Typography variant="subtitle2">{query ? "No matching issues" : missingView ? "No missing invoices" : overdueView ? "No overdue payments" : "No other issues found"}</Typography>
-          {query && <Button onClick={() => setSearch("")}>Clear search</Button>}
+          <Typography variant="subtitle2">{query ? t("No matching issues") : missingView ? t("No missing invoices") : overdueView ? t("No overdue payments") : t("No other issues found")}</Typography>
+          {query && <Button onClick={() => setSearch("")}>{t("Clear search")}</Button>}
         </Stack>}
         {filtered.length > 10 && page.controls}
       </Paper>
-      <Typography variant="caption" color="text.secondary">As of {dateLabel(report.as_of)} · {report.delivered_trip_count} delivered trips reviewed</Typography>
+      <Typography variant="caption" color="text.secondary">{t("As of ")}{dateLabel(report.as_of)} · {report.delivered_trip_count}{t(" delivered trips reviewed")}</Typography>
     </>}
     <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
-      <AppLink href="/fleet/customer-invoices" className="text-sm font-semibold text-forest">Open customer invoices</AppLink>
-      <AppLink href="/bank-reconciliation" className="text-sm font-semibold text-forest">Open bank reconciliation</AppLink>
+      <AppLink href="/fleet/customer-invoices" className="text-sm font-semibold text-forest">{t("Open customer invoices")}</AppLink>
+      <AppLink href="/bank-reconciliation" className="text-sm font-semibold text-forest">{t("Open bank reconciliation")}</AppLink>
     </Stack>
   </Box>;
 }

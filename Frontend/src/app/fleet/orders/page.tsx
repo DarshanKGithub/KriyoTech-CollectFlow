@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { Alert, Box, Button, ButtonBase, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
 import { UiForm, UiInput, UiSelect, UiTextarea } from "@/components/product-ui";
@@ -66,6 +68,7 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
 }
 
 export default function TransportOrdersPage() {
+    const { t } = useLanguage();
     const access = useContext(WorkspaceAccessContext);
     const mobileDialog = useMediaQuery("(max-width: 639px)");
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -175,18 +178,18 @@ export default function TransportOrdersPage() {
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
             <Box sx={{ minWidth: 0 }}>
-                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Transport orders</Typography>
-                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Create customer bookings and track pickup, delivery, and agreed freight.</Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Transport orders")}</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Create customer bookings and track pickup, delivery, and agreed freight.")}</Typography>
             </Box>
             <Button type="button" onClick={openCreate} variant="contained" disabled={!loaded || saving} startIcon={<Plus size={17} aria-hidden />}
                 sx={{
                     flexShrink: 0, minHeight: 42, bgcolor: "#ECF4E9", color: "#193B2B",
                     "&:hover": { bgcolor: "#D7EBDD" }, "&.Mui-focusVisible": { outlineColor: "#FFFFFF" },
                     "&.Mui-disabled": { bgcolor: "#D7E9DC", color: "#395849" },
-                }}>Create order</Button>
+                }}>{t("Create order")}</Button>
         </Box>
 
-        <Box component="section" aria-label="Filter orders by stage" sx={{
+        <Box component="section" aria-label={t("Filter orders by stage")} sx={{
             display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container order-workspace (min-width: 700px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
         }}>
@@ -214,8 +217,8 @@ export default function TransportOrdersPage() {
             })}
         </Box>
 
-        {created && <Alert severity="success" onClose={() => setCreated(false)}>Order created and ready for dispatch.</Alert>}
-        {loadError && <Alert severity="warning">{loadError}{loaded ? " Showing the previously loaded orders." : ""}</Alert>}
+        {created && <Alert severity="success" onClose={() => setCreated(false)}>{t("Order created and ready for dispatch.")}</Alert>}
+        {loadError && <Alert severity="warning"><ProviderMessage message={loadError} />{loaded ? t(" Showing the previously loaded orders.") : ""}</Alert>}
 
         <Box component="section" aria-labelledby="order-register-heading" aria-busy={loading} sx={{
             minWidth: 0, overflow: "hidden", bgcolor: "#FFFFFF", border: "1px solid", borderColor: "divider",
@@ -224,37 +227,37 @@ export default function TransportOrdersPage() {
             <Box component="header" sx={{ px: { xs: 1.5, sm: 2 }, pt: 1.5, pb: 1.25 }}>
                 <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .75 }}>
                     <Box>
-                        <Typography id="order-register-heading" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 700 }}>Order register</Typography>
+                        <Typography id="order-register-heading" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 700 }}>{t("Order register")}</Typography>
                         {loaded && <Typography variant="caption" color="text.secondary">
-                            {count.format(filteredOrders.length)} {filteredOrders.length === 1 ? "order" : "orders"}{hasFilters ? " match your filters" : " in this workspace"}
+                            {count.format(filteredOrders.length)} {filteredOrders.length === 1 ? t("order") : t("orders")}{hasFilters ? t(" match your filters") : t(" in this workspace")}
                         </Typography>}
                     </Box>
                     <Button type="button" size="small" onClick={() => void refresh()} disabled={loading || saving}
-                        startIcon={<RefreshCw size={15} aria-hidden />}>{loading ? "Refreshing…" : "Refresh"}</Button>
+                        startIcon={<RefreshCw size={15} aria-hidden />}>{loading ? t("Refreshing…") : t("Refresh")}</Button>
                 </Box>
                 <Box sx={{
                     display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(190px, 24%)" },
                     gap: 1, mt: 1.25,
                 }}>
-                    <TextField fullWidth size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder="Order, customer, route, or reference"
+                    <TextField fullWidth size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Order, customer, route, or reference")}
                         slotProps={{
                             htmlInput: { "aria-label": "Search orders", maxLength: 150 },
                             input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> },
                         }} />
                     <UiSelect className={input} value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter orders by status">
-                        <option value="">All statuses</option><option value="MOVING">In progress</option>
+                        <option value="">{t("All statuses")}</option><option value="MOVING">{t("In progress")}</option>
                         {Object.entries(orderStatuses).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
                     </UiSelect>
                 </Box>
             </Box>
 
-            {loading && !loaded ? <ContentSkeleton variant="table" label="Loading orders" rows={4} />
+            {loading && !loaded ? <ContentSkeleton variant="table" label={t("Loading orders")} rows={4} />
             : pagination.rows.length ? <>
                 <Box sx={{
                     ...registerRow, display: "none", py: .75, bgcolor: "#F6F8F2", borderTop: "1px solid", borderColor: "divider",
                     color: "#53685C", fontSize: ".75rem", fontWeight: 700, [wideRegister]: { ...registerRow[wideRegister], display: "grid" },
                 }}>
-                    <span>Order / route</span><span>Schedule</span><span>Freight</span><Box component="span" sx={{ textAlign: "right" }}>Action</Box>
+                    <span>{t("Order / route")}</span><span>{t("Schedule")}</span><span>{t("Freight")}</span><Box component="span" sx={{ textAlign: "right" }}>{t("Action")}</Box>
                 </Box>
                 <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
                     {pagination.rows.map(order => {
@@ -291,7 +294,7 @@ export default function TransportOrdersPage() {
                             </Box>
                             <Box sx={{ minWidth: 0, alignSelf: "start" }}>
                                 <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .5, minHeight: 21 }}>
-                                    <Typography variant="caption" color="text.secondary">Pickup</Typography>
+                                    <Typography variant="caption" color="text.secondary">{t("Pickup")}</Typography>
                                     <Box component="span" sx={{
                                         display: "inline-flex", alignItems: "center", gap: .375, px: .65, py: .25,
                                         borderRadius: 99, fontSize: ".6875rem", fontWeight: 700, lineHeight: 1.3,
@@ -299,35 +302,35 @@ export default function TransportOrdersPage() {
                                         color: pickupScheduled ? "#174C35" : "#794310",
                                     }}>
                                         <PickupIcon size={12} aria-hidden />
-                                        {pickupScheduled ? "Scheduled" : "Not scheduled"}
+                                        {pickupScheduled ? t("Scheduled") : t("Not scheduled")}
                                     </Box>
                                 </Box>
                                 {pickupScheduled && <Typography component="time" dateTime={order.pickup_due_at ?? undefined}
                                     variant="body2" sx={{ display: "block", fontWeight: 600 }}>{orderDate(order.pickup_due_at)}</Typography>}
-                                <Typography variant="caption" color="text.secondary">Delivery · {orderDate(order.delivery_due_at)}</Typography>
+                                <Typography variant="caption" color="text.secondary">{t("Delivery · ")}{orderDate(order.delivery_due_at)}</Typography>
                             </Box>
                             <Box sx={{ minWidth: 0, alignSelf: "start" }}>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", minHeight: 21 }}>Agreed freight</Typography>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", minHeight: 21 }}>{t("Agreed freight")}</Typography>
                                 <Typography variant="body2" sx={{ fontWeight: 750, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>
-                                    {order.agreed_amount ? formatMoney(order.agreed_amount) : "Not set"}
+                                    {order.agreed_amount ? formatMoney(order.agreed_amount) : t("Not set")}
                                 </Typography>
-                                <Typography variant="caption" color="text.secondary">{order.load_quantity ? order.load_quantity + " " + (order.load_unit || "units") : "Load quantity not set"}</Typography>
+                                <Typography variant="caption" color="text.secondary">{order.load_quantity ? order.load_quantity + " " + (order.load_unit || "units") : t("Load quantity not set")}</Typography>
                             </Box>
                             {action && <Button component={NextLink} href={action.href} size="small" aria-label={action.label + " for " + order.order_number}
                                 endIcon={<ArrowRight size={14} aria-hidden />} sx={{
                                     gridColumn: "1 / -1", justifySelf: "end", bgcolor: "#F0F5ED", color: "#174C35", px: 1.25,
                                     [wideRegister]: { gridColumn: 4, maxWidth: "100%" },
-                                }}>{action.label}</Button>}
+                                }}>{translateLabel(action.label, t)}</Button>}
                         </Box>;
                     })}
                 </Box>
                 {pagination.controls}
             </> : <Box sx={{ textAlign: "center", px: 2, py: { xs: 3, sm: 4 }, borderTop: "1px solid", borderColor: "divider" }}>
                 <Box sx={{ mx: "auto", display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: 1.5, bgcolor: "#E8F1E8", color: "#234A37" }}><ClipboardList size={21} aria-hidden /></Box>
-                <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>{!loaded ? "Orders unavailable" : hasFilters ? "No matching orders" : "No orders yet"}</Typography>
-                {loaded && hasFilters ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>Clear filters</Button> : loaded && <>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>Create a customer booking to start planning its trip.</Typography>
-                    <Button size="small" onClick={openCreate} startIcon={<Plus size={15} aria-hidden />} sx={{ mt: .75 }}>Create order</Button>
+                <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>{!loaded ? t("Orders unavailable") : hasFilters ? t("No matching orders") : t("No orders yet")}</Typography>
+                {loaded && hasFilters ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>{t("Clear filters")}</Button> : loaded && <>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{t("Create a customer booking to start planning its trip.")}</Typography>
+                    <Button size="small" onClick={openCreate} startIcon={<Plus size={15} aria-hidden />} sx={{ mt: .75 }}>{t("Create order")}</Button>
                 </>}
             </Box>}
         </Box>
@@ -341,54 +344,54 @@ export default function TransportOrdersPage() {
                     bgcolor: "#F0F6ED", color: "#20372B",
                 }}>
                     <Box component="span" sx={{ minWidth: 0 }}>
-                        <Typography id="create-order-title" component="span" sx={{ display: "block", fontSize: "1.125rem", fontWeight: 750 }}>Create transport order</Typography>
-                        <Typography component="span" variant="body2" sx={{ display: "block", color: "#53685C", mt: .25 }}>Add the customer booking now and assign resources in Dispatch.</Typography>
+                        <Typography id="create-order-title" component="span" sx={{ display: "block", fontSize: "1.125rem", fontWeight: 750 }}>{t("Create transport order")}</Typography>
+                        <Typography component="span" variant="body2" sx={{ display: "block", color: "#53685C", mt: .25 }}>{t("Add the customer booking now and assign resources in Dispatch.")}</Typography>
                     </Box>
-                    <IconButton type="button" aria-label="Close create order" onClick={() => setCreateOpen(false)} disabled={saving} size="small"><X size={19} aria-hidden /></IconButton>
+                    <IconButton type="button" aria-label={t("Close create order")} onClick={() => setCreateOpen(false)} disabled={saving} size="small"><X size={19} aria-hidden /></IconButton>
                 </DialogTitle>
                 <DialogContent dividers sx={{ bgcolor: "#FAF9F5", px: { xs: 1.5, sm: 2.5 }, py: 1.5 }}>
-                    {createError && <Alert severity="error" sx={{ mb: 1.5 }}>{createError}</Alert>}
+                    {createError && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={createError} /></Alert>}
                     {!activeCustomers.length ? <Alert severity="warning" action={canOpenCustomers &&
-                        <Button component={NextLink} href="/fleet/customers" color="inherit" endIcon={<ArrowRight size={14} aria-hidden />}>Open customers</Button>
-                    }>Add an active customer before creating an order.</Alert> : <Box sx={{ display: "grid", gap: 1.25 }}>
-                        <FormSection title="Booking details">
-                            <OrderField label="Order number"><UiInput className={input} name="order_number" required maxLength={64} placeholder="e.g. ORD-2026-001" /></OrderField>
-                            <OrderField label="Customer"><UiSelect className={input} name="customer_id" aria-label="Customer" required defaultValue="">
-                                <option value="" disabled>Select a customer</option>{activeCustomers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+                        <Button component={NextLink} href="/fleet/customers" color="inherit" endIcon={<ArrowRight size={14} aria-hidden />}>{t("Open customers")}</Button>
+                    }>{t("Add an active customer before creating an order.")}</Alert> : <Box sx={{ display: "grid", gap: 1.25 }}>
+                        <FormSection title={t("Booking details")}>
+                            <OrderField label={t("Order number")}><UiInput className={input} name="order_number" required maxLength={64} placeholder={t("e.g. ORD-2026-001")} /></OrderField>
+                            <OrderField label={t("Customer")}><UiSelect className={input} name="customer_id" aria-label="Customer" required defaultValue="">
+                                <option value="" disabled>{t("Select a customer")}</option>{activeCustomers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
                             </UiSelect></OrderField>
-                            <OrderField label="Cargo description"><UiInput className={input} name="cargo_description" maxLength={240} placeholder="Goods or load" /></OrderField>
-                            <OrderField label="Customer reference"><UiInput className={input} name="customer_reference" maxLength={100} placeholder="Optional reference" /></OrderField>
+                            <OrderField label={t("Cargo description")}><UiInput className={input} name="cargo_description" maxLength={240} placeholder={t("Goods or load")} /></OrderField>
+                            <OrderField label={t("Customer reference")}><UiInput className={input} name="customer_reference" maxLength={100} placeholder={t("Optional reference")} /></OrderField>
                         </FormSection>
-                        <FormSection title="Route and schedule">
-                            <OrderField label="Pickup location"><UiInput className={input} name="origin" required maxLength={240} placeholder="City, address, or site" /></OrderField>
-                            <OrderField label="Delivery location"><UiInput className={input} name="destination" required maxLength={240} placeholder="City, address, or site" /></OrderField>
-                            <OrderField label="Pickup due"><UiInput className={input} name="pickup_due_at" type="datetime-local" /></OrderField>
-                            <OrderField label="Delivery due"><UiInput className={input} name="delivery_due_at" type="datetime-local" /></OrderField>
+                        <FormSection title={t("Route and schedule")}>
+                            <OrderField label={t("Pickup location")}><UiInput className={input} name="origin" required maxLength={240} placeholder={t("City, address, or site")} /></OrderField>
+                            <OrderField label={t("Delivery location")}><UiInput className={input} name="destination" required maxLength={240} placeholder={t("City, address, or site")} /></OrderField>
+                            <OrderField label={t("Pickup due")}><UiInput className={input} name="pickup_due_at" type="datetime-local" /></OrderField>
+                            <OrderField label={t("Delivery due")}><UiInput className={input} name="delivery_due_at" type="datetime-local" /></OrderField>
                             <Box component="details" sx={{ gridColumn: "1 / -1", p: 1, borderRadius: 1, bgcolor: "#F6F8F2" }}>
-                                <Box component="summary" sx={{ cursor: "pointer", color: "#234A37", fontSize: ".8125rem", fontWeight: 700 }}>Route coordinates (optional)</Box>
+                                <Box component="summary" sx={{ cursor: "pointer", color: "#234A37", fontSize: ".8125rem", fontWeight: 700 }}>{t("Route coordinates (optional)")}</Box>
                                 <Box sx={{ ...formGrid, mt: 1 }}>
-                                    <OrderField label="Pickup latitude"><UiInput className={input} name="origin_latitude" type="number" min="-90" max="90" step="0.000001" placeholder="e.g. 19.076000" /></OrderField>
-                                    <OrderField label="Pickup longitude"><UiInput className={input} name="origin_longitude" type="number" min="-180" max="180" step="0.000001" placeholder="e.g. 72.877700" /></OrderField>
-                                    <OrderField label="Delivery latitude"><UiInput className={input} name="destination_latitude" type="number" min="-90" max="90" step="0.000001" placeholder="e.g. 18.520400" /></OrderField>
-                                    <OrderField label="Delivery longitude"><UiInput className={input} name="destination_longitude" type="number" min="-180" max="180" step="0.000001" placeholder="e.g. 73.856700" /></OrderField>
+                                    <OrderField label={t("Pickup latitude")}><UiInput className={input} name="origin_latitude" type="number" min="-90" max="90" step="0.000001" placeholder={t("e.g. 19.076000")} /></OrderField>
+                                    <OrderField label={t("Pickup longitude")}><UiInput className={input} name="origin_longitude" type="number" min="-180" max="180" step="0.000001" placeholder={t("e.g. 72.877700")} /></OrderField>
+                                    <OrderField label={t("Delivery latitude")}><UiInput className={input} name="destination_latitude" type="number" min="-90" max="90" step="0.000001" placeholder={t("e.g. 18.520400")} /></OrderField>
+                                    <OrderField label={t("Delivery longitude")}><UiInput className={input} name="destination_longitude" type="number" min="-180" max="180" step="0.000001" placeholder={t("e.g. 73.856700")} /></OrderField>
                                 </Box>
                             </Box>
                         </FormSection>
-                        <FormSection title="Freight and vehicle">
-                            <OrderField label="Load quantity"><UiInput className={input} name="load_quantity" type="number" min="0.001" step="0.001" placeholder="Optional" /></OrderField>
-                            <OrderField label="Load unit"><UiInput className={input} name="load_unit" maxLength={32} placeholder="tonne, pallet, unit" /></OrderField>
-                            <OrderField label="Agreed freight (₹)"><UiInput className={input} name="agreed_amount" type="number" min="0.01" step="0.01" placeholder="Optional" /></OrderField>
-                            <OrderField label="Required vehicle type"><UiSelect name="required_vehicle_type" className={input} defaultValue="">
-                                <option value="">Any configured type</option>{["LCV", "RIGID", "TRAILER", "TANKER", "REFRIGERATED"].map(type => <option key={type} value={type}>{type}</option>)}
+                        <FormSection title={t("Freight and vehicle")}>
+                            <OrderField label={t("Load quantity")}><UiInput className={input} name="load_quantity" type="number" min="0.001" step="0.001" placeholder={t("Optional")} /></OrderField>
+                            <OrderField label={t("Load unit")}><UiInput className={input} name="load_unit" maxLength={32} placeholder={t("tonne, pallet, unit")} /></OrderField>
+                            <OrderField label={t("Agreed freight (₹)")}><UiInput className={input} name="agreed_amount" type="number" min="0.01" step="0.01" placeholder={t("Optional")} /></OrderField>
+                            <OrderField label={t("Required vehicle type")}><UiSelect name="required_vehicle_type" className={input} defaultValue="">
+                                <option value="">{t("Any configured type")}</option>{["LCV", "RIGID", "TRAILER", "TANKER", "REFRIGERATED"].map(type => <option key={type} value={type}>{type}</option>)}
                             </UiSelect></OrderField>
-                            <OrderField label="Notes" wide><UiTextarea className={input} name="notes" rows={2} maxLength={1000} placeholder="Optional instructions for operations" /></OrderField>
+                            <OrderField label={t("Notes")} wide><UiTextarea className={input} name="notes" rows={2} maxLength={1000} placeholder={t("Optional instructions for operations")} /></OrderField>
                         </FormSection>
                     </Box>}
                 </DialogContent>
                 <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, gap: .75, bgcolor: "#FFFFFF" }}>
-                    <Button type="button" variant="outlined" onClick={() => setCreateOpen(false)} disabled={saving}>Cancel</Button>
+                    <Button type="button" variant="outlined" onClick={() => setCreateOpen(false)} disabled={saving}>{t("Cancel")}</Button>
                     {activeCustomers.length > 0 && <Button type="submit" variant="contained" disabled={saving} startIcon={<Plus size={16} aria-hidden />}>
-                        {saving ? "Creating…" : "Create order"}
+                        {saving ? t("Creating…") : t("Create order")}
                     </Button>}
                 </DialogActions>
             </UiForm>

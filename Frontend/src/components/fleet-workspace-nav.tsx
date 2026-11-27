@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import Link from "next/link";
 import { useContext } from "react";
@@ -17,16 +18,17 @@ const modules = [
 ];
 
 export function FleetWorkspaceNav() {
+  const { t } = useLanguage();
   const pathname = usePathname();
   const access = useContext(WorkspaceAccessContext);
   const current = modules.find(item => item.matches(pathname));
   return <div className="fleet-module-bar w-full border-b px-3 sm:px-5 lg:px-6">
-      <nav aria-label="Fleet workspace modules" className="flex w-full min-w-0 items-stretch gap-1 overflow-x-auto py-1.5">
+      <nav aria-label={t("Fleet workspace modules")} className="flex w-full min-w-0 items-stretch gap-1 overflow-x-auto py-1.5">
         {modules.filter(item=>canShowNavigation(item.href,access)).map(item => {
           const Icon = item.icon;
           const active = item === current;
           return <Link key={item.href} href={item.href} aria-current={active ? pathname === item.href ? "page" : "location" : undefined} className="fleet-module-link">
-            <Icon size={15} aria-hidden="true" />{item.label}
+            <Icon size={15} aria-hidden="true" />{translateLabel(item.label, t)}
           </Link>;
         })}
       </nav>

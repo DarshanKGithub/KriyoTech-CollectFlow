@@ -2,16 +2,17 @@
 
 import { createContext, forwardRef, useContext, useEffect, useRef, useState, type FormHTMLAttributes } from "react";
 import Box from "@mui/material/Box";
+import { useLanguage } from "@/components/language-provider";
 
-type Errors = Record<string, string>;
+type Errors = Record<string, string[]>;
 const ValidationContext = createContext<{ errors: Errors; epoch: number; clear: (name: string) => void }>({ errors: {}, epoch: 0, clear: () => {} });
 
 export function applyFieldErrors(form: HTMLFormElement, payload: unknown) {
   const errors: Errors = {};
   function visit(value: unknown, path: string) {
-    if (Array.isArray(value) && value.every(item => typeof item === "string")) errors[path] = value.join(" ");
+    if (Array.isArray(value) && value.every(item => typeof item === "string") && path) errors[path] = value;
     else if (value && typeof value === "object") Object.entries(value).forEach(([key, item]) => visit(item, path ? `${path}.${key}` : key));
-    else if (typeof value === "string" && path) errors[path] = value;
+    else if (typeof value === "string" && path) errors[path] = [value];
   }
   const body = payload as { error?: { details?: unknown }; details?: unknown } | null;
   visit(body?.error?.details || body?.details || payload, "");
@@ -20,12 +21,22 @@ export function applyFieldErrors(form: HTMLFormElement, payload: unknown) {
 
 export function useFieldFeedback(name?: string) {
   const context = useContext(ValidationContext);
-  const [localError, setLocalError] = useState("");
-  useEffect(() => setLocalError(""), [context.epoch]);
+  const { language, t } = useLanguage();
+  const [localError, setLocalError] = useState<{ message: string; fallback: string } | null>(null);
+  useEffect(() => setLocalError(null), [context.epoch]);
+  const fieldErrors = name ? context.errors[name] : undefined;
   return {
-    error: (name && context.errors[name]) || localError,
-    invalid: (element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => setLocalError(element.validationMessage || "Check this value."),
-    clear: () => { setLocalError(""); if (name) context.clear(name); },
+    error: fieldErrors?.map(message => t(message)).join(" ") || (localError
+      ? t(language === "en" ? localError.message : localError.fallback) : ""),
+    invalid: (element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => {
+      const emailMismatch = element instanceof HTMLInputElement && element.type === "email" && element.validity.typeMismatch;
+      const fallback = emailMismatch ? "Enter a valid email address." : element.validity.valueMissing
+        ? element instanceof HTMLSelectElement ? "Please select an item in the list." : "Please fill out this field."
+        : element.validity.badInput ? "Please enter a number." : "Check this value.";
+      const message = element.validationMessage || fallback;
+      setLocalError({ message, fallback: element.validity.customError ? message : fallback });
+    },
+    clear: () => { setLocalError(null); if (name) context.clear(name); },
   };
 }
 

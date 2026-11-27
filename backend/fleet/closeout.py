@@ -68,6 +68,10 @@ def trip_blockers(trip):
     blockers = []
     if not has_delivery_evidence(trip):
         blockers.append("Record proof of delivery or the receiver’s name.")
+    else:
+        proof = getattr(trip, "epod", None)
+        if proof and proof.verification_status == "REJECTED":
+            blockers.append("Proof of delivery was rejected: " + (proof.verification_notes or "Review rejection notes."))
     if trip.status != FleetTrip.Status.APPROVED:
         blockers.append("Submit and approve the trip to review its revenue and expenses.")
     if delivery_exception_needs_review(trip):
@@ -236,6 +240,15 @@ def queue_row(trip):
         "needs_receiver": not has_delivery_evidence(trip) and bool(shipments),
         "needs_exception_review": trip.status == FleetTrip.Status.APPROVED and delivery_exception_needs_review(trip),
         "delivery_exception": {"shortage": proof.shortage, "damage": proof.damage} if proof else None,
+        "pod_info": {
+            "id": proof.id,
+            "receiver_name": proof.receiver_name,
+            "verification_status": proof.verification_status,
+            "verification_notes": proof.verification_notes,
+            "shortage_claim_amount": str(proof.shortage_claim_amount),
+            "damage_claim_amount": str(proof.damage_claim_amount),
+            "has_claims": bool(proof.shortage_claim_amount > 0 or proof.damage_claim_amount > 0),
+        } if proof else None,
         "cost_holds": list(open_cost_holds(trip).order_by("created_at", "pk").values("id", "description")[:20]),
     }
 

@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Switch, TextField, Typography } from "@mui/material";
@@ -41,6 +43,7 @@ function SettingsPanel({ section, title, description, icon, link, children, onSu
   children: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   dirty: boolean; disabled: boolean; saving: boolean; error?: string; notice?: string;
 }) {
+  const { t } = useLanguage();
   const headingId = `fleet-settings-${section}`;
   return <Box component="form" onSubmit={onSubmit} aria-labelledby={headingId} aria-busy={saving}
     sx={{ ...panel, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -57,23 +60,23 @@ function SettingsPanel({ section, title, description, icon, link, children, onSu
           <Typography sx={muted}>{description}</Typography>
         </Box>
       </Box>
-      {link && <Button component={Link} href={link.href} size="small" endIcon={<ArrowRight size={15} aria-hidden />}>{link.label}</Button>}
+      {link && <Button component={Link} href={link.href} size="small" endIcon={<ArrowRight size={15} aria-hidden />}>{translateLabel(link.label, t)}</Button>}
     </Box>
 
     <Box component="fieldset" aria-labelledby={headingId} disabled={disabled}
       sx={{ ...groupStyle, flex: 1, display: "flex", flexDirection: "column", gap: 1.5, p: { xs: 1.5, sm: 2 } }}>
       {children}
-      {error && <Alert severity="error">{error}</Alert>}
-      {notice && <Alert severity="success" role="status">{notice}</Alert>}
+      {error && <Alert severity="error"><ProviderMessage message={error} /></Alert>}
+      {notice && <Alert severity="success" role="status"><ProviderMessage message={notice} /></Alert>}
     </Box>
 
     <Box sx={{
       display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 1, mt: "auto",
       px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: "#FAFBF8", borderTop: "1px solid", borderColor: "divider",
     }}>
-      {dirty && !saving && <Chip size="small" label="Unsaved changes" sx={{ bgcolor: "#F8ECD9", color: "#794310", fontWeight: 650 }} />}
+      {dirty && !saving && <Chip size="small" label={t("Unsaved changes")} sx={{ bgcolor: "#F8ECD9", color: "#794310", fontWeight: 650 }} />}
       <Button type="submit" variant="contained" size="small" disableElevation disabled={disabled || !dirty}>
-        {saving ? "Saving…" : "Save changes"}
+        {saving ? t("Saving…") : t("Save changes")}
       </Button>
     </Box>
   </Box>;
@@ -115,6 +118,7 @@ function FleetDefault({ label, description, checked, onChange }: {
 }
 
 export default function FleetSettingsPage() {
+  const { t } = useLanguage();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [saved, setSaved] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -206,31 +210,29 @@ export default function FleetSettingsPage() {
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Fleet Settings</Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-          Manage fleet notifications, operating thresholds, and day-to-day defaults.
-        </Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Fleet Settings")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Manage fleet notifications, operating thresholds, and day-to-day defaults.")}</Typography>
       </Box>
       <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} disabled={loading || Boolean(saving) || hasChanges} onClick={() => void load()}
         sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-        {loading && settings ? "Refreshing…" : "Refresh settings"}
+        {loading && settings ? t("Refreshing…") : t("Refresh settings")}
       </Button>
     </Box>
 
-    {loadError && <Alert severity="error">{loadError}</Alert>}
-    {loading && !settings && <Box sx={panel}><ContentSkeleton variant="cards" rows={3} label="Loading fleet settings" /></Box>}
+    {loadError && <Alert severity="error"><ProviderMessage message={loadError} /></Alert>}
+    {loading && !settings && <Box sx={panel}><ContentSkeleton variant="cards" rows={3} label={t("Loading fleet settings")} /></Box>}
     {settings && <>
-      <SettingsPanel section="reminders" title="Reminders and follow-ups" description="Choose when reminders repeat and who receives them."
+      <SettingsPanel section="reminders" title={t("Reminders and follow-ups")} description={t("Choose when reminders repeat and who receives them.")}
         icon={<Bell size={18} aria-hidden />} link={{ href: "/fleet/follow-ups", label: "Open follow-ups" }} {...panelProps("reminders")}>
         <Box sx={{
           display: "grid", alignItems: "start", gap: 1.5,
           "@container fleet-settings (min-width: 680px)": { gridTemplateColumns: "minmax(0, 1.4fr) minmax(0, 1fr)" },
           "@container fleet-settings (min-width: 1000px)": { gridTemplateColumns: "minmax(0, 1.65fr) minmax(0, .85fr) minmax(0, .75fr)" },
         }}>
-          <NotificationOptions title="Recipient roles" options={roles} selected={settings.recipient_roles} onToggle={value => toggle("recipient_roles", value)} />
-          <NotificationOptions title="Delivery channels" options={channels} selected={settings.channels} onToggle={value => toggle("channels", value)} />
+          <NotificationOptions title={t("Recipient roles")} options={roles} selected={settings.recipient_roles} onToggle={value => toggle("recipient_roles", value)} />
+          <NotificationOptions title={t("Delivery channels")} options={channels} selected={settings.channels} onToggle={value => toggle("channels", value)} />
           <Box>
-            <Typography sx={{ mb: .75, fontSize: ".875rem", fontWeight: 750 }}>Escalation</Typography>
+            <Typography sx={{ mb: .75, fontSize: ".875rem", fontWeight: 750 }}>{t("Escalation")}</Typography>
             {numberField("escalation_hours", "Repeat escalation after (hours)", 1, 720)}
           </Box>
         </Box>
@@ -240,43 +242,41 @@ export default function FleetSettingsPage() {
         display: "grid", gap: { xs: 1.5, sm: 2 }, minWidth: 0,
         "@container fleet-settings (min-width: 1000px)": { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" },
       }}>
-        <SettingsPanel section="alerts" title="Alert thresholds" description="Set when margins, fuel costs, or route distance need review."
+        <SettingsPanel section="alerts" title={t("Alert thresholds")} description={t("Set when margins, fuel costs, or route distance need review.")}
           icon={<Gauge size={18} aria-hidden />} link={{ href: "/fleet/alerts", label: "Open trip alerts" }} {...panelProps("alerts")}>
           <Box sx={fieldGrid}>
             {numberField("low_margin_percent", "Low trip margin (%)", 0, 100, "any")}
             {numberField("route_distance_anomaly_factor", "Route distance above typical (×)", 1.01, 10, "any")}
           </Box>
           <Box component="fieldset" sx={{ ...groupStyle, pt: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
-            <Typography component="legend" sx={{ pr: 1, fontSize: ".875rem", fontWeight: 750 }}>Fuel thresholds</Typography>
+            <Typography component="legend" sx={{ pr: 1, fontSize: ".875rem", fontWeight: 750 }}>{t("Fuel thresholds")}</Typography>
             <Box sx={fieldGrid}>
               {numberField("fuel_efficiency_tolerance_percent", "Below truck fuel baseline (%)", 0, 80, "any")}
               {numberField("fuel_price_per_litre_alert", "Fuel price above (₹/L)", 1, 10000, "any")}
               {numberField("fuel_cost_per_km_alert", "Fuel cost above (₹/km)", 1, 100000, "any")}
             </Box>
           </Box>
-          <Typography sx={muted}>
-            A 20% fuel tolerance flags efficiency below 80% of the truck’s baseline. Route comparisons use at least three completed trips with odometer readings.
-          </Typography>
+          <Typography sx={muted}>{t("A 20% fuel tolerance flags efficiency below 80% of the truck’s baseline. Route comparisons use at least three completed trips with odometer readings.")}</Typography>
         </SettingsPanel>
 
-        <SettingsPanel section="operations" title="Fleet defaults" description="Configure salary drafts, arrival estimates, and dock waiting charges."
+        <SettingsPanel section="operations" title={t("Fleet defaults")} description={t("Configure salary drafts, arrival estimates, and dock waiting charges.")}
           icon={<SlidersHorizontal size={18} aria-hidden />} {...panelProps("operations")}>
           <Box sx={{ display: "grid", gap: .75 }}>
-            <FleetDefault label="Prepare monthly salary drafts automatically" checked={settings.auto_prepare_settlements}
-              description="Uses pay policies and approved trip earnings. Each draft requires approval."
+            <FleetDefault label={t("Prepare monthly salary drafts automatically")} checked={settings.auto_prepare_settlements}
+              description={t("Uses pay policies and approved trip earnings. Each draft requires approval.")}
               onChange={value => update("auto_prepare_settlements", value)} />
-            <FleetDefault label="Use Google road and traffic estimates" checked={settings.route_eta_enabled}
-              description="Uses the workspace’s Maps Routes account for dispatch and arrival estimates. Provider charges may apply."
+            <FleetDefault label={t("Use Google road and traffic estimates")} checked={settings.route_eta_enabled}
+              description={t("Uses the workspace’s Maps Routes account for dispatch and arrival estimates. Provider charges may apply.")}
               onChange={value => update("route_eta_enabled", value)} />
           </Box>
           <Box component="fieldset" sx={{ ...groupStyle, pt: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
-            <Typography component="legend" sx={{ pr: 1, fontSize: ".875rem", fontWeight: 750 }}>Dock waiting charges</Typography>
+            <Typography component="legend" sx={{ pr: 1, fontSize: ".875rem", fontWeight: 750 }}>{t("Dock waiting charges")}</Typography>
             <Box sx={fieldGrid}>
               {numberField("dock_free_minutes", "Free dock waiting time (minutes)", 0, 1440)}
               {numberField("detention_rate_per_hour", "Estimated dock waiting charge (₹/hour)", 0, 100000, .01)}
             </Box>
           </Box>
-          <Typography sx={muted}>The dock schedule uses these values to estimate waiting charges.</Typography>
+          <Typography sx={muted}>{t("The dock schedule uses these values to estimate waiting charges.")}</Typography>
         </SettingsPanel>
       </Box>
     </>}

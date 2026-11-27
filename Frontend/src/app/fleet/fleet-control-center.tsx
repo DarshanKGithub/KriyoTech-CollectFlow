@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import NextLink from "next/link";
 import { Alert, Box, Button, Chip, Typography } from "@mui/material";
@@ -62,6 +64,7 @@ export function FleetControlCenter({
   dashboard, access, alerts, alertLabels, alertsError, message, trackingAccess, trackingMessage,
   trackingTrips, selectedTripId, onSelectTrip, onRefresh, refreshing,
 }: Props) {
+  const { t } = useLanguage();
   const canOpen = (href: string) => canShowNavigation(href, access);
   const money = (value: string | undefined) => value == null ? "—" : formatMoney(value);
   const metrics = [
@@ -95,19 +98,15 @@ export function FleetControlCenter({
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-          Fleet control center
-        </Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Monitor active trips, truck locations, and fleet work that needs attention.</Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Fleet control center")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Monitor active trips, truck locations, and fleet work that needs attention.")}</Typography>
       </Box>
       {canOpen("/fleet/dispatch") && <Button component={NextLink} href="/fleet/dispatch" variant="contained"
         startIcon={<Route size={17} aria-hidden />} endIcon={<ArrowRight size={15} aria-hidden />}
-        sx={{ minHeight: 42, flexShrink: 0, bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#D7EBDD" }, "&.Mui-focusVisible": { outlineColor: "#FFFFFF" } }}>
-        Open dispatch
-      </Button>}
+        sx={{ minHeight: 42, flexShrink: 0, bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#D7EBDD" }, "&.Mui-focusVisible": { outlineColor: "#FFFFFF" } }}>{t("Open dispatch")}</Button>}
     </Box>
 
-    <Box component="section" aria-label="Fleet performance snapshot" sx={{
+    <Box component="section" aria-label={t("Fleet performance snapshot")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "& > :last-child": { gridColumn: "span 2" },
       "@container fleet-control (min-width: 560px)": {
@@ -136,26 +135,26 @@ export function FleetControlCenter({
       </Box>)}
     </Box>
 
-    {message && <Alert severity="warning" role="status">{message}</Alert>}
+    {message && <Alert severity="warning" role="status"><ProviderMessage message={message} /></Alert>}
 
     <Box sx={{
       display: "grid", flex: 1, alignItems: "stretch", gridTemplateColumns: "minmax(0, 1fr)", gap: { xs: 1.5, sm: 2 },
       "@container fleet-control (min-width: 790px)": { gridTemplateColumns: "minmax(0, 2.2fr) minmax(260px, 1fr)" },
     }}>
-      <Box component="section" aria-label="Live operations" sx={{ ...panel, display: "flex", flexDirection: "column" }}>
-        <PanelHeader icon={MapPin} title="Live operations">
-          {trackingAccess && <Button component={NextLink} href="/fleet/live-tracking" size="small" endIcon={<ArrowUpRight size={14} aria-hidden />}>Open live tracking</Button>}
+      <Box component="section" aria-label={t("Live operations")} sx={{ ...panel, display: "flex", flexDirection: "column" }}>
+        <PanelHeader icon={MapPin} title={t("Live operations")}>
+          {trackingAccess && <Button component={NextLink} href="/fleet/live-tracking" size="small" endIcon={<ArrowUpRight size={14} aria-hidden />}>{t("Open live tracking")}</Button>}
         </PanelHeader>
         {showMap
           ? <FleetLiveMap compact fitPanel vehicles={trackingTrips} selectedTripId={selectedTripId} onSelect={onSelectTrip} />
           : <Box role="status" sx={{ flex: 1, minHeight: 240, display: "grid", placeItems: "center", px: 2, textAlign: "center", bgcolor: "#F6F8F2" }}>
             <Box>
               <MapPin size={22} aria-hidden className="mx-auto text-forest" />
-              <Typography sx={{ mt: 1, fontWeight: 700 }}>Live map unavailable</Typography>
-              <Typography variant="body2" color="text.secondary">{trackingMessage || "Live locations are unavailable."}</Typography>
+              <Typography sx={{ mt: 1, fontWeight: 700 }}>{t("Live map unavailable")}</Typography>
+              <Typography variant="body2" color="text.secondary">{translateLabel(trackingMessage, t) || t("Live locations are unavailable.")}</Typography>
             </Box>
           </Box>}
-        {showMap && trackingTrips.length > 0 && <Box role="group" aria-label="Select a truck on the map" sx={{
+        {showMap && trackingTrips.length > 0 && <Box role="group" aria-label={t("Select a truck on the map")} sx={{
           display: "flex", flexWrap: "wrap", gap: .75, px: 1.5, py: 1.25, borderTop: "1px solid", borderColor: "divider",
         }}>
           {trackingTrips.slice(0, 4).map(trip => {
@@ -172,9 +171,9 @@ export function FleetControlCenter({
       </Box>
 
       <Box sx={{ minWidth: 0, display: "grid", alignContent: "start", gap: { xs: 1.5, sm: 2 } }}>
-        <Box component="section" aria-label="Work queue" sx={panel}>
-          <PanelHeader icon={ClipboardList} title="Work queue" />
-          {!workItems.length ? <Typography variant="body2" color="text.secondary" sx={{ p: 1.5 }}>No work queues available for your role.</Typography>
+        <Box component="section" aria-label={t("Work queue")} sx={panel}>
+          <PanelHeader icon={ClipboardList} title={t("Work queue")} />
+          {!workItems.length ? <Typography variant="body2" color="text.secondary" sx={{ p: 1.5 }}>{t("No work queues available for your role.")}</Typography>
             : <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
               {workItems.map(({ href, label, value }) => <Box component="li" key={href} sx={{ "& + li": { borderTop: "1px solid", borderColor: "divider" } }}>
                 <Box component={NextLink} href={href} sx={{
@@ -191,12 +190,12 @@ export function FleetControlCenter({
             </Box>}
         </Box>
 
-        <Box component="section" aria-label="Fleet alerts" sx={panel}>
-          <PanelHeader icon={CircleAlert} title="Alerts to check" warning={Boolean(alertsError || alerts.length)}>
+        <Box component="section" aria-label={t("Fleet alerts")} sx={panel}>
+          <PanelHeader icon={CircleAlert} title={t("Alerts to check")} warning={Boolean(alertsError || alerts.length)}>
             {!alertsError && alerts.length > 0 && <Chip size="small" label={count.format(alerts.length)} sx={{ bgcolor: "#F8ECD9", color: "#794310", fontWeight: 700 }} />}
-            {canOpen("/fleet/alerts") && <Button component={NextLink} href="/fleet/alerts" size="small" endIcon={<ArrowUpRight size={14} aria-hidden />}>See all</Button>}
+            {canOpen("/fleet/alerts") && <Button component={NextLink} href="/fleet/alerts" size="small" endIcon={<ArrowUpRight size={14} aria-hidden />}>{t("See all")}</Button>}
           </PanelHeader>
-          {alertsError ? <Alert severity="warning" sx={{ m: 1.25 }}>{alertsError}</Alert> : alerts.length ? <Box component="ul" tabIndex={0} aria-label="Alerts to check" sx={{
+          {alertsError ? <Alert severity="warning" sx={{ m: 1.25 }}><ProviderMessage message={alertsError} /></Alert> : alerts.length ? <Box component="ul" tabIndex={0} aria-label={t("Alerts to check")} sx={{
             display: "grid", gap: .75, maxHeight: "clamp(170px, 34dvh, 400px)", overflowY: "auto", listStyle: "none", m: 0, p: 1.25,
             "&:focus-visible": { outlineOffset: -2 },
           }}>
@@ -204,10 +203,10 @@ export function FleetControlCenter({
               <Typography sx={{ fontSize: ".8125rem", fontWeight: 700, color: "#794310", overflowWrap: "anywhere" }}>
                 {alertLabels[alert.kind] || alert.kind.replaceAll("_", " ")}{alert.trip_number ? ` · ${alert.trip_number}` : alert.truck ? ` · ${alert.truck}` : ""}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: .25, overflowWrap: "anywhere" }}>{alert.message}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: .25, overflowWrap: "anywhere" }}><ProviderMessage message={alert.message} /></Typography>
             </Box>)}
           </Box> : <Box sx={{ display: "flex", alignItems: "center", gap: .75, color: "#234A37", bgcolor: "#F1F6EF", borderRadius: 1.25, m: 1.25, p: 1 }}>
-            <CheckCircle2 size={17} aria-hidden /><Typography variant="body2" sx={{ fontWeight: 600 }}>No alerts need checking.</Typography>
+            <CheckCircle2 size={17} aria-hidden /><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("No alerts need checking.")}</Typography>
           </Box>}
         </Box>
       </Box>
@@ -217,7 +216,7 @@ export function FleetControlCenter({
       display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1,
       borderTop: "1px solid", borderColor: "divider", pt: .5, "& > div": { mt: 0 },
     }}>
-      {quickLinks.length > 0 && <Box component="nav" aria-label="Fleet quick links" sx={{ display: "flex", flexWrap: "wrap", gap: .5 }}>
+      {quickLinks.length > 0 && <Box component="nav" aria-label={t("Fleet quick links")} sx={{ display: "flex", flexWrap: "wrap", gap: .5 }}>
         {quickLinks.map(({ label, href, icon: Icon }) => <Button key={href} component={NextLink} href={href} size="small" startIcon={<Icon size={15} aria-hidden />}>{label}</Button>)}
       </Box>}
       <LiveData compact onRefresh={onRefresh} paused={refreshing} interval={60000} />

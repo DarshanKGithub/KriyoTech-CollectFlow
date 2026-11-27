@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
@@ -45,6 +47,7 @@ const mobileLabel = { ...muted, fontSize: ".75rem", fontWeight: 700, [wide]: { d
 const dialogTitle = { display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 };
 
 export default function ShipmentLinksPage() {
+  const { t } = useLanguage();
   const [links, setLinks] = useState<ShipmentLink[]>([]);
   const [trips, setTrips] = useState<ShipmentTrip[]>([]);
   const [trip, setTrip] = useState("");
@@ -139,26 +142,20 @@ export default function ShipmentLinksPage() {
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-          Customer Portal
-        </Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-          Share shipment tracking links and manage access to delivery updates.
-        </Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Customer Portal")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Share shipment tracking links and manage access to delivery updates.")}</Typography>
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} disabled={loading || busy} onClick={() => void load()}
           sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-          {loading && loaded ? "Refreshing…" : "Refresh"}
+          {loading && loaded ? t("Refreshing…") : t("Refresh")}
         </Button>
         <Button variant="contained" disableElevation startIcon={<Plus size={17} aria-hidden />} disabled={loading || busy} aria-haspopup="dialog"
-          onClick={() => openDialog("create")} sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
-          Create tracking link
-        </Button>
+          onClick={() => openDialog("create")} sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>{t("Create tracking link")}</Button>
       </Box>
     </Box>
 
-    <Box role="group" aria-label="Filter links by status" sx={{
+    <Box role="group" aria-label={t("Filter links by status")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "@container customer-portal (min-width: 630px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
     }}>
@@ -180,27 +177,27 @@ export default function ShipmentLinksPage() {
       </ButtonBase>)}
     </Box>
 
-    {error && <Alert severity={loaded ? "warning" : "error"}>{error}{loaded ? " Showing the last loaded links." : ""}</Alert>}
-    {message && dialog !== "share" && <Alert severity="success" onClose={() => setMessage("")}>{message}</Alert>}
+    {error && <Alert severity={loaded ? "warning" : "error"}><ProviderMessage message={error} />{loaded ? t(" Showing the last loaded links.") : ""}</Alert>}
+    {message && dialog !== "share" && <Alert severity="success" onClose={() => setMessage("")}><ProviderMessage message={message} /></Alert>}
 
     <Box component="section" aria-labelledby="shipment-link-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
       <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
         <Box>
-          <Typography id="shipment-link-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Shipment tracking links</Typography>
+          <Typography id="shipment-link-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Shipment tracking links")}</Typography>
           {loaded && <Typography aria-live="polite" sx={muted}>
-            {hasFilters ? `${number.format(filtered.length)} of ${number.format(links.length)} links`
+            {hasFilters ? t("{value1} of {value2} links", { value1: String(number.format(filtered.length)), value2: String(number.format(links.length)) })
               : `${number.format(links.length)} ${links.length === 1 ? "link" : "links"}`}
           </Typography>}
         </Box>
         <Box sx={{ flex: "1 1 290px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1 }}>
-          <TextField size="small" placeholder="Search by trip number" value={search} onChange={event => setSearch(event.target.value)}
+          <TextField size="small" placeholder={t("Search by trip number")} value={search} onChange={event => setSearch(event.target.value)}
             slotProps={{ htmlInput: { "aria-label": "Search by trip number" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
             sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 290px" } }} />
-          {hasFilters && <Button size="small" onClick={() => { setSearch(""); setFilter(""); }}>Clear filters</Button>}
+          {hasFilters && <Button size="small" onClick={() => { setSearch(""); setFilter(""); }}>{t("Clear filters")}</Button>}
         </Box>
       </Box>
 
-      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading shipment links" /> : page.rows.length ? <>
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label={t("Loading shipment links")} /> : page.rows.length ? <>
         <Box role="table" aria-labelledby="shipment-link-register" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
           <Box role="rowgroup" sx={{
             position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
@@ -223,19 +220,19 @@ export default function ShipmentLinksPage() {
                   <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{link.trip}</Typography>
                 </Box>
                 <Box role="cell">
-                  <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>Access status</Typography>
+                  <Typography aria-hidden sx={{ ...mobileLabel, mb: .25 }}>{t("Access status")}</Typography>
                   <Chip size="small" label={status} sx={{ bgcolor: tone.bgcolor, color: tone.color, fontWeight: 700 }} />
                 </Box>
                 <Box role="cell">
-                  <Typography aria-hidden sx={mobileLabel}>Expiry</Typography>
-                  {status === "Revoked" ? <Typography sx={muted}>Access turned off</Typography>
+                  <Typography aria-hidden sx={mobileLabel}>{t("Expiry")}</Typography>
+                  {status === "Revoked" ? <Typography sx={muted}>{t("Access turned off")}</Typography>
                     : <Typography component="time" dateTime={link.expires_at} sx={{ fontSize: ".875rem", fontWeight: 650 }}>{timestamp.format(new Date(link.expires_at))}</Typography>}
                 </Box>
                 <Box role="cell" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .5, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
                   {status === "Active" && <>
-                    {created?.id === link.id && <Button size="small" aria-haspopup="dialog" onClick={() => openDialog("share")}>View link</Button>}
+                    {created?.id === link.id && <Button size="small" aria-haspopup="dialog" onClick={() => openDialog("share")}>{t("View link")}</Button>}
                     <Button size="small" variant="outlined" color="error" disabled={busy || loading} aria-haspopup="dialog"
-                      onClick={() => { setDialogError(""); setRevokeTarget(link); }}>Revoke access</Button>
+                      onClick={() => { setDialogError(""); setRevokeTarget(link); }}>{t("Revoke access")}</Button>
                   </>}
                 </Box>
               </Box>;
@@ -244,72 +241,71 @@ export default function ShipmentLinksPage() {
         </Box>
         {filtered.length > 10 && page.controls}
       </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-        {!loaded ? <EmptyState kind="error" title="Could not load tracking links" actionLabel="Retry" onAction={() => void load()} />
-          : hasFilters ? <EmptyState kind="search" title="No matching links" description="Try a different trip number or status." />
-          : <EmptyState title="No tracking links yet" description="Create a tracking link to share a delivery with a customer." />}
+        {!loaded ? <EmptyState kind="error" title={t("Could not load tracking links")} actionLabel={t("Retry")} onAction={() => void load()} />
+          : hasFilters ? <EmptyState kind="search" title={t("No matching links")} description={t("Try a different trip number or status.")} />
+          : <EmptyState title={t("No tracking links yet")} description={t("Create a tracking link to share a delivery with a customer.")} />}
       </Box>}
     </Box>
 
     <Dialog open={Boolean(dialog)} onClose={() => { if (!busy) setDialog(null); }} fullWidth maxWidth="sm" aria-labelledby="tracking-dialog-title">
       <DialogTitle id="tracking-dialog-title" sx={dialogTitle}>
         <Box component="span" sx={iconTile}><Link2 size={18} aria-hidden /></Box>
-        {dialog === "share" ? "Share tracking link" : "Create tracking link"}
+        {dialog === "share" ? t("Share tracking link") : t("Create tracking link")}
       </DialogTitle>
       <DialogContent dividers>
-        {dialogError && <Alert severity="error" sx={{ mb: 1.5 }}>{dialogError}</Alert>}
+        {dialogError && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={dialogError} /></Alert>}
         {dialog === "share" && created ? <Box sx={{ display: "grid", gap: 1.5 }}>
           <Box>
             <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{created.trip}</Typography>
-            <Typography sx={muted}>Expires <time dateTime={created.expires_at}>{timestamp.format(new Date(created.expires_at))}</time></Typography>
+            <Typography sx={muted}>{t("Expires ")}<time dateTime={created.expires_at}>{timestamp.format(new Date(created.expires_at))}</time></Typography>
           </Box>
-          <Alert severity="info">Copy this link before leaving the page. Anyone with the link can view the shipment until it expires or is revoked.</Alert>
-          <TextField size="small" label="Customer tracking link" value={created.url}
+          <Alert severity="info">{t("Copy this link before leaving the page. Anyone with the link can view the shipment until it expires or is revoked.")}</Alert>
+          <TextField size="small" label={t("Customer tracking link")} value={created.url}
             onFocus={event => { if (event.target instanceof HTMLInputElement) event.target.select(); }}
             slotProps={{ htmlInput: { readOnly: true } }} />
-          {message && <Alert severity="success" role="status">{message}</Alert>}
+          {message && <Alert severity="success" role="status"><ProviderMessage message={message} /></Alert>}
         </Box> : dialog === "create" && <Box id="create-tracking-link" component="form" onSubmit={event => { event.preventDefault(); void create(); }}
           sx={{ display: "grid", gap: 1.5 }}>
-          <Alert severity="info" icon={<ShieldCheck size={19} aria-hidden />}>The link is valid for seven days. Share it only with the intended customer.</Alert>
-          <TextField select size="small" required label="Shipment" value={trip} onChange={event => setTrip(event.target.value)}>
+          <Alert severity="info" icon={<ShieldCheck size={19} aria-hidden />}>{t("The link is valid for seven days. Share it only with the intended customer.")}</Alert>
+          <TextField select size="small" required label={t("Shipment")} value={trip} onChange={event => setTrip(event.target.value)}>
             {trips.map(item => <MenuItem key={item.id} value={item.id}>{item.trip_number}</MenuItem>)}
           </TextField>
-          {!trips.length && <Typography sx={muted}>No trips linked to customer orders are available.</Typography>}
+          {!trips.length && <Typography sx={muted}>{t("No trips linked to customer orders are available.")}</Typography>}
           <Box component="fieldset" sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
-            <Typography component="legend" sx={{ fontSize: ".875rem", fontWeight: 750, mb: .75 }}>Customer notifications (optional)</Typography>
+            <Typography component="legend" sx={{ fontSize: ".875rem", fontWeight: 750, mb: .75 }}>{t("Customer notifications (optional)")}</Typography>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25, pt: .5 }}>
-              <TextField size="small" label="Customer email" type="email" value={email} onChange={event => setEmail(event.target.value)} />
-              <TextField size="small" label="WhatsApp number" type="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+919876543210" />
+              <TextField size="small" label={t("Customer email")} type="email" value={email} onChange={event => setEmail(event.target.value)} />
+              <TextField size="small" label={t("WhatsApp number")} type="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+919876543210" />
             </Box>
           </Box>
           {hasContact && <Box sx={{ display: "grid", gap: 1.25, p: 1.25, borderRadius: 1.75, bgcolor: "#F6F8F3", border: "1px solid #DBE6DC" }}>
             <FormControlLabel control={<Checkbox size="small" checked={consent} onChange={event => setConsent(event.target.checked)} />}
-              label="The customer agreed to receive shipment updates." sx={{ m: 0, "& .MuiFormControlLabel-label": { fontSize: ".8125rem", fontWeight: 650 } }} />
-            <TextField size="small" required label="How did the customer agree?" value={consentNote} onChange={event => setConsentNote(event.target.value)}
-              placeholder="Call, email, or customer reference" sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#FFFFFF" } }} />
+              label={t("The customer agreed to receive shipment updates.")} sx={{ m: 0, "& .MuiFormControlLabel-label": { fontSize: ".8125rem", fontWeight: 650 } }} />
+            <TextField size="small" required label={t("How did the customer agree?")} value={consentNote} onChange={event => setConsentNote(event.target.value)}
+              placeholder={t("Call, email, or customer reference")} sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#FFFFFF" } }} />
           </Box>}
         </Box>}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5 }}>
-        <Button disabled={busy} onClick={() => setDialog(null)}>{dialog === "share" ? "Done" : "Cancel"}</Button>
-        {dialog === "share" ? <Button variant="contained" disableElevation startIcon={<Copy size={16} aria-hidden />} onClick={() => void copyLink()}>Copy link</Button>
+        <Button disabled={busy} onClick={() => setDialog(null)}>{dialog === "share" ? t("Done") : t("Cancel")}</Button>
+        {dialog === "share" ? <Button variant="contained" disableElevation startIcon={<Copy size={16} aria-hidden />} onClick={() => void copyLink()}>{t("Copy link")}</Button>
           : <Button variant="contained" disableElevation type="submit" form="create-tracking-link" disabled={busy || !trip || (hasContact && (!consent || !consentNote.trim()))}>
-            {busy ? "Creating…" : "Create link"}
+            {busy ? t("Creating…") : t("Create link")}
           </Button>}
       </DialogActions>
     </Dialog>
 
     <Dialog open={Boolean(revokeTarget)} onClose={() => { if (!busy) setRevokeTarget(null); }} fullWidth maxWidth="sm" aria-labelledby="revoke-link-title">
       <DialogTitle id="revoke-link-title" sx={{ ...dialogTitle, bgcolor: "#FDF3F0", color: "#932F36" }}>
-        <Box component="span" sx={{ ...iconTile, bgcolor: "#F9E7E6", color: "#932F36" }}><Link2Off size={18} aria-hidden /></Box> Revoke tracking link?
-      </DialogTitle>
+        <Box component="span" sx={{ ...iconTile, bgcolor: "#F9E7E6", color: "#932F36" }}><Link2Off size={18} aria-hidden /></Box>{t(" Revoke tracking link?")}</DialogTitle>
       <DialogContent dividers>
-        {dialogError && <Alert severity="error" sx={{ mb: 1.5 }}>{dialogError}</Alert>}
-        <Typography sx={{ fontSize: ".875rem" }}>Anyone using this link for trip <strong>{revokeTarget?.trip}</strong> will lose access immediately.</Typography>
+        {dialogError && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={dialogError} /></Alert>}
+        <Typography sx={{ fontSize: ".875rem" }}>{t("Anyone using this link for trip ")}<strong>{revokeTarget?.trip}</strong>{t(" will lose access immediately.")}</Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5 }}>
-        <Button disabled={busy} onClick={() => setRevokeTarget(null)}>Cancel</Button>
+        <Button disabled={busy} onClick={() => setRevokeTarget(null)}>{t("Cancel")}</Button>
         <Button color="error" variant="contained" disableElevation disabled={busy || !revokeTarget}
-          onClick={() => { if (revokeTarget) void revoke(revokeTarget.id); }}>{busy ? "Revoking…" : "Revoke link"}</Button>
+          onClick={() => { if (revokeTarget) void revoke(revokeTarget.id); }}>{busy ? t("Revoking…") : t("Revoke link")}</Button>
       </DialogActions>
     </Dialog>
   </Box>;

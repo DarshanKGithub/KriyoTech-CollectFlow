@@ -6,11 +6,13 @@ from django.utils import timezone
 from datetime import timedelta
 import uuid
 import logging
+import dns.resolver
 from kombu.exceptions import KombuError
 from django.db.models import Q
 from .billing import activate_paid_subscription, razorpay_request
 from .invitation_delivery import reveal_token
 from .models import InvitationDelivery, Payment, RazorpayWebhookEvent
+from config.models import WhiteLabelConfig
 
 logger = logging.getLogger(__name__)
 
@@ -215,3 +217,150 @@ def process_razorpay_webhook(self, event_id):
 def maintain_billing_webhooks():
     from .webhook_recovery import recover_events
     return {"published": recover_events()}
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, retry_kwargs={"max_retries": 5})
+def verify_domain_dns(self, verification_id):
+    """Verify CNAME/TXT DNS record for custom domain."""
+    import dns.resolver
+    from config.models import DomainVerification, WhiteLabelConfig
+    from django.conf import settings
+    from django.utils import timezone
+
+    verification = DomainVerification.objects.select_related("whitelabel").get(pk=verification_id)
+
+    try:
+        if verification.verification_type == "CNAME":
+            answers = dns.resolver.resolve(verification.domain, 'CNAME')
+            verified = any(
+                str(r.target).rstrip('.') == verification.expected_value.rstrip('.') 
+                for r in answers
+            )
+        else:
+            # TXT record verification
+            answers = dns.resolver.resolve(f"_kriyopay-verify.{verification.domain}", 'TXT')
+            verified = any(verification.expected_value in str(r) for r in answers)
+
+        verification.verified = verified
+        verification.verified_at = timezone.now() if verified else None
+        verification.attempts += 1
+        verification.last_checked = timezone.now()
+        verification.save(update_fields=["verified", "verified_at", "attempts", "last_checked"])
+
+        if verified:
+            wl = verification.whitelabel
+            wl.domain_verified = True
+            wl.domain_verified_at = timezone.now()
+            wl.save(update_fields=["domain_verified", "domain_verified_at"])
+
+            # Trigger SSL certificate provisioning
+            provision_ssl_cert.delay(wl.id)
+
+    except dns.resolver.NXDOMAIN:
+        verification.verified = False
+        verification.attempts += 1
+        verification.last_checked = timezone.now()
+        verification.save(update_fields=["verified", "attempts", "last_checked"])
+        if verification.attempts < 48:
+            self.retry(countdown=3600)  # Retry in 1 hour
+    except dns.resolver.NoAnswer:
+        verification.verified = False
+        verification.attempts += 1
+        verification.last_checked = timezone.now()
+        verification.save(update_fields=["verified", "attempts", "last_checked"])
+        if verification.attempts < 48:
+            self.retry(countdown=3600)
+    except dns.resolver.Timeout:
+        if verification.attempts < 5:
+            raise self.retry(exc=Exception("DNS timeout"), countdown=60)
+        verification.verified = False
+        verification.attempts += 1
+        verification.last_checked = timezone.now()
+        verification.save(update_fields=["verified", "attempts", "last_checked"])
+    except Exception as e:
+        verification.attempts += 1
+        verification.last_checked = timezone.now()
+        verification.save(update_fields=["attempts", "last_checked"])
+        if verification.attempts < 5:
+            raise self.retry(exc=e, countdown=300)
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, retry_kwargs={"max_retries": 3})
+def provision_ssl_cert(self, whitelabel_id):
+    """Provision SSL certificate for verified custom domain using Let's Encrypt."""
+    import acme.client
+    import acme.messages
+    import josepy as jose
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from config.models import WhiteLabelConfig
+    from django.utils import timezone
+
+    wl = WhiteLabelConfig.objects.get(pk=whitelabel_id)
+    
+    if not wl.domain_verified:
+        return {"error": "Domain not verified"}
+
+    domain = wl.custom_domain
+
+    try:
+        # Generate private key
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        private_key_pem = private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption()
+        )
+
+        # Create ACME account
+        client = acme.client.ClientV2(
+            network=acme.client.ClientNetwork(),
+            directory_url="https://acme-v02.api.letsencrypt.org/directory"
+        )
+        
+        account_key = jose.JWKRSA(key=private_key)
+        client = acme.client.ClientV2(
+            network=acme.client.ClientNetwork(),
+            key=account_key,
+            directory_url="https://acme-v02.api.letsencrypt.org/directory"
+        )
+        
+        # Register account
+        registration = acme.messages.NewRegistration.from_data(
+            email=settings.PLATFORM_SUPPORT_EMAIL,
+            terms_of_service_agreed=True
+        )
+        client.new_account(registration)
+
+        # Request certificate
+        order = client.new_order(domain)
+        
+        # Complete HTTP-01 challenge
+        authz = order.authorizations[0]
+        challenge = authz.body.challenges[0]
+        response = challenge.response(account_key)
+        
+        # Store challenge token/response for HTTP server to serve
+        # This would typically be stored in Redis/cache for the web server
+        from django.core.cache import cache
+        challenge_key = f"acme_challenge:{domain}:{challenge.token}"
+        cache.set(challenge_key, response, timeout=300)
+        
+        # Complete challenge
+        client.answer_challenge(challenge, response)
+        
+        # Finalize order
+        final_order = client.poll_and_finalize(order)
+        
+        # Store certificate and private key
+        wl.ssl_certificate = final_order.fullchain_pem
+        wl.ssl_private_key = private_key_pem.decode()
+        wl.ssl_expires_at = final_order.certificate.not_valid_after
+        wl.save(update_fields=["ssl_certificate", "ssl_private_key", "ssl_expires_at"])
+        
+        return {"status": "provisioned", "domain": domain, "expires_at": str(wl.ssl_expires_at)}
+        
+    except Exception as e:
+        if self.request.retries < 2:
+            raise self.retry(exc=e, countdown=60)
+        return {"error": str(e), "domain": domain}

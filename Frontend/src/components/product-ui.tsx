@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import NextLink from "next/link";
 import { ValidatedForm, useFieldFeedback } from "@/components/form-validation";
@@ -30,10 +31,12 @@ import AccordionDetails from "@mui/material/AccordionDetails";
 import CircularProgress from "@mui/material/CircularProgress";
 import TableCell from "@mui/material/TableCell";
 import { ChevronDown } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 export { default as UiTable } from "@mui/material/Table";
 export { default as UiTableHead } from "@mui/material/TableHead";
 export { default as UiTableBody } from "@mui/material/TableBody";
 export { default as UiTableRow } from "@mui/material/TableRow";
+export { Tabs as UiTabs, TabsList as UiTabList, TabsTrigger as UiTab, TabsContent as UiTabPanel };
 
 // Keep layout utilities; MUI owns control borders, typography, focus and disabled states.
 function layoutClasses(value = "") {
@@ -63,6 +66,7 @@ export const UiIconButton = forwardRef<HTMLButtonElement,ButtonHTMLAttributes<HT
 });
 
 export const UiInput = forwardRef<HTMLInputElement,InputHTMLAttributes<HTMLInputElement> & { helperText?: ReactNode; error?: boolean }>(function UiInput({className, type="text", onChange, value, defaultValue, disabled, required, name, id, size: _size, helperText, error, onInvalid, onBlur, ...props},ref) {
+  const { t } = useLanguage();
   const feedback = useFieldFeedback(name);
   if (type === "hidden") return <input type="hidden" ref={ref} name={name} id={id} disabled={disabled} value={value} defaultValue={defaultValue} {...props}/>;
   if (type === "checkbox" || type === "radio") {
@@ -74,7 +78,7 @@ export const UiInput = forwardRef<HTMLInputElement,InputHTMLAttributes<HTMLInput
     className={className} slotProps={{ input: props }} sx={{ display:className?.split(/\s+/).includes("hidden")?"none":undefined, fontSize: 12, maxWidth: "100%", "& input::file-selector-button": { border: 0, borderRadius: 6, padding: "8px 12px", marginRight: 8, background: "#e5f2ec", color: "#1F3D2B", cursor: "pointer" } }}/>;
   return <TextField type={type} size="small" variant="outlined" disabled={disabled} required={required} name={name} id={id}
     inputRef={ref} onChange={event => { feedback.clear(); onChange?.(event as React.ChangeEvent<HTMLInputElement>); }} onBlur={event => { if (!event.target.validity.valid) feedback.invalid(event.target as HTMLInputElement); onBlur?.(event as React.FocusEvent<HTMLInputElement>); }}
-    error={Boolean(error || feedback.error)} helperText={feedback.error || helperText} value={value} defaultValue={defaultValue} className={layoutClasses(className)}
+    error={Boolean(error || feedback.error)} helperText={feedback.error || translateLabel(helperText, t)} value={value} defaultValue={defaultValue} className={layoutClasses(className)}
     slotProps={{ htmlInput: { ...props, onInvalid: (event: React.InvalidEvent<HTMLInputElement>) => { event.preventDefault(); feedback.invalid(event.currentTarget); onInvalid?.(event); } } }} sx={{ minWidth: 0, verticalAlign: "middle" }}/>;
 });
 
@@ -85,12 +89,13 @@ export const UiTextarea = forwardRef<HTMLTextAreaElement,TextareaHTMLAttributes<
 });
 
 export const UiSelect = forwardRef<HTMLSelectElement,SelectHTMLAttributes<HTMLSelectElement>>(function UiSelect({className,children,onChange,value,defaultValue,disabled,required,...props},ref) {
+  const { t } = useLanguage();
   const feedback=useFieldFeedback(props.name);
   if (!props.multiple && /vendor|supplier|customer|driver|vehicle|truck|purchase_order|^po_id$|transport_order/.test(`${props.name || ""} ${props["aria-label"] || ""}`.toLowerCase())) return <EntitySelect ref={ref} {...props} className={layoutClasses(className)} onChange={onChange} value={value} defaultValue={defaultValue} disabled={disabled} required={required}>{children}</EntitySelect>;
   return <FormControl size="small" error={Boolean(feedback.error)} disabled={disabled} required={required} className={layoutClasses(className)} sx={{ minWidth: 0, verticalAlign: "middle" }}>
-    <NativeSelect value={value} defaultValue={defaultValue} onChange={event=>{feedback.clear();onChange?.(event);}} disableUnderline inputProps={{ ...props, inputRef: ref, onInvalid:(event:React.InvalidEvent<HTMLSelectElement>)=>{event.preventDefault();feedback.invalid(event.currentTarget);props.onInvalid?.(event);} }}
+    <NativeSelect value={value} defaultValue={defaultValue} onChange={event=>{feedback.clear();onChange?.(event);}} disableUnderline inputProps={{ ...props, "aria-label": translateLabel(props["aria-label"], t), inputRef: ref, onInvalid:(event:React.InvalidEvent<HTMLSelectElement>)=>{event.preventDefault();feedback.invalid(event.currentTarget);props.onInvalid?.(event);} }}
       sx={theme=>({ fontSize: 13, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 1, "& select": { px: 1.5, py: 1.1, minHeight: "1.45em" }, "&:focus-within": { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: -1 }, "&.Mui-disabled": { opacity: 0.6 } })}>{children}</NativeSelect>
-    {feedback.error&&<FormHelperText>{feedback.error}</FormHelperText>}
+    {feedback.error&&<FormHelperText>{t(feedback.error)}</FormHelperText>}
   </FormControl>;
 });
 
@@ -123,8 +128,9 @@ export function UiDetails({children,className,open,...props}: React.DetailsHTMLA
 }
 type ModalProps = HTMLAttributes<HTMLDivElement> & { onClose?: () => void };
 export function UiModal({children,onClose}: ModalProps) {
+  const { t } = useLanguage();
   const id = useId();
-  return <Dialog open fullWidth maxWidth="md" onClose={onClose} aria-label="Record details" aria-describedby={id}><Box id={id} sx={{"& > form":{width:"100%",maxWidth:"none"}}}>{children}</Box></Dialog>;
+  return <Dialog open fullWidth maxWidth="md" onClose={onClose} aria-label={t("Record details")} aria-describedby={id}><Box id={id} sx={{"& > form":{width:"100%",maxWidth:"none"}}}>{children}</Box></Dialog>;
 }
 export function UiReviewDrawer({children,onClose}: ModalProps) { return <Drawer open anchor="right" onClose={onClose} slotProps={{ paper: { role:"dialog", "aria-label":"Review invoice", "aria-modal":true, sx: { width: { xs: "100%", md: 820 }, maxWidth: "100%", p: 0 } } }}><Box sx={{ minWidth: 0,"& > form":{maxHeight:"none",minHeight:"100vh",maxWidth:"none",borderRadius:0} }}>{children}</Box></Drawer>; }
 export function UiSpinner({size=16,className}: {size?:number;className?:string}) { return <CircularProgress size={size} color="inherit" className={className?.replace("animate-spin","")}/>; }

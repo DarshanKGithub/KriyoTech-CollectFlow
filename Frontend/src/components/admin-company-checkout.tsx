@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 import { UiAlert, UiBox, UiButton, UiH2, UiSection, UiText } from "@/components/product-ui";
 import { AppLink as Link } from "@/components/product-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,6 +12,7 @@ export function AdminCompanyCheckout({ companyId, companyName, autoOpen = false,
     autoOpen?: boolean;
     onPaid?: () => void;
 }) {
+    const { t } = useLanguage();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
     const [paid, setPaid] = useState(false);
@@ -109,13 +112,13 @@ export function AdminCompanyCheckout({ companyId, companyName, autoOpen = false,
         }
     }
     return <UiSection className="mt-4 rounded-xl border border-line bg-white p-5">
-    <UiH2 className="font-bold">Subscription payment · {companyName}</UiH2>
-    <UiText className="mt-1 text-sm text-slate-500">The company is saved. Payment activates its selected plan after verification.</UiText>
-    {message && <UiAlert role="status" className="mt-3 text-sm">{message}</UiAlert>}
+    <UiH2 className="font-bold">{t("Subscription payment · ")}{companyName}</UiH2>
+    <UiText className="mt-1 text-sm text-slate-500">{t("The company is saved. Payment activates its selected plan after verification.")}</UiText>
+    {message && <UiAlert role="status" className="mt-3 text-sm"><ProviderMessage message={message} /></UiAlert>}
     <UiBox className="mt-4 flex flex-wrap items-center gap-4">
-      {!paid && <UiButton disabled={busy} onClick={() => void (confirmation ? retryVerification() : checkout())} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Processing…" : confirmation ? "Verify payment again" : "Resume Razorpay payment"}</UiButton>}
-      <Link className="text-sm font-semibold text-forest underline" href="/admin-console/payments">View Payments</Link>
-      <Link className="text-sm font-semibold text-forest underline" href={`/admin-console/companies/${companyId}`}>View company</Link>
+      {!paid && <UiButton disabled={busy} onClick={() => void (confirmation ? retryVerification() : checkout())} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? t("Processing…") : confirmation ? t("Verify payment again") : t("Resume Razorpay payment")}</UiButton>}
+      <Link className="text-sm font-semibold text-forest underline" href="/admin-console/payments">{t("View Payments")}</Link>
+      <Link className="text-sm font-semibold text-forest underline" href={`/admin-console/companies/${companyId}`}>{t("View company")}</Link>
     </UiBox>
   </UiSection>;
 }

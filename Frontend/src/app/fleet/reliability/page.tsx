@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, MenuItem, TextField, Typography } from "@mui/material";
@@ -43,6 +45,7 @@ function reasonsFor(row: Vehicle) {
 }
 
 export default function Reliability() {
+  const { t } = useLanguage();
   const [rows, setRows] = useState<TruckProfile[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -101,20 +104,16 @@ export default function Reliability() {
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-          Fleet Reliability
-        </Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-          Review truck readiness, maintenance costs, downtime, and the records behind each flag.
-        </Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Fleet Reliability")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Review truck readiness, maintenance costs, downtime, and the records behind each flag.")}</Typography>
       </Box>
       <Button variant="outlined" startIcon={<RefreshCw size={16} aria-hidden />} onClick={() => void load()} disabled={loading || busy}
         sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-        {loading && loaded ? "Refreshing…" : "Refresh"}
+        {loading && loaded ? t("Refreshing…") : t("Refresh")}
       </Button>
     </Box>
 
-    <Box role="group" aria-label="Truck health filters" sx={{
+    <Box role="group" aria-label={t("Truck health filters")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "@container fleet-reliability (min-width: 490px)": { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
     }}>
@@ -135,26 +134,26 @@ export default function Reliability() {
       </ButtonBase>)}
     </Box>
 
-    {error && <Alert severity={loaded ? "warning" : "error"}>{error}{loaded ? " Showing the previously loaded truck records." : ""}</Alert>}
-    {message && <Alert severity="success" onClose={() => setMessage("")}>{message}</Alert>}
+    {error && <Alert severity={loaded ? "warning" : "error"}><ProviderMessage message={error} />{loaded ? t(" Showing the previously loaded truck records.") : ""}</Alert>}
+    {message && <Alert severity="success" onClose={() => setMessage("")}><ProviderMessage message={message} /></Alert>}
 
     <Box component="section" aria-labelledby="reliability-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
       <Box component="header" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
         <Box>
-          <Typography id="reliability-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Truck reliability register</Typography>
+          <Typography id="reliability-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Truck reliability register")}</Typography>
           {loaded && <Typography aria-live="polite" sx={muted}>
-            {number.format(filtered.length)} {filtered.length === 1 ? "truck" : "trucks"} · {filters.find(item => item.value === filter)?.label}
+            {number.format(filtered.length)} {filtered.length === 1 ? t("truck") : t("trucks")} · {filters.find(item => item.value === filter)?.label}
           </Typography>}
         </Box>
         <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 1, flex: "1 1 290px" }}>
-          <TextField size="small" placeholder="Registration or reason" value={search} onChange={event => setSearch(event.target.value)}
+          <TextField size="small" placeholder={t("Registration or reason")} value={search} onChange={event => setSearch(event.target.value)}
             slotProps={{ htmlInput: { "aria-label": "Search trucks" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
             sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 290px" } }} />
-          {query && <Button size="small" onClick={() => setSearch("")}>Clear search</Button>}
+          {query && <Button size="small" onClick={() => setSearch("")}>{t("Clear search")}</Button>}
         </Box>
       </Box>
 
-      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading fleet reliability" /> : page.rows.length ? <>
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label={t("Loading fleet reliability")} /> : page.rows.length ? <>
         <Box aria-hidden sx={{
           display: "none", [wide]: { display: "grid", gridTemplateColumns: registerColumns }, gap: 1.25, px: 2, py: .9,
           bgcolor: "#F4F7F1", borderTop: "1px solid", borderColor: "divider", color: "#53685C", fontSize: ".8125rem", fontWeight: 700,
@@ -165,43 +164,41 @@ export default function Reliability() {
           busy={loading || busy} onProfile={() => { setProfileError(""); setProfileId(row.vehicle_id); }} />)}
         {filtered.length > 10 && page.controls}
       </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-        {!loaded ? <EmptyState kind="error" title="Could not load truck records" actionLabel="Retry" onAction={() => void load()} />
-          : !rows.length ? <EmptyState title="No truck records yet" description="Add trucks and record their maintenance and readings to see their reliability here." />
-          : query ? <EmptyState kind="search" title="No matching trucks" description="Try another registration or reason." />
-          : <EmptyState title="No trucks flagged in this view" description="Open All trucks to review the full fleet."
-              actionLabel="Show all trucks" onAction={() => setFilter("all")} />}
+        {!loaded ? <EmptyState kind="error" title={t("Could not load truck records")} actionLabel={t("Retry")} onAction={() => void load()} />
+          : !rows.length ? <EmptyState title={t("No truck records yet")} description={t("Add trucks and record their maintenance and readings to see their reliability here.")} />
+          : query ? <EmptyState kind="search" title={t("No matching trucks")} description={t("Try another registration or reason.")} />
+          : <EmptyState title={t("No trucks flagged in this view")} description={t("Open All trucks to review the full fleet.")}
+              actionLabel={t("Show all trucks")} onAction={() => setFilter("all")} />}
       </Box>}
     </Box>
 
     <Dialog open={Boolean(profile)} onClose={() => { if (!busy) setProfileId(""); }} fullWidth maxWidth="sm" aria-labelledby="truck-profile-title">
       <DialogTitle id="truck-profile-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
-        <Box component="span" sx={iconTile}><Wrench size={18} aria-hidden /></Box>
-        Truck assignment profile
-      </DialogTitle>
+        <Box component="span" sx={iconTile}><Wrench size={18} aria-hidden /></Box>{t("Truck assignment profile")}</DialogTitle>
       <DialogContent dividers>
         {profile && <Box component="form" key={profile.vehicle_id} id="truck-profile-form" onSubmit={configure} sx={{
           display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.5,
         }}>
           <Box sx={{ gridColumn: "1 / -1" }}>
             <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{profile.registration_number}</Typography>
-            <Typography sx={muted}>Set the truck type and capacity used when planning loads.</Typography>
+            <Typography sx={muted}>{t("Set the truck type and capacity used when planning loads.")}</Typography>
           </Box>
-          {profileError && <Alert severity="error" sx={{ gridColumn: "1 / -1" }}>{profileError}</Alert>}
-          <TextField select size="small" name="vehicle_type" required label="Vehicle type" defaultValue={profile.vehicle_type || ""} sx={{ gridColumn: "1 / -1" }}>
+          {profileError && <Alert severity="error" sx={{ gridColumn: "1 / -1" }}><ProviderMessage message={profileError} /></Alert>}
+          <TextField select size="small" name="vehicle_type" required label={t("Vehicle type")} defaultValue={profile.vehicle_type || ""} sx={{ gridColumn: "1 / -1" }}>
             {[["LCV", "LCV"], ["RIGID", "Rigid"], ["TRAILER", "Trailer"], ["TANKER", "Tanker"], ["REFRIGERATED", "Refrigerated"]]
               .map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
-          <TextField size="small" name="capacity" required label="Load capacity" type="number" defaultValue={profile.capacity ?? ""}
+          <TextField size="small" name="capacity" required label={t("Load capacity")} type="number" defaultValue={profile.capacity ?? ""}
             slotProps={{ htmlInput: { min: .001, step: .001 } }} />
-          <TextField select size="small" name="capacity_unit" required label="Capacity unit" defaultValue={profile.capacity_unit || ""}>
+          <TextField select size="small" name="capacity_unit" required label={t("Capacity unit")} defaultValue={profile.capacity_unit || ""}>
             {[["TONNE", "tonne"], ["KG", "kg"], ["CBM", "m³"], ["PALLET", "pallet"]]
               .map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
         </Box>}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5 }}>
-        <Button disabled={busy} onClick={() => setProfileId("")}>Cancel</Button>
-        <Button type="submit" form="truck-profile-form" variant="contained" disableElevation disabled={busy || loading}>{busy ? "Saving…" : "Save profile"}</Button>
+        <Button disabled={busy} onClick={() => setProfileId("")}>{t("Cancel")}</Button>
+        <Button type="submit" form="truck-profile-form" variant="contained" disableElevation disabled={busy || loading}>{busy ? t("Saving…") : t("Save profile")}</Button>
       </DialogActions>
     </Dialog>
   </Box>;
@@ -213,6 +210,7 @@ function TruckReliabilityRow({ row, reasons, busy, onProfile }: {
   busy: boolean;
   onProfile: () => void;
 }) {
+  const { t } = useLanguage();
   const dispatchRisk = row.assignment_risk_reasons.length > 0;
   const status = dispatchRisk ? { label: "Review before dispatch", bgcolor: "#F8ECD9", color: "#794310" }
     : reasons.length ? { label: "Check fuel or truck readings", bgcolor: "#E9F0F4", color: "#31586A" }
@@ -245,15 +243,13 @@ function TruckReliabilityRow({ row, reasons, busy, onProfile }: {
           position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
         } }}>{metricLabels[index]}</Typography>
         <Typography sx={{ fontSize: ".875rem", fontWeight: 750, fontVariantNumeric: "tabular-nums", color: value === "Unavailable" ? "#53685C" : "inherit" }}>{value}</Typography>
-        {index === 2 && fuel && <Typography sx={muted}>Latest valid full-to-full</Typography>}
+        {index === 2 && fuel && <Typography sx={muted}>{t("Latest valid full-to-full")}</Typography>}
       </Box>)}
       <Button variant="outlined" size="small" startIcon={<Wrench size={15} aria-hidden />} disabled={busy} aria-haspopup="dialog" onClick={onProfile}
-        sx={{ gridColumn: "1 / -1", justifySelf: "start", [wide]: { gridColumn: "auto" } }}>
-        Assignment profile
-      </Button>
+        sx={{ gridColumn: "1 / -1", justifySelf: "start", [wide]: { gridColumn: "auto" } }}>{t("Assignment profile")}</Button>
     </Box>
 
-    {reasons.length > 0 && <Box component="ul" aria-label="Issues to review" sx={{
+    {reasons.length > 0 && <Box component="ul" aria-label={t("Issues to review")} sx={{
       mt: 0, mb: .75, mx: { xs: 1.5, sm: 2 }, py: .75, pr: 1.25, pl: 3.5, listStyle: "disc",
       borderRadius: 1.5, bgcolor: dispatchRisk ? "#FDF5E8" : "#F1F5F8", color: dispatchRisk ? "#794310" : "#31586A",
     }}>
@@ -265,8 +261,7 @@ function TruckReliabilityRow({ row, reasons, busy, onProfile }: {
         px: { xs: 1.5, sm: 2 }, py: .75, listStyle: "none", cursor: "pointer", color: "#214735", fontSize: ".8125rem", fontWeight: 700,
         "&::-webkit-details-marker": { display: "none" }, "&:hover": { bgcolor: "#F4F7F1" },
         "&:focus-visible": { outline: "2px solid #16734A", outlineOffset: -2 },
-      }}>
-        Maintenance, fuel, and odometer details <ChevronDown size={16} aria-hidden />
+      }}>{t("Maintenance, fuel, and odometer details ")}<ChevronDown size={16} aria-hidden />
       </Box>
       <ReliabilityDetails row={row} />
     </Box>
@@ -274,41 +269,37 @@ function TruckReliabilityRow({ row, reasons, busy, onProfile }: {
 }
 
 function ReliabilityDetails({ row }: { row: TruckProfile }) {
+  const { t } = useLanguage();
   const odometer = row.odometer_integrity;
   const fuel = row.fuel_efficiency;
   const failures = Object.entries(row.failure_counts).map(([code, count]) => `${code}: ${count}`).join(" · ");
   return <Box sx={{ display: "grid", gap: 1, px: { xs: 1.5, sm: 2 }, py: 1.25, bgcolor: "#F6F8F3", borderTop: "1px solid", borderColor: "divider" }}>
     <Box sx={{ display: "grid", gap: 1, [wide]: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } }}>
       <Box sx={{ ...panel, p: 1.25 }}>
-        <Typography component="h4" sx={{ fontSize: ".875rem", fontWeight: 750 }}>Maintenance and odometer</Typography>
-        <Typography sx={{ ...muted, mt: .5 }}>Recorded failures · {failures || "No coded failures"}</Typography>
-        {odometer?.latest_reading_km != null && <Typography sx={muted}>Latest reading · {number.format(Number(odometer.latest_reading_km))} km</Typography>}
+        <Typography component="h4" sx={{ fontSize: ".875rem", fontWeight: 750 }}>{t("Maintenance and odometer")}</Typography>
+        <Typography sx={{ ...muted, mt: .5 }}>{t("Recorded failures · ")}{failures || t("No coded failures")}</Typography>
+        {odometer?.latest_reading_km != null && <Typography sx={muted}>{t("Latest reading · ")}{number.format(Number(odometer.latest_reading_km))}{t(" km")}</Typography>}
         {odometer?.status === "REVIEW_REQUIRED" && <Alert severity="warning" sx={{ mt: 1 }}>
-          <strong>Odometer sequence needs review.</strong>
+          <strong>{t("Odometer sequence needs review.")}</strong>
           {odometer.issues.slice(0, 3).map((issue, index) => <Typography key={`${issue.evidence}-${index}`} sx={{ fontSize: ".8125rem", mt: .5 }}>
-            {issue.evidence}: {issue.reading_km} km follows {issue.previous_evidence} at {issue.previous_reading_km} km.
-          </Typography>)}
-          <Typography sx={{ fontSize: ".8125rem", mt: .5 }}>Distance and cost per km are withheld until conflicting readings are reviewed.</Typography>
+            {issue.evidence}: {issue.reading_km}{t(" km follows ")}{issue.previous_evidence}{t(" at ")}{issue.previous_reading_km}{t(" km.")}</Typography>)}
+          <Typography sx={{ fontSize: ".8125rem", mt: .5 }}>{t("Distance and cost per km are withheld until conflicting readings are reviewed.")}</Typography>
         </Alert>}
-        {odometer?.status === "INSUFFICIENT_DATA" && <Typography sx={{ ...muted, mt: .5 }}>More odometer history is needed to check reading order.</Typography>}
+        {odometer?.status === "INSUFFICIENT_DATA" && <Typography sx={{ ...muted, mt: .5 }}>{t("More odometer history is needed to check reading order.")}</Typography>}
         <Typography sx={{ ...muted, mt: .75 }}>{row.basis}</Typography>
       </Box>
 
       <Box sx={{ ...panel, p: 1.25 }}>
-        <Typography component="h4" sx={{ fontSize: ".875rem", fontWeight: 750 }}>Fuel history</Typography>
-        {fuel?.status === "REVIEW_REQUIRED" && <Alert severity="info" sx={{ mt: .75 }}>
-          Review fill type, litres, date, and odometer for the incomplete intervals. Efficiency is available for valid full-to-full intervals.
-        </Alert>}
-        {fuel?.status === "INSUFFICIENT_DATA" && <Typography sx={{ ...muted, mt: .5 }}>
-          Full-to-full fuel efficiency needs two recorded full fills with odometer readings and approved fuel records between them.
-        </Typography>}
+        <Typography component="h4" sx={{ fontSize: ".875rem", fontWeight: 750 }}>{t("Fuel history")}</Typography>
+        {fuel?.status === "REVIEW_REQUIRED" && <Alert severity="info" sx={{ mt: .75 }}>{t("Review fill type, litres, date, and odometer for the incomplete intervals. Efficiency is available for valid full-to-full intervals.")}</Alert>}
+        {fuel?.status === "INSUFFICIENT_DATA" && <Typography sx={{ ...muted, mt: .5 }}>{t("Full-to-full fuel efficiency needs two recorded full fills with odometer readings and approved fuel records between them.")}</Typography>}
         {fuel?.intervals.length > 0 && <Box sx={{ mt: .75 }}>
-          <Typography sx={{ ...muted, fontWeight: 700 }}>Recent full-to-full intervals</Typography>
+          <Typography sx={{ ...muted, fontWeight: 700 }}>{t("Recent full-to-full intervals")}</Typography>
           {fuel.intervals.slice().reverse().map((interval, index) => <Box key={`${interval.from_date}-${interval.to_date}-${index}`} sx={{
             display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: .75, borderTop: "1px solid", borderColor: "divider", py: .5,
           }}>
-            <Typography sx={muted}>{interval.from_date} → {interval.to_date} · {interval.distance_km ?? "—"} km · {interval.fuel_litres ?? "—"} L</Typography>
-            <Typography sx={{ fontSize: ".8125rem", fontWeight: 700 }}>{interval.efficiency_km_per_litre ? `${interval.efficiency_km_per_litre} km/L` : "Review required"}</Typography>
+            <Typography sx={muted}>{interval.from_date} → {interval.to_date} · {interval.distance_km ?? "—"}{t(" km · ")}{interval.fuel_litres ?? "—"} L</Typography>
+            <Typography sx={{ fontSize: ".8125rem", fontWeight: 700 }}>{interval.efficiency_km_per_litre ? t("{value1} km/L", { value1: String(interval.efficiency_km_per_litre) }) : t("Review required")}</Typography>
           </Box>)}
         </Box>}
       </Box>

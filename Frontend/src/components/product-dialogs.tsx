@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/language-provider";
 
 import { useEffect, useRef, useState } from "react";
 import Dialog from "@mui/material/Dialog";
@@ -10,6 +11,7 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
+import { ProviderMessage } from "@/components/provider-message";
 
 type Request = { kind: "confirm" | "input"; message: string; initial: string; resolve: (value: string | boolean | null) => void };
 const pending: Request[] = [];
@@ -26,6 +28,7 @@ export function requestInput(message: string, initial = ""): Promise<string | nu
 export function showNotice(message: string, severity: Notice["severity"] = "error") { notify?.({ message, severity }); }
 
 export function ProductDialogs({children}: {children: React.ReactNode}) {
+  const { language, t } = useLanguage();
   const [request,setRequest] = useState<Request | null>(null);
   const [value,setValue] = useState("");
   const [notice,setNotice] = useState<Notice | null>(null);
@@ -50,11 +53,12 @@ export function ProductDialogs({children}: {children: React.ReactNode}) {
     activeRequest.current=next;
     setValue(next?.initial || "");setRequest(next);
   }
+  const untranslatedNotice = notice && language !== "en" && t(notice.message) === notice.message;
   return <>{children}<Dialog open={Boolean(request)} onClose={()=>finish(request?.kind==="confirm"?false:null)} fullWidth maxWidth="sm" aria-labelledby="product-dialog-title" aria-describedby="product-dialog-description">
     <form onSubmit={event=>{event.preventDefault();finish(request?.kind==="confirm"?true:value);}}>
-      <DialogTitle id="product-dialog-title">{request?.kind==="input"?"Enter details":"Confirm action"}</DialogTitle>
-      <DialogContent><DialogContentText id="product-dialog-description">{request?.message}</DialogContentText>{request?.kind==="input"&&<TextField autoFocus fullWidth size="small" value={value} onChange={event=>setValue(event.target.value)} sx={{mt:2}} slotProps={{htmlInput:{"aria-label":request.message}}}/>}</DialogContent>
-      <DialogActions><Button type="button" onClick={()=>finish(request?.kind==="confirm"?false:null)}>Cancel</Button><Button type="submit" variant="contained">{request?.kind==="input"?"Continue":"Confirm"}</Button></DialogActions>
+      <DialogTitle id="product-dialog-title">{request?.kind==="input"?t("Enter details"):t("Confirm action")}</DialogTitle>
+      <DialogContent><DialogContentText id="product-dialog-description">{request && t(request.message)}</DialogContentText>{request?.kind==="input"&&<TextField autoFocus fullWidth size="small" value={value} onChange={event=>setValue(event.target.value)} sx={{mt:2}} slotProps={{htmlInput:{"aria-label":t(request.message)}}}/>}</DialogContent>
+      <DialogActions><Button type="button" onClick={()=>finish(request?.kind==="confirm"?false:null)}>{t("Cancel")}</Button><Button type="submit" variant="contained">{request?.kind==="input"?t("Continue"):t("Confirm")}</Button></DialogActions>
     </form>
-  </Dialog><Snackbar open={Boolean(notice)} autoHideDuration={8000} onClose={(_, reason)=>{if(reason!=="clickaway")setNotice(null);}} anchorOrigin={{vertical:"bottom",horizontal:"right"}}><Alert severity={notice?.severity || "info"} variant="filled" onClose={()=>setNotice(null)}>{notice?.message}</Alert></Snackbar></>;
+  </Dialog><Snackbar open={Boolean(notice)} autoHideDuration={untranslatedNotice ? null : 8000} onClose={(_, reason)=>{if(reason!=="clickaway")setNotice(null);}} anchorOrigin={{vertical:"bottom",horizontal:"right"}}><Alert severity={notice?.severity || "info"} variant="filled" onClose={()=>setNotice(null)}>{notice && <ProviderMessage message={notice.message} />}</Alert></Snackbar></>;
 }

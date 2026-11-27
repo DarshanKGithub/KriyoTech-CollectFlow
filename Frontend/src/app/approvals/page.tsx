@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -52,6 +54,7 @@ function InvoiceReview({ invoice, onClose, onDecision }: {
   onClose: () => void;
   onDecision: (invoice: Invoice, decision: Decision, status: string) => void;
 }) {
+  const { t } = useLanguage();
   const [history, setHistory] = useState<History>();
   const [historyError, setHistoryError] = useState(false);
   const [sourceError, setSourceError] = useState("");
@@ -128,22 +131,22 @@ function InvoiceReview({ invoice, onClose, onDecision }: {
   return <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="md" aria-labelledby="invoice-review-title">
     <DialogTitle id="invoice-review-title" className="flex items-start justify-between gap-4">
       <span>
-        <span className="block text-lg font-bold text-slate-900">Review invoice</span>
+        <span className="block text-lg font-bold text-slate-900">{t("Review invoice")}</span>
         <span className="block text-sm font-normal text-slate-600">{invoiceNumber(invoice)} · {supplier(invoice)}</span>
       </span>
-      <Button aria-label="Close invoice review" color="inherit" disabled={saving} onClick={onClose} sx={{ minWidth: 36, p: 0.75 }}><X size={19} /></Button>
+      <Button aria-label={t("Close invoice review")} color="inherit" disabled={saving} onClick={onClose} sx={{ minWidth: 36, p: 0.75 }}><X size={19} /></Button>
     </DialogTitle>
     <DialogContent dividers>
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-50 p-4">
         <div>
-          <div className="text-sm text-slate-600">Invoice total</div>
+          <div className="text-sm text-slate-600">{t("Invoice total")}</div>
           <div className="text-2xl font-bold tabular-nums text-slate-900">{money(invoice.invoice_total)}</div>
         </div>
         {invoice.document
-          ? <Button variant="outlined" disabled={openingSource} onClick={() => void openSource()} endIcon={<ExternalLink size={15} />}>{openingSource ? "Opening…" : "Open original invoice"}</Button>
-          : <span className="text-sm text-slate-600">No original document attached</span>}
+          ? <Button variant="outlined" disabled={openingSource} onClick={() => void openSource()} endIcon={<ExternalLink size={15} />}>{openingSource ? t("Opening…") : t("Open original invoice")}</Button>
+          : <span className="text-sm text-slate-600">{t("No original document attached")}</span>}
       </div>
-      {sourceError && <Alert severity="error" sx={{ mt: 2 }}>{sourceError}</Alert>}
+      {sourceError && <Alert severity="error" sx={{ mt: 2 }}><ProviderMessage message={sourceError} /></Alert>}
 
       <dl className="my-5 grid grid-cols-2 gap-x-5 gap-y-3 text-sm sm:grid-cols-4">
         {[
@@ -155,54 +158,54 @@ function InvoiceReview({ invoice, onClose, onDecision }: {
         </div>)}
       </dl>
 
-      <h2 className="mb-2 text-sm font-bold text-slate-900">Invoice items</h2>
+      <h2 className="mb-2 text-sm font-bold text-slate-900">{t("Invoice items")}</h2>
       {invoice.lines?.length ? <ul className="divide-y divide-slate-200 rounded-xl border border-line px-4">
         {invoice.lines.map(line => <li key={line.id} className="flex items-start justify-between gap-4 py-3 text-sm">
           <div className="min-w-0">
-            <div className="break-words font-medium text-slate-900">{line.description || line.item_code || "Item"}</div>
-            <div className="text-slate-600">Qty {Number(line.quantity).toLocaleString("en-IN")} {line.uom}</div>
+            <div className="break-words font-medium text-slate-900">{line.description || line.item_code || t("Item")}</div>
+            <div className="text-slate-600">{t("Qty ")}{Number(line.quantity).toLocaleString("en-IN")} {line.uom}</div>
           </div>
-          <span className="shrink-0 tabular-nums">{money(line.taxable_value)} <span className="text-xs text-slate-600">before tax</span></span>
+          <span className="shrink-0 tabular-nums">{money(line.taxable_value)} <span className="text-xs text-slate-600">{t("before tax")}</span></span>
         </li>)}
-      </ul> : <p className="text-sm text-slate-600">No line items recorded.</p>}
+      </ul> : <p className="text-sm text-slate-600">{t("No line items recorded.")}</p>}
 
       <section className="mt-5 border-t border-line pt-4" aria-labelledby="approval-history-title">
-        <h2 id="approval-history-title" className="mb-2 text-sm font-bold text-slate-900">Approval history</h2>
-        {!history && <p role="status" className="text-sm text-slate-600">{historyError ? "Could not load approval history. Reopen the review to retry." : "Loading approval history…"}</p>}
+        <h2 id="approval-history-title" className="mb-2 text-sm font-bold text-slate-900">{t("Approval history")}</h2>
+        {!history && <p role="status" className="text-sm text-slate-600">{historyError ? t("Could not load approval history. Reopen the review to retry.") : t("Loading approval history…")}</p>}
         {steps.length > 0 && <ol className="mb-3 flex flex-wrap gap-2">
-          {steps.map(step => <li key={step.id} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
-            Step {step.sequence}{step.approver_role ? ` · ${readable(step.approver_role)}` : ""} · {readable(step.status)}
+          {steps.map(step => <li key={step.id} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{t("Step ")}{step.sequence}{step.approver_role ? ` · ${readable(step.approver_role)}` : ""} · {readable(step.status)}
           </li>)}
         </ol>}
         {history && (history.decisions.length ? <ul className="space-y-2">
           {history.decisions.map(entry => <li key={entry.id} className="text-sm">
-            <span className="font-semibold">{readable(entry.decision)}</span> <span className="text-slate-600">by {entry.approver} · {date(entry.decided_at)}</span>
+            <span className="font-semibold">{readable(entry.decision)}</span> <span className="text-slate-600">{t("by ")}{entry.approver} · {date(entry.decided_at)}</span>
             {entry.comments && <p className="whitespace-pre-wrap break-words text-slate-700">{entry.comments}</p>}
           </li>)}
-        </ul> : <p className="text-sm text-slate-600">No decisions recorded yet.</p>)}
+        </ul> : <p className="text-sm text-slate-600">{t("No decisions recorded yet.")}</p>)}
       </section>
       {decision && <section className="mt-5 rounded-xl border border-line p-4" aria-labelledby="confirm-invoice-decision">
-        <h2 id="confirm-invoice-decision" className="text-sm font-bold text-slate-900">{decision === "approve" ? "Confirm approval" : "Confirm rejection"}</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-600">{decision === "approve" ? "Record your approval for this step." : "Send this invoice back for correction."}</p>
-        <TextField autoFocus fullWidth multiline minRows={2} size="small" label="Note (optional)" value={comments} disabled={saving} onChange={event => setComments(event.target.value)} />
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+        <h2 id="confirm-invoice-decision" className="text-sm font-bold text-slate-900">{decision === "approve" ? t("Confirm approval") : t("Confirm rejection")}</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-600">{decision === "approve" ? t("Record your approval for this step.") : t("Send this invoice back for correction.")}</p>
+        <TextField autoFocus fullWidth multiline minRows={2} size="small" label={t("Note (optional)")} value={comments} disabled={saving} onChange={event => setComments(event.target.value)} />
+        {error && <Alert severity="error" sx={{ mt: 2 }}><ProviderMessage message={error} /></Alert>}
       </section>}
     </DialogContent>
     <DialogActions sx={{ px: 3, py: 2, flexWrap: "wrap", gap: 1 }}>
       {decision ? <>
-        <Button disabled={saving} onClick={() => { setDecision(undefined); setError(""); }}>Back to review</Button>
+        <Button disabled={saving} onClick={() => { setDecision(undefined); setError(""); }}>{t("Back to review")}</Button>
         <Button variant="contained" color={decision === "reject" ? "error" : "primary"} disabled={saving} onClick={() => void saveDecision()}>
-          {saving ? "Saving…" : decision === "approve" ? "Confirm approval" : "Confirm rejection"}
+          {saving ? t("Saving…") : decision === "approve" ? t("Confirm approval") : t("Confirm rejection")}
         </Button>
       </> : <>
-        <Button color="error" variant="outlined" onClick={() => setDecision("reject")} startIcon={<X size={16} />}>Reject</Button>
-        <Button variant="contained" onClick={() => setDecision("approve")} startIcon={<Check size={16} />}>Approve</Button>
+        <Button color="error" variant="outlined" onClick={() => setDecision("reject")} startIcon={<X size={16} />}>{t("Reject")}</Button>
+        <Button variant="contained" onClick={() => setDecision("approve")} startIcon={<Check size={16} />}>{t("Approve")}</Button>
       </>}
     </DialogActions>
   </Dialog>;
 }
 
 export default function ApprovalsPage() {
+  const { t } = useLanguage();
   const [rows, setRows] = useState<Invoice[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -251,39 +254,39 @@ export default function ApprovalsPage() {
   const pagination = useListPagination(search ? filtered : rows, search, "Approval queue pages");
 
   return <main className="w-full min-w-0 px-4 py-6 sm:px-6 lg:px-8">
-    <AppLink href="/" className="text-sm font-semibold text-forest">← Overview</AppLink>
+    <AppLink href="/" className="text-sm font-semibold text-forest">{t("← Overview")}</AppLink>
     <header className="mb-5 mt-4 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Invoice approvals</h1>
-        <p className="mt-1 text-sm text-slate-600">Review invoices waiting for your decision.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">{t("Invoice approvals")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("Review invoices waiting for your decision.")}</p>
       </div>
       <LiveData compact onRefresh={() => load(true)} paused={Boolean(selected || loading)} />
     </header>
-    {notice && <Alert severity="success" onClose={() => setNotice("")} sx={{ mb: 2 }}>{notice}</Alert>}
-    {error && <Alert severity="error" action={<Button color="inherit" size="small" disabled={loading} onClick={() => void load()}>Retry</Button>} sx={{ mb: 2 }}>{error}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")} sx={{ mb: 2 }}><ProviderMessage message={notice} /></Alert>}
+    {error && <Alert severity="error" action={<Button color="inherit" size="small" disabled={loading} onClick={() => void load()}>{t("Retry")}</Button>} sx={{ mb: 2 }}><ProviderMessage message={error} /></Alert>}
     <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card" aria-labelledby="waiting-approvals">
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800"><ClipboardCheck size={20} /></span>
           <div>
-            <h2 id="waiting-approvals" className="text-base font-bold text-slate-900">Waiting for approval</h2>
-            {!loading && !error && <p className="text-sm text-slate-600">{rows.length} {rows.length === 1 ? "invoice" : "invoices"} assigned to you</p>}
+            <h2 id="waiting-approvals" className="text-base font-bold text-slate-900">{t("Waiting for approval")}</h2>
+            {!loading && !error && <p className="text-sm text-slate-600">{rows.length} {rows.length === 1 ? t("invoice") : t("invoices")}{t(" assigned to you")}</p>}
           </div>
         </div>
         <label className="flex w-full items-center gap-2 rounded-lg border border-line px-3 text-slate-500 focus-within:ring-2 focus-within:ring-emerald-700 sm:w-72">
           <Search size={17} className="shrink-0" aria-hidden />
-          <span className="sr-only">Search by invoice number or supplier</span>
-          <input type="search" className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-900 outline-none" placeholder="Invoice number or supplier" value={query} onChange={event => setQuery(event.target.value)} />
+          <span className="sr-only">{t("Search by invoice number or supplier")}</span>
+          <input type="search" className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-900 outline-none" placeholder={t("Invoice number or supplier")} value={query} onChange={event => setQuery(event.target.value)} />
         </label>
       </div>
-      {loading ? <ContentSkeleton variant="table" label="Loading approvals" /> : error && rows.length === 0 ? null : pagination.rows.length === 0
+      {loading ? <ContentSkeleton variant="table" label={t("Loading approvals")} /> : error && rows.length === 0 ? null : pagination.rows.length === 0
         ? <div className="border-t border-line px-4 py-12 text-center">
-          <p className="font-semibold text-slate-900">{search && rows.length ? "No matching invoices" : "You're all caught up"}</p>
-          <p className="mt-1 text-sm text-slate-600">{search && rows.length ? "Try a different invoice number or supplier." : "New invoices will appear here when they need your approval."}</p>
+          <p className="font-semibold text-slate-900">{search && rows.length ? t("No matching invoices") : t("You're all caught up")}</p>
+          <p className="mt-1 text-sm text-slate-600">{search && rows.length ? t("Try a different invoice number or supplier.") : t("New invoices will appear here when they need your approval.")}</p>
         </div>
         : <>
           <div aria-hidden className="hidden border-y border-line bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-600 sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_10rem] sm:gap-4">
-            <span>Invoice / Supplier</span><span>Invoice date</span><span className="text-right">Amount</span>
+            <span>{t("Invoice / Supplier")}</span><span>{t("Invoice date")}</span><span className="text-right">{t("Amount")}</span>
           </div>
           <ul className="divide-y divide-slate-200 border-t border-line sm:border-t-0">
             {pagination.rows.map(invoice => <li key={invoice.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-4 hover:bg-slate-50 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_10rem] sm:px-5">
@@ -291,10 +294,10 @@ export default function ApprovalsPage() {
                 <div className="text-sm font-bold text-slate-900">{invoiceNumber(invoice)}</div>
                 <div className="mt-0.5 text-sm text-slate-600">{supplier(invoice)}</div>
               </div>
-              <div className="col-start-1 row-start-2 text-sm text-slate-600 sm:col-auto sm:row-auto"><span className="sr-only">Invoice date </span>{date(invoice.invoice_date)}</div>
-              <div className="col-start-2 row-start-1 text-right text-sm font-bold tabular-nums text-slate-900 sm:col-auto sm:row-auto"><span className="sr-only">Amount </span>{money(invoice.invoice_total)}</div>
+              <div className="col-start-1 row-start-2 text-sm text-slate-600 sm:col-auto sm:row-auto"><span className="sr-only">{t("Invoice date ")}</span>{date(invoice.invoice_date)}</div>
+              <div className="col-start-2 row-start-1 text-right text-sm font-bold tabular-nums text-slate-900 sm:col-auto sm:row-auto"><span className="sr-only">{t("Amount ")}</span>{money(invoice.invoice_total)}</div>
               <div className="justify-self-end">
-                <Button size="small" variant="outlined" endIcon={<ArrowRight size={15} />} onClick={() => setSelected(invoice)} aria-label={`Review invoice ${invoiceNumber(invoice)} from ${supplier(invoice)}`}>Review invoice</Button>
+                <Button size="small" variant="outlined" endIcon={<ArrowRight size={15} />} onClick={() => setSelected(invoice)} aria-label={t("Review invoice {value1} from {value2}", { value1: String(invoiceNumber(invoice)), value2: String(supplier(invoice)) })}>{t("Review invoice")}</Button>
               </div>
             </li>)}
           </ul>

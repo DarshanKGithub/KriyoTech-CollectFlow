@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { EmptyState } from "@/components/empty-state";
@@ -66,6 +68,7 @@ const localDate = (value: Date) => [
 const formatDate = (value: string) => date.format(new Date(value));
 
 export default function TruckMaintenancePage() {
+    const { t } = useLanguage();
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [rows, setRows] = useState<Work[]>([]);
     const [loading, setLoading] = useState(true);
@@ -199,30 +202,22 @@ export default function TruckMaintenancePage() {
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
             <Box>
-                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-                    Maintenance
-                </Typography>
-                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>
-                    Track repairs, service costs, and upcoming maintenance across your fleet.
-                </Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Maintenance")}</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Track repairs, service costs, and upcoming maintenance across your fleet.")}</Typography>
             </Box>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                 <Button onClick={() => void load()} disabled={busy} startIcon={<RefreshCw size={16} aria-hidden />}
                     sx={{ color: "#D7E9DC", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#B9D0C1" } }}>
-                    {loading && loaded ? "Refreshing…" : "Refresh"}
+                    {loading && loaded ? t("Refreshing…") : t("Refresh")}
                 </Button>
                 <Button component={Link} href="/fleet/maintenance/work-orders" variant="outlined" endIcon={<ArrowRight size={16} aria-hidden />}
-                    sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" } }}>
-                    Work orders
-                </Button>
+                    sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" } }}>{t("Work orders")}</Button>
                 <Button variant="contained" disableElevation disabled={busy} aria-haspopup="dialog" onClick={openServiceDialog} startIcon={<Plus size={17} aria-hidden />}
-                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>
-                    Add service record
-                </Button>
+                    sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" }, "&.Mui-disabled": { bgcolor: "#FFFFFF20", color: "#CADAD0" } }}>{t("Add service record")}</Button>
             </Box>
         </Box>
 
-        <Box component="section" aria-label="Filter service history" sx={{
+        <Box component="section" aria-label={t("Filter service history")} sx={{
             display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container maintenance (min-width: 640px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
         }}>
@@ -244,46 +239,46 @@ export default function TruckMaintenancePage() {
             </ButtonBase>)}
         </Box>
 
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
-        {loadError && <Alert severity="warning">{loadError}{loaded ? " Showing the previously loaded records." : ""}</Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
+        {loadError && <Alert severity="warning"><ProviderMessage message={loadError} />{loaded ? t(" Showing the previously loaded records.") : ""}</Alert>}
 
         {(openBreakdowns.length > 0 || repairError) && <Box component="section" aria-labelledby="maintenance-breakdowns" sx={{ ...panel, overflow: "hidden", borderColor: "#ECD3D2" }}>
             <Box component="header" sx={{ display: "flex", alignItems: "center", gap: 1, px: { xs: 1.5, sm: 2 }, py: 1.25, bgcolor: "#FDF3F0", color: "#932F36" }}>
                 <AlertTriangle size={17} aria-hidden />
-                <Typography component="h2" id="maintenance-breakdowns" sx={{ fontSize: "1rem", fontWeight: 750 }}>Trucks awaiting repair</Typography>
+                <Typography component="h2" id="maintenance-breakdowns" sx={{ fontSize: "1rem", fontWeight: 750 }}>{t("Trucks awaiting repair")}</Typography>
             </Box>
-            {repairError && <Alert severity="error" onClose={() => setRepairError("")}>{repairError}</Alert>}
+            {repairError && <Alert severity="error" onClose={() => setRepairError("")}><ProviderMessage message={repairError} /></Alert>}
             {openBreakdowns.map(row => <BreakdownRow key={row.id} row={row} busy={busy} returning={returning === row.id} onReturn={returnToService} />)}
         </Box>}
 
         <Box component="section" aria-labelledby="maintenance-history" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
             <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
                 <Box>
-                    <Typography component="h2" id="maintenance-history" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Service and repair history</Typography>
+                    <Typography component="h2" id="maintenance-history" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Service and repair history")}</Typography>
                     {loaded && <Typography aria-live="polite" sx={muted}>
-                        {filtered ? `${number.format(filteredRows.length)} of ${number.format(rows.length)} records`
+                        {filtered ? t("{value1} of {value2} records", { value1: String(number.format(filteredRows.length)), value2: String(number.format(rows.length)) })
                             : `${number.format(rows.length)} ${rows.length === 1 ? "record" : "records"}`}
                     </Typography>}
                 </Box>
                 <Box sx={{ flex: "1 1 390px", display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
                     <TextField size="small" value={search} onChange={event => setSearch(event.target.value)}
-                        placeholder="Truck, repair, or workshop"
+                        placeholder={t("Truck, repair, or workshop")}
                         slotProps={{ htmlInput: { "aria-label": "Search maintenance" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
                         sx={{ minWidth: 0, flex: "1 1 200px", [wide]: { flex: "0 1 290px" } }} />
                     <UiSelect value={vehicleFilter} onChange={event => setVehicleFilter(event.target.value)} aria-label="Filter by truck">
-                        <option value="">All trucks</option>
+                        <option value="">{t("All trucks")}</option>
                         {vehicles.map(vehicle => <option key={vehicle.id} value={vehicle.id}>{vehicle.registration_number}</option>)}
                     </UiSelect>
-                    {filtered && <Button size="small" onClick={clearFilters}>Clear filters</Button>}
+                    {filtered && <Button size="small" onClick={clearFilters}>{t("Clear filters")}</Button>}
                 </Box>
             </Box>
-            {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading maintenance records" /> : page.rows.length > 0 ? <>
+            {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label={t("Loading maintenance records")} /> : page.rows.length > 0 ? <>
                 <MaintenanceRegister rows={page.rows} dueStatus={dueStatus} />
                 {filteredRows.length > 10 && page.controls}
             </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-                {!loaded ? <EmptyState kind="error" title="Could not load maintenance records" actionLabel="Retry" onAction={() => void load()} />
-                    : filtered ? <EmptyState kind="search" title="No matching records" description="Try another truck or clear the filters." />
-                    : <EmptyState title="No service records yet" description="Add a service or repair record to start the maintenance history." />}
+                {!loaded ? <EmptyState kind="error" title={t("Could not load maintenance records")} actionLabel={t("Retry")} onAction={() => void load()} />
+                    : filtered ? <EmptyState kind="search" title={t("No matching records")} description={t("Try another truck or clear the filters.")} />
+                    : <EmptyState title={t("No service records yet")} description={t("Add a service or repair record to start the maintenance history.")} />}
             </Box>}
         </Box>
 
@@ -297,6 +292,7 @@ function BreakdownRow({ row, busy, returning, onReturn }: {
     returning: boolean;
     onReturn: (id: string, reason: string) => Promise<void>;
 }) {
+    const { t } = useLanguage();
     const [reason, setReason] = useState("");
     return <Box component="article" sx={{
         display: "grid", alignItems: "center", gap: 1.25, px: { xs: 1.5, sm: 2 }, py: 1.25,
@@ -310,26 +306,27 @@ function BreakdownRow({ row, busy, returning, onReturn }: {
             </Box>
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .75 }}>
-            <Chip size="small" label="Off road" sx={{ ...danger, fontWeight: 700 }} />
+            <Chip size="small" label={t("Off road")} sx={{ ...danger, fontWeight: 700 }} />
             <Box>
-                {row.breakdown_at && <Typography sx={muted}>Since {timestamp.format(new Date(row.breakdown_at))}</Typography>}
-                {row.downtime_hours !== null && <Typography sx={muted}>{number.format(row.downtime_hours)} hr downtime</Typography>}
+                {row.breakdown_at && <Typography sx={muted}>{t("Since ")}{timestamp.format(new Date(row.breakdown_at))}</Typography>}
+                {row.downtime_hours !== null && <Typography sx={muted}>{number.format(row.downtime_hours)}{t(" hr downtime")}</Typography>}
             </Box>
         </Box>
         <Box component="form" onSubmit={event => {
             event.preventDefault();
             if (!busy && reason.trim()) void onReturn(row.id, reason.trim());
         }} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: .75 }}>
-            <TextField size="small" value={reason} onChange={event => setReason(event.target.value)} placeholder="Repair or safety checks completed"
+            <TextField size="small" value={reason} onChange={event => setReason(event.target.value)} placeholder={t("Repair or safety checks completed")}
                 slotProps={{ htmlInput: { "aria-label": `Repair notes for ${row.registration_number}` } }} sx={{ flex: "1 1 180px", minWidth: 0 }} />
             <Button type="submit" variant="outlined" disabled={busy || !reason.trim()} sx={{ minHeight: 40 }}>
-                {returning ? "Updating…" : "Back in service"}
+                {returning ? t("Updating…") : t("Back in service")}
             </Button>
         </Box>
     </Box>;
 }
 
 function MaintenanceRegister({ rows, dueStatus }: { rows: Work[]; dueStatus: (work: Work) => "overdue" | "soon" | "" }) {
+    const { t } = useLanguage();
     return <Box role="table" aria-labelledby="maintenance-history" sx={{ borderTop: "1px solid", borderColor: "divider" }}>
         <Box role="rowgroup" sx={{
             position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)",
@@ -355,24 +352,24 @@ function MaintenanceRegister({ rows, dueStatus }: { rows: Work[]; dueStatus: (wo
                     </Box>
                     <Box role="cell" sx={{ minWidth: 0, gridColumn: "1 / -1", [wide]: { gridColumn: "auto" } }}>
                         <Typography sx={{ fontSize: ".875rem", fontWeight: 650 }}>{row.description}</Typography>
-                        {row.vendor && <Typography sx={muted}>Workshop · {row.vendor}</Typography>}
-                        {row.receipt_filename && <Typography sx={muted}>Receipt · {row.receipt_filename}</Typography>}
+                        {row.vendor && <Typography sx={muted}>{t("Workshop · ")}{row.vendor}</Typography>}
+                        {row.receipt_filename && <Typography sx={muted}>{t("Receipt · ")}{row.receipt_filename}</Typography>}
                         {row.notes && <Typography sx={{ ...muted, whiteSpace: "pre-line" }}>{row.notes}</Typography>}
                     </Box>
                     <Box role="cell">
-                        <Typography aria-hidden sx={cellLabel}>Service date</Typography>
+                        <Typography aria-hidden sx={cellLabel}>{t("Service date")}</Typography>
                         <Typography component="time" dateTime={row.service_date} sx={{ fontSize: ".875rem", fontWeight: 650 }}>{formatDate(row.service_date)}</Typography>
-                        <Typography sx={muted}>{row.odometer_km ? `${number.format(Number(row.odometer_km))} km` : "Odometer pending"}</Typography>
+                        <Typography sx={muted}>{row.odometer_km ? t("{value1} km", { value1: String(number.format(Number(row.odometer_km))) }) : t("Odometer pending")}</Typography>
                     </Box>
                     <Box role="cell">
-                        <Typography aria-hidden sx={cellLabel}>Next service</Typography>
+                        <Typography aria-hidden sx={cellLabel}>{t("Next service")}</Typography>
                         {row.next_due_date && <Typography component="time" dateTime={row.next_due_date} sx={{ display: "block", fontSize: ".875rem", fontWeight: 650 }}>{formatDate(row.next_due_date)}</Typography>}
-                        {row.next_due_odometer_km && <Typography sx={muted}>{number.format(Number(row.next_due_odometer_km))} km</Typography>}
-                        {!row.next_due_date && !row.next_due_odometer_km && <Typography sx={muted}>Unscheduled</Typography>}
-                        {due && <Chip size="small" label={due === "overdue" ? "Overdue" : "Due soon"} sx={{ ...(due === "overdue" ? danger : warning), mt: .35, fontWeight: 700 }} />}
+                        {row.next_due_odometer_km && <Typography sx={muted}>{number.format(Number(row.next_due_odometer_km))}{t(" km")}</Typography>}
+                        {!row.next_due_date && !row.next_due_odometer_km && <Typography sx={muted}>{t("Unscheduled")}</Typography>}
+                        {due && <Chip size="small" label={due === "overdue" ? t("Overdue") : t("Due soon")} sx={{ ...(due === "overdue" ? danger : warning), mt: .35, fontWeight: 700 }} />}
                     </Box>
                     <Box role="cell">
-                        <Typography aria-hidden sx={cellLabel}>Cost</Typography>
+                        <Typography aria-hidden sx={cellLabel}>{t("Cost")}</Typography>
                         <Typography sx={{ fontSize: ".875rem", fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{currency.format(Number(row.cost))}</Typography>
                     </Box>
                 </Box>;
@@ -389,49 +386,49 @@ function MaintenanceDialog({ open, vehicles, saving, error, onSubmit, onClose }:
     onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
     onClose: () => void;
 }) {
+    const { t } = useLanguage();
     return <Dialog open={open} onClose={() => { if (!saving) onClose(); }} fullWidth maxWidth="md" aria-labelledby="add-maintenance-title">
         <DialogTitle id="add-maintenance-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
-            <Box component="span" sx={iconTile}><Wrench size={18} aria-hidden /></Box> Add service or repair
-        </DialogTitle>
+            <Box component="span" sx={iconTile}><Wrench size={18} aria-hidden /></Box>{t(" Add service or repair")}</DialogTitle>
         <DialogContent dividers>
-            {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
-            {!vehicles.length && <Alert severity="warning" sx={{ mb: 1.5 }}>Register a truck before adding service records.</Alert>}
+            {error && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={error} /></Alert>}
+            {!vehicles.length && <Alert severity="warning" sx={{ mb: 1.5 }}>{t("Register a truck before adding service records.")}</Alert>}
             <UiForm id="maintenance-record-form" onSubmit={event => void onSubmit(event)} encType="multipart/form-data">
-                <FormGroup title="Service details">
-                    <Field id="vehicle_id" label="Truck" required>
+                <FormGroup title={t("Service details")}>
+                    <Field id="vehicle_id" label={t("Truck")} required>
                         <UiSelect id="vehicle_id" name="vehicle_id" aria-label="Truck" required defaultValue="">
-                            <option value="" disabled>Select a truck</option>
+                            <option value="" disabled>{t("Select a truck")}</option>
                             {vehicles.map(vehicle => <option key={vehicle.id} value={vehicle.id}>{[vehicle.registration_number, vehicle.make_model].filter(Boolean).join(" · ")}</option>)}
                         </UiSelect>
                     </Field>
-                    <Field id="category" label="Work type">
+                    <Field id="category" label={t("Work type")}>
                         <UiSelect id="category" name="category" defaultValue="SERVICE">
                             {Object.entries(categoryOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                         </UiSelect>
                     </Field>
-                    <Field id="service_date" label="Service date" required><UiInput id="service_date" name="service_date" type="date" required /></Field>
-                    <Field id="description" label="Work performed" required fullWidth><UiInput id="description" name="description" maxLength={240} required placeholder="e.g. Replaced brake pads" /></Field>
-                    <Field id="odometer_km" label="Odometer (km)"><UiInput id="odometer_km" name="odometer_km" type="number" min="0" step="0.01" /></Field>
-                    <Field id="cost" label="Cost (₹)"><UiInput id="cost" name="cost" type="number" min="0" step="0.01" defaultValue="0" /></Field>
-                    <Field id="vendor" label="Workshop"><UiInput id="vendor" name="vendor" maxLength={180} /></Field>
-                    <Field id="receipt" label="Receipt or work order" fullWidth><UiInput id="receipt" name="receipt" type="file" accept=".pdf,image/jpeg,image/png,image/heic,image/heif" /></Field>
-                    <Field id="notes" label="Notes" fullWidth><UiTextarea id="notes" name="notes" maxLength={5000} rows={2} placeholder="Parts replaced or checks completed" /></Field>
+                    <Field id="service_date" label={t("Service date")} required><UiInput id="service_date" name="service_date" type="date" required /></Field>
+                    <Field id="description" label={t("Work performed")} required fullWidth><UiInput id="description" name="description" maxLength={240} required placeholder={t("e.g. Replaced brake pads")} /></Field>
+                    <Field id="odometer_km" label={t("Odometer (km)")}><UiInput id="odometer_km" name="odometer_km" type="number" min="0" step="0.01" /></Field>
+                    <Field id="cost" label={t("Cost (₹)")}><UiInput id="cost" name="cost" type="number" min="0" step="0.01" defaultValue="0" /></Field>
+                    <Field id="vendor" label={t("Workshop")}><UiInput id="vendor" name="vendor" maxLength={180} /></Field>
+                    <Field id="receipt" label={t("Receipt or work order")} fullWidth><UiInput id="receipt" name="receipt" type="file" accept=".pdf,image/jpeg,image/png,image/heic,image/heif" /></Field>
+                    <Field id="notes" label={t("Notes")} fullWidth><UiTextarea id="notes" name="notes" maxLength={5000} rows={2} placeholder={t("Parts replaced or checks completed")} /></Field>
                 </FormGroup>
-                <FormGroup title="Breakdown and recovery">
-                    <Field id="failure_code" label="Breakdown reason"><UiInput id="failure_code" name="failure_code" maxLength={64} placeholder="e.g. Brake issue" /></Field>
-                    <Field id="breakdown_at" label="Breakdown started"><UiInput id="breakdown_at" name="breakdown_at" type="datetime-local" /></Field>
-                    <Field id="returned_to_service_at" label="Returned to service"><UiInput id="returned_to_service_at" name="returned_to_service_at" type="datetime-local" /></Field>
+                <FormGroup title={t("Breakdown and recovery")}>
+                    <Field id="failure_code" label={t("Breakdown reason")}><UiInput id="failure_code" name="failure_code" maxLength={64} placeholder={t("e.g. Brake issue")} /></Field>
+                    <Field id="breakdown_at" label={t("Breakdown started")}><UiInput id="breakdown_at" name="breakdown_at" type="datetime-local" /></Field>
+                    <Field id="returned_to_service_at" label={t("Returned to service")}><UiInput id="returned_to_service_at" name="returned_to_service_at" type="datetime-local" /></Field>
                 </FormGroup>
-                <FormGroup title="Next service">
-                    <Field id="next_due_date" label="Next service date"><UiInput id="next_due_date" name="next_due_date" type="date" /></Field>
-                    <Field id="next_due_odometer_km" label="Next service at (km)"><UiInput id="next_due_odometer_km" name="next_due_odometer_km" type="number" min="0" step="0.01" /></Field>
+                <FormGroup title={t("Next service")}>
+                    <Field id="next_due_date" label={t("Next service date")}><UiInput id="next_due_date" name="next_due_date" type="date" /></Field>
+                    <Field id="next_due_odometer_km" label={t("Next service at (km)")}><UiInput id="next_due_odometer_km" name="next_due_odometer_km" type="number" min="0" step="0.01" /></Field>
                 </FormGroup>
             </UiForm>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.5 }}>
-            <Button disabled={saving} onClick={onClose}>Cancel</Button>
+            <Button disabled={saving} onClick={onClose}>{t("Cancel")}</Button>
             <Button type="submit" form="maintenance-record-form" variant="contained" disableElevation disabled={saving || !vehicles.length}>
-                {saving ? "Saving…" : "Save record"}
+                {saving ? t("Saving…") : t("Save record")}
             </Button>
         </DialogActions>
     </Dialog>;

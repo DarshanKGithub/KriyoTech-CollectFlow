@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { EmptyState } from "@/components/empty-state";
@@ -33,6 +35,7 @@ async function postInvoice(path: string, payload: object, fallback: string): Pro
 }
 
 export default function TransportCustomerInvoicesPage() {
+    const { t } = useLanguage();
     const [orders, setOrders] = useState<Order[]>([]);
     const [trips, setTrips] = useState<Trip[]>([]);
     const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -191,14 +194,14 @@ export default function TransportCustomerInvoicesPage() {
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
             <Box>
-                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Customer Invoices</Typography>
-                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Issue transport invoices and track customer payments and balances.</Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Customer Invoices")}</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Issue transport invoices and track customer payments and balances.")}</Typography>
             </Box>
             <Button component={Link} href="/fleet/ready-to-bill" variant="contained" disableElevation endIcon={<ArrowRight size={16} aria-hidden />}
-                sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" } }}>Open Ready to Bill</Button>
+                sx={{ bgcolor: "#ECF4E9", color: "#193B2B", "&:hover": { bgcolor: "#FFFFFF" } }}>{t("Open Ready to Bill")}</Button>
         </Box>
 
-        <Box component="dl" aria-label="Invoice overview" sx={{
+        <Box component="dl" aria-label={t("Invoice overview")} sx={{
             m: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container customer-invoices (min-width: 720px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
         }}>
@@ -215,9 +218,9 @@ export default function TransportCustomerInvoicesPage() {
             </Box>)}
         </Box>
 
-        {loadError && <Alert severity={loaded ? "warning" : "error"}>{loadError}{loaded ? " Showing the last loaded records." : ""}</Alert>}
-        {actionError && <Alert severity="error" onClose={() => setActionError("")}>{actionError}</Alert>}
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+        {loadError && <Alert severity={loaded ? "warning" : "error"}><ProviderMessage message={loadError} />{loaded ? t(" Showing the last loaded records.") : ""}</Alert>}
+        {actionError && <Alert severity="error" onClose={() => setActionError("")}><ProviderMessage message={actionError} /></Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
 
         {loaded && <Box component="details" sx={{ ...panel, overflow: "hidden", "&[open] summary .manual-chevron": { transform: "rotate(180deg)" } }}>
             <Box component="summary" sx={{
@@ -227,10 +230,10 @@ export default function TransportCustomerInvoicesPage() {
             }}>
                 <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     <Box component="span" sx={iconTile}><FilePlus size={17} aria-hidden /></Box>
-                    <Typography component="span" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>Manual invoice entry</Typography>
+                    <Typography component="span" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{t("Manual invoice entry")}</Typography>
                 </Box>
                 <Box component="span" sx={{ display: "flex", alignItems: "center", gap: .75, color: "#214735" }}>
-                    <Chip component="span" size="small" label={`${number.format(readyOrders.length)} ready`} sx={{ bgcolor: "#E5EFE6", color: "#214735", fontWeight: 700 }} />
+                    <Chip component="span" size="small" label={t("{value1} ready", { value1: String(number.format(readyOrders.length)) })} sx={{ bgcolor: "#E5EFE6", color: "#214735", fontWeight: 700 }} />
                     <ChevronDown className="manual-chevron" size={17} aria-hidden />
                 </Box>
             </Box>
@@ -241,74 +244,71 @@ export default function TransportCustomerInvoicesPage() {
                 }}>
                     <Box sx={{ overflowWrap: "anywhere" }}>
                         <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{order.order_number} · {order.customer.name}</Typography>
-                        <Typography sx={muted}>{order.origin} → {order.destination} · Trip {tripById.get(order.trip_id ?? "")?.trip_number}</Typography>
+                        <Typography sx={muted}>{order.origin} → {order.destination}{t(" · Trip ")}{tripById.get(order.trip_id ?? "")?.trip_number}</Typography>
                     </Box>
                     <Box>
-                        <Typography sx={muted}>Agreed amount</Typography>
+                        <Typography sx={muted}>{t("Agreed amount")}</Typography>
                         <Typography sx={{ fontSize: ".875rem", fontWeight: 750 }}>{money(order.agreed_amount ?? "0")}</Typography>
                     </Box>
                     <Button size="small" variant="outlined" disabled={Boolean(busy)} aria-haspopup="dialog" sx={{ justifySelf: "start" }}
-                        onClick={() => { setDraftError(""); setDraftOrder(order); }}>Create draft invoice</Button>
+                        onClick={() => { setDraftError(""); setDraftOrder(order); }}>{t("Create draft invoice")}</Button>
                 </Box>)}
                 {readyOrders.length > 10 && readyOrdersPage.controls}
-            </> : <Typography sx={{ ...muted, px: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
-                No delivered orders with proof of delivery and an agreed amount are ready to invoice.
-            </Typography>}
+            </> : <Typography sx={{ ...muted, px: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>{t("No delivered orders with proof of delivery and an agreed amount are ready to invoice.")}</Typography>}
         </Box>}
 
         <Box component="section" aria-labelledby="customer-invoice-register" aria-busy={!loaded && !loadError} sx={{ ...panel, overflow: "hidden" }}>
             <Box component="header" sx={{ p: { xs: 1.5, sm: 2 } }}>
                 <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1.25 }}>
                     <Box>
-                        <Typography component="h2" id="customer-invoice-register" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Invoice register</Typography>
+                        <Typography component="h2" id="customer-invoice-register" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Invoice register")}</Typography>
                         {loaded && <Typography aria-live="polite" sx={muted}>
-                            {hasFilters ? `${number.format(filteredInvoices.length)} of ${number.format(invoices.length)} invoices`
+                            {hasFilters ? t("{value1} of {value2} invoices", { value1: String(number.format(filteredInvoices.length)), value2: String(number.format(invoices.length)) })
                                 : `${number.format(invoices.length)} ${invoices.length === 1 ? "invoice" : "invoices"}`}
                         </Typography>}
                     </Box>
                     <Box sx={{ flex: "1 1 380px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1 }}>
-                        <TextField size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder="Invoice, customer, order, or trip"
+                        <TextField size="small" value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Invoice, customer, order, or trip")}
                             slotProps={{ htmlInput: { "aria-label": "Search invoices" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
                             sx={{ minWidth: 0, flex: "1 1 210px", [wide]: { flex: "0 1 300px" } }} />
                         <UiSelect value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter invoice status">
-                            <option value="">All statuses</option>
-                            <option value="OVERDUE">Past due</option>
-                            {Object.entries(statuses).map(([key, status]) => <option key={key} value={key}>{status.label}</option>)}
+                            <option value="">{t("All statuses")}</option>
+                            <option value="OVERDUE">{t("Past due")}</option>
+                            {Object.entries(statuses).map(([key, status]) => <option key={key} value={key}>{t(status.label)}</option>)}
                         </UiSelect>
-                        {hasFilters && <Button size="small" onClick={() => { setSearch(""); setStatusFilter(""); }}>Clear filters</Button>}
+                        {hasFilters && <Button size="small" onClick={() => { setSearch(""); setStatusFilter(""); }}>{t("Clear filters")}</Button>}
                     </Box>
                 </Box>
                 <LiveData onRefresh={refresh} paused={Boolean(busy || draftOrder)} interval={20000} compact />
             </Box>
-            {!loaded && !loadError ? <ContentSkeleton variant="table" rows={5} label="Loading customer invoices" />
+            {!loaded && !loadError ? <ContentSkeleton variant="table" rows={5} label={t("Loading customer invoices")} />
                 : invoicesPage.rows.length > 0 ? <>
                     <InvoiceRegister invoices={invoicesPage.rows} accounts={accounts} today={today} busy={busy} collectionError={collectionError}
-                        onIssue={issueInvoice} onCollect={recordCollection} />
+                        onIssue={issueInvoice} onCollect={recordCollection} onCreditNoteIssued={applyInvoice} />
                     {filteredInvoices.length > 10 && invoicesPage.controls}
                 </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-                    {!loaded ? <EmptyState kind="error" title="Could not load invoices" actionLabel="Retry" onAction={() => void refresh().catch(() => {})} />
-                        : hasFilters ? <EmptyState kind="search" title="No matching invoices" description="Try a different invoice, customer, or status." />
-                        : <EmptyState title="No customer invoices yet" description="Invoices appear here after they are created from delivered orders." />}
+                    {!loaded ? <EmptyState kind="error" title={t("Could not load invoices")} actionLabel={t("Retry")} onAction={() => void refresh().catch(() => {})} />
+                        : hasFilters ? <EmptyState kind="search" title={t("No matching invoices")} description={t("Try a different invoice, customer, or status.")} />
+                        : <EmptyState title={t("No customer invoices yet")} description={t("Invoices appear here after they are created from delivered orders.")} />}
                 </Box>}
         </Box>
 
         <Dialog open={Boolean(draftOrder)} onClose={() => { if (!busy) setDraftOrder(null); }} fullWidth maxWidth="sm" aria-labelledby="draft-invoice-title">
             <DialogTitle id="draft-invoice-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
-                <Box component="span" sx={iconTile}><FilePlus size={18} aria-hidden /></Box> Create draft invoice
-            </DialogTitle>
+                <Box component="span" sx={iconTile}><FilePlus size={18} aria-hidden /></Box>{t(" Create draft invoice")}</DialogTitle>
             <DialogContent dividers>
                 {draftOrder && <Box component="form" id="draft-invoice-form" key={draftOrder.id} onSubmit={createInvoice} sx={{ display: "grid", gap: 1.5 }}>
                     <Typography sx={muted}>{draftOrder.order_number} · {draftOrder.customer.name} · {money(draftOrder.agreed_amount ?? "0")}</Typography>
-                    {draftError && <Alert severity="error">{draftError}</Alert>}
-                    <TextField autoFocus size="small" name="invoice_number" label="Customer invoice number" defaultValue={`TR-${draftOrder.order_number}`}
+                    {draftError && <Alert severity="error"><ProviderMessage message={draftError} /></Alert>}
+                    <TextField autoFocus size="small" name="invoice_number" label={t("Customer invoice number")} defaultValue={`TR-${draftOrder.order_number}`}
                         slotProps={{ htmlInput: { maxLength: 64 } }} />
-                    <TextField size="small" name="due_date" label="Payment due date" type="date" slotProps={{ inputLabel: { shrink: true } }} />
+                    <TextField size="small" name="due_date" label={t("Payment due date")} type="date" slotProps={{ inputLabel: { shrink: true } }} />
                 </Box>}
             </DialogContent>
             <DialogActions sx={{ px: 3, py: 1.5 }}>
-                <Button disabled={Boolean(busy)} onClick={() => setDraftOrder(null)}>Cancel</Button>
+                <Button disabled={Boolean(busy)} onClick={() => setDraftOrder(null)}>{t("Cancel")}</Button>
                 <Button type="submit" form="draft-invoice-form" variant="contained" disableElevation disabled={Boolean(busy)}>
-                    {busy ? "Creating…" : "Create draft"}
+                    {busy ? t("Creating…") : t("Create draft")}
                 </Button>
             </DialogActions>
         </Dialog>

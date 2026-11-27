@@ -1,0 +1,8 @@
+{
+  "cacheName": "kriyopay-offline-translation-v1",
+  "assetPath": "/api/provider-translation-assets/v1",
+  "runtimeModule": "/provider-translation-runtime.mjs?pack=v1",
+  "onnxModule": "/provider-translation-onnx.mjs?pack=v1",
+  "wasmFactory": "ort-wasm-simd-threaded.mjs",
+  "wasmBinary": "ort-wasm-simd-threaded.wasm"
+}

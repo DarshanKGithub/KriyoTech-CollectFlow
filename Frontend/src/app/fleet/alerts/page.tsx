@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { Alert, Box, Button, ButtonBase, InputAdornment, TextField, Typography } from "@mui/material";
 import NextLink from "next/link";
@@ -41,6 +43,7 @@ function alertAction(item: FleetAlert, access: NavigationAccess | null) {
 }
 
 function AlertRow({ item, access }: { item: FleetAlert; access: NavigationAccess | null }) {
+    const { t } = useLanguage();
     const action = alertAction(item, access);
     const Icon = item.kind === "TRUCK_MAINTENANCE_DUE" ? Wrench : item.kind === "TRUCK_DOCUMENT_EXPIRY" ? FileText
         : item.kind.includes("FUEL") ? Fuel : item.vehicle_id ? Truck : CircleAlert;
@@ -56,7 +59,7 @@ function AlertRow({ item, access }: { item: FleetAlert; access: NavigationAccess
             <Box sx={{ ...iconTile, bgcolor: "#F8ECD9", color: "#794310" }}><Icon size={17} aria-hidden /></Box>
             <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
                 <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750, lineHeight: 1.3 }}>{labelFor(item.kind)}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: .25 }}>{item.message}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: .25 }}><ProviderMessage message={item.message} /></Typography>
             </Box>
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: .5, alignItems: "center", minWidth: 0 }}>
@@ -72,11 +75,12 @@ function AlertRow({ item, access }: { item: FleetAlert; access: NavigationAccess
             sx={{
                 justifySelf: "end", maxWidth: "100%", bgcolor: "#F0F5ED", color: "#174C35", textAlign: "left", px: 1.25,
                 [wideQueue]: { gridColumn: 3 },
-            }}>{action.label}</Button>}
+            }}>{translateLabel(action.label, t)}</Button>}
     </Box>;
 }
 
 export default function TripAlertsPage() {
+    const { t } = useLanguage();
     const access = useContext(WorkspaceAccessContext);
     const [alerts, setAlerts] = useState<FleetAlert[]>([]);
     const [loaded, setLoaded] = useState(false);
@@ -141,11 +145,11 @@ export default function TripAlertsPage() {
             px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
-            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Trip alerts</Typography>
-            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>Review delivery delays, missing evidence, and issues across your trucks and trips.</Typography>
+            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Trip alerts")}</Typography>
+            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>{t("Review delivery delays, missing evidence, and issues across your trucks and trips.")}</Typography>
         </Box>
 
-        <Box component="section" aria-label="Filter alerts by source" sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: { xs: .75, sm: 1.5 } }}>
+        <Box component="section" aria-label={t("Filter alerts by source")} sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: { xs: .75, sm: 1.5 } }}>
             {metrics.map(({ scope: value, label, value: total, icon: Icon }) => <ButtonBase key={value} type="button"
                 disabled={!loaded} aria-pressed={scope === value} onClick={() => setScope(value)}
                 sx={{
@@ -166,35 +170,35 @@ export default function TripAlertsPage() {
             </ButtonBase>)}
         </Box>
 
-        {error && <Alert severity="warning">{error}{loaded ? " Showing the previously loaded alerts." : ""}</Alert>}
+        {error && <Alert severity="warning"><ProviderMessage message={error} />{loaded ? t(" Showing the previously loaded alerts.") : ""}</Alert>}
 
         <Box component="section" aria-labelledby="alert-queue-heading" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
             <Box component="header" sx={{ px: { xs: 1.5, sm: 2 }, pt: 1.5, pb: 1.25 }}>
                 <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .75, "& > div": { mt: 0 } }}>
                     <Box>
-                        <Typography id="alert-queue-heading" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Alert queue</Typography>
+                        <Typography id="alert-queue-heading" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Alert queue")}</Typography>
                         {loaded && <Typography variant="caption" color="text.secondary">
-                            {count.format(visible.length)} {visible.length === 1 ? "alert" : "alerts"} {filtered ? "shown" : "to review"}
+                            {count.format(visible.length)} {visible.length === 1 ? t("alert") : t("alerts")} {filtered ? t("shown") : t("to review")}
                         </Typography>}
                     </Box>
                     <LiveData compact onRefresh={load} paused={loading} interval={60000} />
                 </Box>
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(185px, 27%)" }, gap: 1, mt: 1.25 }}>
-                    <TextField fullWidth size="small" value={query} onChange={event => setQuery(event.target.value)} placeholder="Trip number, truck, or problem"
+                    <TextField fullWidth size="small" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Trip number, truck, or problem")}
                         slotProps={{ htmlInput: { "aria-label": "Search alerts" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }} />
                     <UiSelect className="w-full" aria-label="Filter by issue type" value={kind} onChange={event => setKind(event.target.value)}>
-                        <option value="">All issue types</option>
+                        <option value="">{t("All issue types")}</option>
                         {kinds.map(option => <option key={option} value={option}>{labelFor(option)}</option>)}
                     </UiSelect>
                 </Box>
-                {filtered && <Box sx={{ display: "flex", justifyContent: "flex-end", mt: .5 }}><Button size="small" onClick={clearFilters}>Clear filters</Button></Box>}
+                {filtered && <Box sx={{ display: "flex", justifyContent: "flex-end", mt: .5 }}><Button size="small" onClick={clearFilters}>{t("Clear filters")}</Button></Box>}
             </Box>
 
-            {loading && !loaded ? <ContentSkeleton variant="table" rows={4} label="Loading trip alerts" /> : pagination.rows.length ? <>
+            {loading && !loaded ? <ContentSkeleton variant="table" rows={4} label={t("Loading trip alerts")} /> : pagination.rows.length ? <>
                 <Box sx={{
                     ...queueRow, display: "none", py: .75, bgcolor: "#F6F8F2", borderTop: "1px solid", borderColor: "divider",
                     color: "#53685C", fontSize: ".75rem", fontWeight: 700, [wideQueue]: { ...queueRow[wideQueue], display: "grid" },
-                }}><span>Issue</span><span>Trip or truck</span><Box component="span" sx={{ textAlign: "right" }}>Action</Box></Box>
+                }}><span>{t("Issue")}</span><span>{t("Trip or truck")}</span><Box component="span" sx={{ textAlign: "right" }}>{t("Action")}</Box></Box>
                 <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
                     {pagination.rows.map(item => <AlertRow key={item.id} item={item} access={access} />)}
                 </Box>
@@ -204,10 +208,10 @@ export default function TripAlertsPage() {
                     {loaded && !filtered && !error ? <CheckCircle2 size={21} aria-hidden /> : <CircleAlert size={21} aria-hidden />}
                 </Box>
                 <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>
-                    {!loaded ? "Trip alerts unavailable" : filtered ? "No matching alerts" : error ? "No alerts in the previously loaded feed" : "All clear"}
+                    {!loaded ? t("Trip alerts unavailable") : filtered ? t("No matching alerts") : error ? t("No alerts in the previously loaded feed") : t("All clear")}
                 </Typography>
-                {loaded && (filtered ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>Show all alerts</Button>
-                    : !error && <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>There are no trip or truck alerts to review.</Typography>)}
+                {loaded && (filtered ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>{t("Show all alerts")}</Button>
+                    : !error && <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{t("There are no trip or truck alerts to review.")}</Typography>)}
             </Box>}
         </Box>
     </Box>;

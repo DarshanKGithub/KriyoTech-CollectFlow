@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
@@ -9,6 +11,7 @@ const field = "mt-1 block w-full rounded-lg border border-line bg-background px-
 export function TripPodDialog({ tripId, tripNumber, onClose, onSaved }: {
   tripId: string; tripNumber: string; onClose: () => void; onSaved: (message: string) => void;
 }) {
+  const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<number | null>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -82,28 +85,28 @@ export function TripPodDialog({ tripId, tripNumber, onClose, onSaved }: {
 
   return <Dialog open fullWidth maxWidth="sm" onClose={saving ? undefined : onClose} aria-labelledby="trip-pod-title">
     <form onSubmit={event => void submit(event)}>
-      <DialogTitle id="trip-pod-title">Proof of delivery · {tripNumber}</DialogTitle>
+      <DialogTitle id="trip-pod-title">{t("Proof of delivery · ")}{tripNumber}</DialogTitle>
       <DialogContent dividers>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium">Receiver name<input className={field} name="delivery_signature_name" required maxLength={160} /></label>
-          <label className="text-sm font-medium">Ending odometer (optional)<input className={field} name="odometer_end" type="number" min="0" step="0.01" /></label>
-          <label className="text-sm font-medium sm:col-span-2">Delivery photos (optional)<input className={field} name="photos" type="file" accept="image/jpeg,image/png" multiple /><span className="text-xs text-muted-foreground">Up to five JPEG or PNG files, 5 MB each.</span></label>
-          <label className="text-sm font-medium">Shortage (optional)<textarea className={field} name="shortage" rows={2} maxLength={500} placeholder="Item and quantity missing" /></label>
-          <label className="text-sm font-medium">Damage (optional)<textarea className={field} name="damage" rows={2} maxLength={500} placeholder="Item and condition" /></label>
+          <label className="text-sm font-medium">{t("Receiver name")}<input className={field} name="delivery_signature_name" required maxLength={160} /></label>
+          <label className="text-sm font-medium">{t("Ending odometer (optional)")}<input className={field} name="odometer_end" type="number" min="0" step="0.01" /></label>
+          <label className="text-sm font-medium sm:col-span-2">{t("Delivery photos (optional)")}<input className={field} name="photos" type="file" accept="image/jpeg,image/png" multiple /><span className="text-xs text-muted-foreground">{t("Up to five JPEG or PNG files, 5 MB each.")}</span></label>
+          <label className="text-sm font-medium">{t("Shortage (optional)")}<textarea className={field} name="shortage" rows={2} maxLength={500} placeholder={t("Item and quantity missing")} /></label>
+          <label className="text-sm font-medium">{t("Damage (optional)")}<textarea className={field} name="damage" rows={2} maxLength={500} placeholder={t("Item and condition")} /></label>
         </div>
         <div className="mt-4 flex items-center justify-between">
-          <span id="pod-signature-label" className="text-sm font-semibold">Receiver signature</span>
+          <span id="pod-signature-label" className="text-sm font-semibold">{t("Receiver signature")}</span>
           <Button type="button" size="small" disabled={!signed || saving} onClick={() => {
             const element = canvas.current;
             if (element) element.getContext("2d")?.clearRect(0, 0, element.width, element.height);
             setSigned(false);
-          }}>Clear</Button>
+          }}>{t("Clear")}</Button>
         </div>
         <canvas ref={canvas} width={800} height={200} aria-labelledby="pod-signature-label" className="block h-32 w-full touch-none rounded-lg border border-line bg-white"
           onPointerDown={draw} onPointerMove={draw} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} />
-        {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+        {error && <Alert severity="error" sx={{ mt: 2 }}><ProviderMessage message={error} /></Alert>}
       </DialogContent>
-      <DialogActions><Button type="button" disabled={saving} onClick={onClose}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !signed}>{saving ? "Saving…" : "Finish delivery and save POD"}</Button></DialogActions>
+      <DialogActions><Button type="button" disabled={saving} onClick={onClose}>{t("Cancel")}</Button><Button type="submit" variant="contained" disabled={saving || !signed}>{saving ? t("Saving…") : t("Finish delivery and save POD")}</Button></DialogActions>
     </form>
   </Dialog>;
 }

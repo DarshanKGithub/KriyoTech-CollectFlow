@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { EmptyState } from "@/components/empty-state";
 import { ContentSkeleton } from "@/components/content-skeleton";
@@ -34,6 +36,7 @@ const offerStatuses = {
 };
 
 export default function ReturnLoadsPage() {
+    const { t } = useLanguage();
     const [rows, setRows] = useState<Suggestion[]>([]);
     const [feedback, setFeedback] = useState<{ message: string; severity: "success" | "error" }>();
     const [loadError, setLoadError] = useState("");
@@ -118,18 +121,18 @@ export default function ReturnLoadsPage() {
     return <main className={styles.page}>
         <header className={styles.hero}>
             <div>
-                <h1>Return Loads</h1>
-                <p>Match open transport orders with trucks near their last delivery stop.</p>
+                <h1>{t("Return Loads")}</h1>
+                <p>{t("Match open transport orders with trucks near their last delivery stop.")}</p>
             </div>
             <div className={styles.actions}>
-                <AppLink href="/fleet/orders" className={styles.heroLink}>Transport orders <ArrowRight size={15} aria-hidden /></AppLink>
+                <AppLink href="/fleet/orders" className={styles.heroLink}>{t("Transport orders ")}<ArrowRight size={15} aria-hidden /></AppLink>
                 <button type="button" className={styles.heroButton} onClick={() => void load()} disabled={loading || busy || Boolean(actingOn)}>
-                    <RefreshCw size={15} aria-hidden />{busy ? "Refreshing…" : "Refresh matches"}
+                    <RefreshCw size={15} aria-hidden />{busy ? t("Refreshing…") : t("Refresh matches")}
                 </button>
             </div>
         </header>
 
-        <dl className={styles.metrics} aria-label="Return load summary">
+        <dl className={styles.metrics} aria-label={t("Return load summary")}>
             {metrics.map(({ label, value, icon: Icon }) => <div key={label} className={styles.metric}>
                 <span className={styles.iconTile}><Icon size={18} aria-hidden /></span>
                 <div><dt>{label}</dt><dd>{loaded ? value : "—"}</dd></div>
@@ -141,10 +144,10 @@ export default function ReturnLoadsPage() {
 
         <section aria-labelledby="return-load-matches" aria-busy={loading || busy} className={styles.matches}>
             <header className={styles.sectionHeader}>
-                <h2 id="return-load-matches">Suggested matches</h2>
-                <p>Review the route, load, truck capacity, and driver hours before assigning.</p>
+                <h2 id="return-load-matches">{t("Suggested matches")}</h2>
+                <p>{t("Review the route, load, truck capacity, and driver hours before assigning.")}</p>
             </header>
-            {loading ? <ContentSkeleton variant="table" rows={4} label="Finding possible return loads" /> : loaded && (
+            {loading ? <ContentSkeleton variant="table" rows={4} label={t("Finding possible return loads")} /> : loaded && (
                 rows.length > 0 ? rows.map(item => <ReturnLoadCard
                     key={item.id}
                     item={item}
@@ -153,7 +156,7 @@ export default function ReturnLoadsPage() {
                     onOffer={recordOffer}
                     onAction={offerAction}
                 />) : <div className={styles.card}>
-                    <EmptyState title="No return loads found" description="Matches appear when an open transport order has a pickup near a truck’s last delivery stop." />
+                    <EmptyState title={t("No return loads found")} description={t("Matches appear when an open transport order has a pickup near a truck’s last delivery stop.")} />
                 </div>
             )}
         </section>
@@ -167,6 +170,7 @@ function ReturnLoadCard({ item, busy, actingOn, onOffer, onAction }: {
     onOffer: (event: FormEvent<HTMLFormElement>, item: Suggestion) => Promise<void>;
     onAction: (item: Suggestion, action: "confirm" | "decline", form?: HTMLFormElement) => Promise<void>;
 }) {
+    const { t } = useLanguage();
     const { order, source_trip: trip, profitability, offer } = item;
     const status = offerStatuses[offer?.status ?? "SUGGESTED"];
     const disabled = busy || Boolean(actingOn);
@@ -182,81 +186,76 @@ function ReturnLoadCard({ item, busy, actingOn, onOffer, onAction }: {
                 </div>
             </div>
             <div className={styles.tags}>
-                <span className={`${styles.tag} ${styles.suggested}`}>{Math.round(item.location_match_score * 100)}% location match</span>
+                <span className={`${styles.tag} ${styles.suggested}`}>{Math.round(item.location_match_score * 100)}{t("% location match")}</span>
                 <span className={`${styles.tag} ${status.tone}`}>{status.label}</span>
             </div>
         </header>
 
         <div className={styles.details}>
             <section className={styles.detail}>
-                <h4><Truck size={16} aria-hidden /> Truck’s last stop</h4>
+                <h4><Truck size={16} aria-hidden />{t(" Truck’s last stop")}</h4>
                 <p className={styles.place}>{trip.destination}</p>
                 <p className={styles.meta}>{trip.vehicle} · {trip.driver}</p>
-                <p className={styles.meta}>Trip {trip.trip_number} · Delivered {dateTime.format(new Date(trip.delivered_at))}</p>
+                <p className={styles.meta}>{t("Trip ")}{trip.trip_number}{t(" · Delivered ")}{dateTime.format(new Date(trip.delivered_at))}</p>
             </section>
             <section className={styles.detail}>
-                <h4><MapPin size={16} aria-hidden /> Return route</h4>
+                <h4><MapPin size={16} aria-hidden />{t(" Return route")}</h4>
                 <p className={styles.route}><span>{order.origin}</span><ArrowRight size={15} role="img" aria-label="to" /><span>{order.destination}</span></p>
-                <p className={styles.meta}>{order.load_quantity ? `${order.load_quantity} ${order.load_unit}` : "Load size pending"}</p>
+                <p className={styles.meta}>{order.load_quantity ? `${order.load_quantity} ${order.load_unit}` : t("Load size pending")}</p>
                 <p className={styles.schedule}>
-                    <span>Pickup</span>
+                    <span>{t("Pickup")}</span>
                     <span className={`${styles.tag} ${order.pickup_due_at ? styles.positive : styles.caution}`}>{pickup}</span>
                 </p>
                 {item.availability_gap_minutes !== null && <p className={styles.meta}>
-                    {Number((item.availability_gap_minutes / 60).toFixed(1))} hr between delivery and pickup
-                </p>}
-                {item.historical_lane.median_travel_minutes !== null && <p className={styles.meta}>
-                    Typical travel time · {Number((item.historical_lane.median_travel_minutes / 60).toFixed(1))} hr
-                </p>}
+                    {Number((item.availability_gap_minutes / 60).toFixed(1))}{t(" hr between delivery and pickup")}</p>}
+                {item.historical_lane.median_travel_minutes !== null && <p className={styles.meta}>{t("Typical travel time · ")}{Number((item.historical_lane.median_travel_minutes / 60).toFixed(1))}{t(" hr")}</p>}
             </section>
             <section className={`${styles.detail} ${styles.financial}`}>
-                <h4><Wallet size={16} aria-hidden /> Freight &amp; profitability</h4>
+                <h4><Wallet size={16} aria-hidden />{t(" Freight & profitability")}</h4>
                 <dl className={styles.money}>
-                    <div><dt>Agreed freight</dt><dd>{order.agreed_amount === null ? "Pending" : currency.format(Number(order.agreed_amount))}</dd></div>
+                    <div><dt>{t("Agreed freight")}</dt><dd>{order.agreed_amount === null ? t("Pending") : currency.format(Number(order.agreed_amount))}</dd></div>
                     {profitability.status === "ESTIMATED" && <>
-                        <div><dt>Estimated cost</dt><dd>{profitability.estimated_cost === null ? "—" : currency.format(Number(profitability.estimated_cost))}</dd></div>
+                        <div><dt>{t("Estimated cost")}</dt><dd>{profitability.estimated_cost === null ? "—" : currency.format(Number(profitability.estimated_cost))}</dd></div>
                         {profitability.estimated_profit !== null && <div>
-                            <dt>Estimated profit</dt>
+                            <dt>{t("Estimated profit")}</dt>
                             <dd className={Number(profitability.estimated_profit) < 0 ? styles.loss : styles.profit}>{currency.format(Number(profitability.estimated_profit))}</dd>
                         </div>}
                     </>}
                 </dl>
                 {profitability.status === "ESTIMATED" ? <p className={styles.meta}>
-                    {profitability.estimated_margin_percent !== null && `${profitability.estimated_margin_percent}% margin · `}
-                    Based on {profitability.sample_count} similar trips
-                </p> : <p className={styles.meta}>More trip history is needed for a cost estimate.</p>}
-                <details className={styles.estimate}><summary>Estimate basis</summary><p>{profitability.basis}</p></details>
+                    {profitability.estimated_margin_percent !== null && t("{value1}% margin · ", { value1: String(profitability.estimated_margin_percent) })}{t("Based on ")}{profitability.sample_count}{t(" similar trips")}</p> : <p className={styles.meta}>{t("More trip history is needed for a cost estimate.")}</p>}
+                <details className={styles.estimate}><summary>{t("Estimate basis")}</summary><p>{profitability.basis}</p></details>
             </section>
         </div>
 
         {item.warnings.length > 0 && <aside className={styles.warnings}>
-            <h4><CircleAlert size={16} aria-hidden /> Check before assigning</h4>
-            <ul>{item.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+            <h4><CircleAlert size={16} aria-hidden />{t(" Check before assigning")}</h4>
+            <ul>{item.warnings.map(warning => <li key={warning}><ProviderMessage message={warning} /></li>)}</ul>
         </aside>}
 
         {offer?.status === "BOOKED" ? <div className={styles.booked}>
-            <p>Customer accepted. The truck and driver are assigned.</p>
-            <AppLink href="/fleet/dispatch" className={styles.primaryButton}>Open dispatch <ArrowRight size={15} aria-hidden /></AppLink>
+            <p>{t("Customer accepted. The truck and driver are assigned.")}</p>
+            <AppLink href="/fleet/dispatch" className={styles.primaryButton}>{t("Open dispatch ")}<ArrowRight size={15} aria-hidden /></AppLink>
         </div> : <div className={styles.offerArea}>
             <details className={styles.offerPanel}>
-                <summary>{offer?.status === "OFFERED" ? "Change customer offer" : "Make an offer"}<ChevronDown size={17} aria-hidden /></summary>
+                <summary>{offer?.status === "OFFERED" ? t("Change customer offer") : t("Make an offer")}<ChevronDown size={17} aria-hidden /></summary>
                 <form onSubmit={event => void onOffer(event, item)} className={styles.form}>
-                    <p className={styles.meta}>KriyoPay records the offer. Contact the customer through your usual channel.</p>
-                    <label>Offer amount (₹)<input name="amount" required type="number" min="0.01" step="0.01" defaultValue={offer?.proposed_amount || order.agreed_amount || ""} /></label>
-                    <label>Offer notes<input name="notes" maxLength={500} defaultValue={offer?.notes || ""} placeholder="Optional note" /></label>
-                    <button type="submit" disabled={disabled} className={styles.primaryButton}>{actingOn === `${item.id}:offer` ? "Saving…" : "Save offer"}</button>
+                    <p className={styles.meta}>{t("KriyoPay records the offer. Contact the customer through your usual channel.")}</p>
+                    <label>{t("Offer amount (₹)")}<input name="amount" required type="number" min="0.01" step="0.01" defaultValue={offer?.proposed_amount || order.agreed_amount || ""} /></label>
+                    <label>{t("Offer notes")}<input name="notes" maxLength={500} defaultValue={offer?.notes || ""} placeholder={t("Optional note")} /></label>
+                    <button type="submit" disabled={disabled} className={styles.primaryButton}>{actingOn === `${item.id}:offer` ? t("Saving…") : t("Save offer")}</button>
                 </form>
             </details>
             {offer?.status === "OFFERED" && <details className={styles.offerPanel}>
-                <summary>Record customer response<ChevronDown size={17} aria-hidden /></summary>
+                <summary>{t("Record customer response")}<ChevronDown size={17} aria-hidden /></summary>
                 <form onSubmit={event => { event.preventDefault(); void onAction(item, "confirm", event.currentTarget); }} className={styles.form}>
-                    <label>Accepted amount (₹)<input name="accepted_amount" required type="number" min="0.01" step="0.01" defaultValue={offer.proposed_amount} /></label>
-                    <label>Acceptance notes<input name="notes" maxLength={500} placeholder="Optional note" /></label>
-                    <label className={styles.check}><input name="customer_accepted" type="checkbox" required />Customer agreed to this amount.</label>
-                    <label className={styles.check}><input name="suitability_confirmed" type="checkbox" required />I checked the truck, load size, route rules, and driver hours.</label>
+                    <label>{t("Accepted amount (₹)")}<input name="accepted_amount" required type="number" min="0.01" step="0.01" defaultValue={offer.proposed_amount} /></label>
+                    <label>{t("Acceptance notes")}<input name="notes" maxLength={500} placeholder={t("Optional note")} /></label>
+                    <label className={styles.check}><input name="customer_accepted" type="checkbox" required />{t("Customer agreed to this amount.")}</label>
+                    <label className={styles.check}><input name="suitability_confirmed" type="checkbox" required />{t("I checked the truck, load size, route rules, and driver hours.")}</label>
                     <div className={styles.actions}>
-                        <button type="submit" disabled={disabled} className={styles.primaryButton}>{actingOn === `${item.id}:confirm` ? "Booking…" : "Confirm and assign"}</button>
-                        <button type="button" disabled={disabled} onClick={() => void onAction(item, "decline")} className={styles.secondaryButton}>{actingOn === `${item.id}:decline` ? "Saving…" : "Mark declined"}</button>
+                        <button type="submit" disabled={disabled} className={styles.primaryButton}>{actingOn === `${item.id}:confirm` ? t("Booking…") : t("Confirm and assign")}</button>
+                        <button type="button" disabled={disabled} onClick={() => void onAction(item, "decline")} className={styles.secondaryButton}>{actingOn === `${item.id}:decline` ? t("Saving…") : t("Mark declined")}</button>
                     </div>
                 </form>
             </details>}

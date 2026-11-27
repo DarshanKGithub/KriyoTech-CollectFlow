@@ -1,0 +1,99 @@
+\set ON_ERROR_STOP on
+
+\if :{?admin_email}
+\else
+\prompt 'Super Admin email: ' admin_email
+\endif
+
+BEGIN ISOLATION LEVEL READ COMMITTED;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+SELECT n.nspname AS crypto_schema
+FROM pg_catalog.pg_extension AS e
+JOIN pg_catalog.pg_namespace AS n ON n.oid = e.extnamespace
+WHERE e.extname = 'pgcrypto'
+\gset
+
+SET LOCAL search_path TO pg_catalog, :"crypto_schema";
+SELECT set_config('kriyopay.bootstrap_email', lower(trim(:'admin_email')), true)
+       AS normalized_email
+\gset
+
+DO $bootstrap$
+DECLARE
+    admin_email text := current_setting('kriyopay.bootstrap_email');
+    temporary_password text;
+    password_salt text;
+    password_key bytea;
+    hmac_round bytea;
+    derived_key bytea;
+    password_hash text;
+    rounds CONSTANT integer := 1000000;
+    new_user_id uuid := gen_random_uuid();
+    new_staff_id bigint;
+BEGIN
+    IF length(admin_email) > 150 OR admin_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' THEN
+        RAISE EXCEPTION 'Enter a valid Super Admin email of at most 150 characters';
+    END IF;
+
+    temporary_password := encode(gen_random_bytes(32), 'hex');
+    password_salt := encode(gen_random_bytes(16), 'hex');
+    password_key := convert_to(temporary_password, 'UTF8');
+
+    -- Django uses one 32-byte PBKDF2-HMAC-SHA256 block. The counter is 1 in big-endian order.
+    hmac_round := hmac(convert_to(password_salt, 'UTF8') || decode('00000001', 'hex'),
+                       password_key, 'sha256');
+    derived_key := hmac_round;
+    FOR round_index IN 2..rounds LOOP
+        hmac_round := hmac(hmac_round, password_key, 'sha256');
+        FOR byte_index IN 0..31 LOOP
+            derived_key := set_byte(derived_key, byte_index,
+                get_byte(derived_key, byte_index) # get_byte(hmac_round, byte_index));
+        END LOOP;
+    END LOOP;
+    password_hash := format('pbkdf2_sha256$%s$%s$%s', rounds, password_salt,
+                            encode(derived_key, 'base64'));
+
+    -- Serialize the first-account checks and inserts, after the expensive hash is ready.
+    LOCK TABLE public.accounts_user, public.admin_console_adminstaff IN SHARE ROW EXCLUSIVE MODE;
+    IF EXISTS (
+        SELECT 1 FROM public.admin_console_adminstaff WHERE role = 'SUPER_ADMIN' AND is_active
+    ) THEN
+        RAISE EXCEPTION 'An active KriyoPay Super Admin already exists';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM public.accounts_user WHERE lower(email) = admin_email OR username = admin_email
+    ) THEN
+        RAISE EXCEPTION 'That email or username already belongs to an account';
+    END IF;
+
+    INSERT INTO public.accounts_user (
+        id, username, email, password, first_name, last_name, is_active, is_staff,
+        is_superuser, date_joined
+    ) VALUES (
+        new_user_id, admin_email, admin_email, password_hash, '', '', true, false, false, now()
+    );
+
+    INSERT INTO public.admin_console_adminstaff (
+        user_id, role, is_active, mfa_enabled, mfa_enforced, created_at
+    ) VALUES (
+        new_user_id, 'SUPER_ADMIN', true, false, false, now()
+    ) RETURNING id INTO new_staff_id;
+
+    INSERT INTO public.admin_console_adminauditlog (
+        id, actor_id, actor_role, action, object_type, object_id, reason, metadata, created_at
+    ) VALUES (
+        gen_random_uuid(), new_user_id, 'SUPER_ADMIN', 'INITIAL_SUPER_ADMIN_BOOTSTRAPPED',
+        'AdminStaff', new_staff_id::text, '', jsonb_build_object('email', admin_email), now()
+    );
+
+    -- Hold the plaintext in this connection only so it can be shown after commit.
+    PERFORM set_config('kriyopay.bootstrap_password', temporary_password, false);
+END;
+$bootstrap$;
+
+COMMIT;
+
+SELECT :'normalized_email' AS email,
+       current_setting('kriyopay.bootstrap_password') AS temporary_password;
+RESET kriyopay.bootstrap_password;

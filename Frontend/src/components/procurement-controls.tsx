@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 import { UiAlert, UiBox, UiButton, UiDetails, UiForm, UiH2, UiH3, UiInput, UiLabel, UiModal, UiSection, UiSelect, UiSmall, UiSpan, UiStrong, UiSummary, UiText } from "@/components/product-ui";
 import { FormEvent, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
@@ -223,6 +225,7 @@ const messageOf = (data: {
 export function ProcurementControls({ kind }: {
     kind: "po" | "grn";
 }) {
+    const { t } = useLanguage();
     const [vendors, setVendors] = useState<Vendor[]>([]);
     const [branches, setBranches] = useState<Branch[]>([]);
     const [selectedBranchFilter, setSelectedBranchFilter] = useState("");
@@ -493,79 +496,79 @@ export function ProcurementControls({ kind }: {
     return (
         <UiSection className="mt-6 w-full min-w-0 space-y-5 px-5">
             <UiBox id="po-editor" className="rounded-xl border border-line bg-white p-5">
-                <UiH2 className="text-sm font-bold">{kind === "po" ? (editingPO ? `Edit draft ${editingPO.number}` : "Create a purchase order") : "Record a goods receipt"}</UiH2>
-                <UiText className="mt-1 text-xs text-slate-500">{kind === "po" ? "Create multi-line drafts with branch assignment, then submit for separate finance approval. Every saved edit records a numbered snapshot and reason." : "Only approved purchase orders can be received into warehouse stock. Prior receipts reduce each line balance."}</UiText>
+                <UiH2 className="text-sm font-bold">{kind === "po" ? (editingPO ? t("Edit draft {value1}", { value1: String(editingPO.number) }) : t("Create a purchase order")) : t("Record a goods receipt")}</UiH2>
+                <UiText className="mt-1 text-xs text-slate-500">{kind === "po" ? t("Create multi-line drafts with branch assignment, then submit for separate finance approval. Every saved edit records a numbered snapshot and reason.") : t("Only approved purchase orders can be received into warehouse stock. Prior receipts reduce each line balance.")}</UiText>
                 {kind === "po" ? (
                     <UiForm onSubmit={savePO} className="mt-4 space-y-4">
                         <UiBox className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <UiSelect required value={vendorId} onChange={event => setVendorId(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm">
-                                <option value="">Select vendor</option>
+                                <option value="">{t("Select vendor")}</option>
                                 {vendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
                             </UiSelect>
-                            <UiInput required disabled={!!editingPO} placeholder="PO number" value={poNumber} onChange={event => setPoNumber(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm disabled:bg-slate-50"/>
-                            <UiInput type="date" aria-label="PO order date" value={orderDate} onChange={event => setOrderDate(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm"/>
+                            <UiInput required disabled={!!editingPO} placeholder={t("PO number")} value={poNumber} onChange={event => setPoNumber(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm disabled:bg-slate-50"/>
+                            <UiInput type="date" aria-label={t("PO order date")} value={orderDate} onChange={event => setOrderDate(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm"/>
                             <UiSelect aria-label="Delivery branch" value={branchId} onChange={event => setBranchId(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm">
-                                <option value="">Default branch</option>
+                                <option value="">{t("Default branch")}</option>
                                 {branches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
                             </UiSelect>
                         </UiBox>
                         <UiBox className="space-y-2">
                             {lines.map((line, index) => (
                                 <UiBox key={line.key} className="grid gap-2 rounded-lg border border-line bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_1fr_auto]">
-                                    <UiInput required aria-label={`Description for PO line ${index + 1}`} placeholder="Item or service description" value={line.description} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, description: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiInput aria-label={`Item code for PO line ${index + 1}`} placeholder="Item code" value={line.item_code} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, item_code: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiInput aria-label={`HSN or SAC for PO line ${index + 1}`} placeholder="HSN / SAC" value={line.hsn_sac} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, hsn_sac: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiInput required type="number" min="0.000001" step="any" aria-label={`Quantity for PO line ${index + 1}`} placeholder="Qty" value={line.quantity} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, quantity: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiInput required type="number" min="0" step="any" aria-label={`Rate for PO line ${index + 1}`} placeholder="Rate" value={line.rate} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, rate: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiInput type="number" min="0" max="100" step="any" aria-label={`GST percent for PO line ${index + 1}`} placeholder="GST %" value={line.gst_rate} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, gst_rate: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiInput aria-label={`Unit of measure for PO line ${index + 1}`} placeholder="UOM" value={line.uom} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, uom: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
-                                    <UiButton type="button" disabled={lines.length === 1} onClick={() => setLines(old => old.filter((_, i) => i !== index))} aria-label={`Remove PO line ${index + 1}`} className="rounded border border-line bg-white px-3 py-2 text-xs disabled:opacity-40">Remove</UiButton>
+                                    <UiInput required aria-label={t("Description for PO line {value1}", { value1: String(index + 1) })} placeholder={t("Item or service description")} value={line.description} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, description: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiInput aria-label={t("Item code for PO line {value1}", { value1: String(index + 1) })} placeholder={t("Item code")} value={line.item_code} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, item_code: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiInput aria-label={t("HSN or SAC for PO line {value1}", { value1: String(index + 1) })} placeholder="HSN / SAC" value={line.hsn_sac} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, hsn_sac: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiInput required type="number" min="0.000001" step="any" aria-label={t("Quantity for PO line {value1}", { value1: String(index + 1) })} placeholder={t("Qty")} value={line.quantity} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, quantity: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiInput required type="number" min="0" step="any" aria-label={t("Rate for PO line {value1}", { value1: String(index + 1) })} placeholder={t("Rate")} value={line.rate} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, rate: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiInput type="number" min="0" max="100" step="any" aria-label={t("GST percent for PO line {value1}", { value1: String(index + 1) })} placeholder="GST %" value={line.gst_rate} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, gst_rate: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiInput aria-label={t("Unit of measure for PO line {value1}", { value1: String(index + 1) })} placeholder="UOM" value={line.uom} onChange={event => setLines(old => old.map((item, i) => i === index ? { ...item, uom: event.target.value } : item))} className="rounded border border-line bg-white px-2.5 py-2 text-sm"/>
+                                    <UiButton type="button" disabled={lines.length === 1} onClick={() => setLines(old => old.filter((_, i) => i !== index))} aria-label={t("Remove PO line {value1}", { value1: String(index + 1) })} className="rounded border border-line bg-white px-3 py-2 text-xs disabled:opacity-40">{t("Remove")}</UiButton>
                                 </UiBox>
                             ))}
                         </UiBox>
-                        <UiButton type="button" disabled={lines.length >= 50} onClick={() => setLines(old => [...old, newLine()])} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold disabled:opacity-50">Add line</UiButton>
+                        <UiButton type="button" disabled={lines.length >= 50} onClick={() => setLines(old => [...old, newLine()])} className="rounded-lg border border-line px-3 py-2 text-xs font-semibold disabled:opacity-50">{t("Add line")}</UiButton>
                         {editingPO && (
-                            <UiLabel className="block text-xs font-semibold">Change reason<UiInput required minLength={8} maxLength={500} value={changeNote} onChange={event => setChangeNote(event.target.value)} placeholder="Explain what changed and why" className="mt-1.5 min-h-10 w-full rounded-lg border border-line px-3 text-sm font-normal"/></UiLabel>
+                            <UiLabel className="block text-xs font-semibold">{t("Change reason")}<UiInput required minLength={8} maxLength={500} value={changeNote} onChange={event => setChangeNote(event.target.value)} placeholder={t("Explain what changed and why")} className="mt-1.5 min-h-10 w-full rounded-lg border border-line px-3 text-sm font-normal"/></UiLabel>
                         )}
                         <UiBox className="flex flex-wrap gap-2">
-                            <UiButton disabled={busy} className="rounded-lg bg-forest px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : editingPO ? `Save revision ${editingPO.revision + 1}` : "Save draft"}</UiButton>
-                            {editingPO && <UiButton type="button" onClick={cancelEdit} className="rounded-lg border border-line px-4 py-2 text-xs font-semibold">Cancel edit</UiButton>}
+                            <UiButton disabled={busy} className="rounded-lg bg-forest px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? t("Saving…") : editingPO ? t("Save revision {value1}", { value1: String(editingPO.revision + 1) }) : t("Save draft")}</UiButton>
+                            {editingPO && <UiButton type="button" onClick={cancelEdit} className="rounded-lg border border-line px-4 py-2 text-xs font-semibold">{t("Cancel edit")}</UiButton>}
                         </UiBox>
                     </UiForm>
                 ) : (
                     <UiForm onSubmit={createGRN} className="mt-4 space-y-3">
                         <UiBox className="grid gap-3 md:grid-cols-3">
                             <UiSelect required value={poId} onChange={event => { setPoId(event.target.value); setReceipts({}); }} className="rounded-lg border border-line px-3 py-2 text-sm">
-                                <option value="">Select approved PO</option>
+                                <option value="">{t("Select approved PO")}</option>
                                 {pos.filter(po => po.status === "APPROVED").map(po => <option key={po.id} value={po.id}>{po.number} · {po.vendor} {po.branch_name ? `(${po.branch_name})` : ""}</option>)}
                             </UiSelect>
-                            <UiInput required placeholder="GRN number" value={grnNumber} onChange={event => setGrnNumber(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm"/>
-                            <UiButton disabled={busy || !poId} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Record receipt</UiButton>
+                            <UiInput required placeholder={t("GRN number")} value={grnNumber} onChange={event => setGrnNumber(event.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm"/>
+                            <UiButton disabled={busy || !poId} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("Record receipt")}</UiButton>
                         </UiBox>
                         {pos.find(po => po.id === poId)?.lines.map(line => (
                             <UiLabel key={line.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-                                <UiSpan>{line.description} <UiSmall className="text-slate-400">Ordered {line.quantity} · received {line.received_quantity} · remaining {line.remaining_quantity}</UiSmall></UiSpan>
-                                <UiInput type="number" min="0" max={Math.max(0, Number(line.maximum_receivable_quantity) - Number(line.received_quantity))} step="any" placeholder="Qty received" aria-label={`Received quantity for ${line.description}`} value={receipts[line.id] || ""} onChange={event => setReceipts(old => ({ ...old, [line.id]: event.target.value }))} className="w-36 rounded border border-line px-2 py-1.5"/>
+                                <UiSpan>{line.description} <UiSmall className="text-slate-400">{t("Ordered ")}{line.quantity}{t(" · received ")}{line.received_quantity}{t(" · remaining ")}{line.remaining_quantity}</UiSmall></UiSpan>
+                                <UiInput type="number" min="0" max={Math.max(0, Number(line.maximum_receivable_quantity) - Number(line.received_quantity))} step="any" placeholder={t("Qty received")} aria-label={t("Received quantity for {value1}", { value1: String(line.description) })} value={receipts[line.id] || ""} onChange={event => setReceipts(old => ({ ...old, [line.id]: event.target.value }))} className="w-36 rounded border border-line px-2 py-1.5"/>
                             </UiLabel>
                         ))}
                     </UiForm>
                 )}
-                {notice && <UiAlert role="status" className="mt-3 text-xs text-slate-600">{notice}</UiAlert>}
+                {notice && <UiAlert role="status" className="mt-3 text-xs text-slate-600"><ProviderMessage message={notice} /></UiAlert>}
             </UiBox>
 
             {kind === "po" && (
                 <UiBox className="rounded-xl border border-line bg-white p-5">
                     <UiBox className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-                        <UiH2 className="text-sm font-bold">Approval queue</UiH2>
+                        <UiH2 className="text-sm font-bold">{t("Approval queue")}</UiH2>
                         <UiBox className="flex items-center gap-2">
-                            <UiSmall className="text-slate-500 font-medium">Branch filter:</UiSmall>
+                            <UiSmall className="text-slate-500 font-medium">{t("Branch filter:")}</UiSmall>
                             <UiSelect
                                 aria-label="Filter POs by branch"
                                 value={selectedBranchFilter}
                                 onChange={event => handleBranchFilterChange(event.target.value)}
                                 className="rounded-lg border border-line px-2.5 py-1 text-xs"
                             >
-                                <option value="">All branches</option>
+                                <option value="">{t("All branches")}</option>
                                 {branches.map(b => (
                                     <option key={b.id} value={b.id}>{b.name}</option>
                                 ))}
@@ -579,7 +582,7 @@ export function ProcurementControls({ kind }: {
                                 <UiBox className="flex flex-wrap items-center justify-between gap-3">
                                     <UiSpan className="flex flex-wrap items-center gap-2">
                                         <UiStrong>{po.number}</UiStrong> · {po.vendor}
-                                        <UiSmall className="text-slate-500">{po.status.replaceAll("_", " ")} · rev {po.revision}</UiSmall>
+                                        <UiSmall className="text-slate-500">{po.status.replaceAll("_", " ")}{t(" · rev ")}{po.revision}</UiSmall>
                                         {po.branch_name && (
                                             <UiSpan className="inline-flex items-center gap-1 rounded bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
                                                 <Building2 size={12} className="inline shrink-0" />
@@ -594,23 +597,21 @@ export function ProcurementControls({ kind }: {
                                             disabled={loadingDetail}
                                             className="rounded border px-2.5 py-1.5 text-xs inline-flex items-center gap-1"
                                         >
-                                            <Eye size={13} />
-                                            View &amp; Print
-                                        </UiButton>
+                                            <Eye size={13} />{t("View & Print")}</UiButton>
                                         {po.status === "DRAFT" && (
                                             <>
-                                                <UiButton onClick={() => editPO(po)} className="rounded border px-3 py-1.5 text-xs">Edit draft</UiButton>
-                                                <UiButton onClick={() => void poAction(po.id, "submit")} className="rounded border px-3 py-1.5 text-xs">Submit</UiButton>
+                                                <UiButton onClick={() => editPO(po)} className="rounded border px-3 py-1.5 text-xs">{t("Edit draft")}</UiButton>
+                                                <UiButton onClick={() => void poAction(po.id, "submit")} className="rounded border px-3 py-1.5 text-xs">{t("Submit")}</UiButton>
                                             </>
                                         )}
                                         {po.status === "PENDING_APPROVAL" && (
                                             <>
-                                                <UiButton onClick={() => void poAction(po.id, "approve")} className="rounded bg-forest px-3 py-1.5 text-xs text-white">Approve</UiButton>
-                                                <UiButton onClick={() => void poAction(po.id, "reject")} className="rounded border px-3 py-1.5 text-xs">Reject</UiButton>
+                                                <UiButton onClick={() => void poAction(po.id, "approve")} className="rounded bg-forest px-3 py-1.5 text-xs text-white">{t("Approve")}</UiButton>
+                                                <UiButton onClick={() => void poAction(po.id, "reject")} className="rounded border px-3 py-1.5 text-xs">{t("Reject")}</UiButton>
                                             </>
                                         )}
                                         <UiButton onClick={() => void toggleHistory(po)} className="rounded border px-3 py-1.5 text-xs">
-                                            {historyOpen === po.id ? "Hide history" : "Version history"}
+                                            {historyOpen === po.id ? t("Hide history") : t("Version history")}
                                         </UiButton>
                                     </UiSpan>
                                 </UiBox>
@@ -618,21 +619,21 @@ export function ProcurementControls({ kind }: {
                                     <UiBox className="mt-3 space-y-2 rounded-lg bg-slate-50 p-3">
                                         {(history[po.id] || []).map(revision => (
                                             <UiDetails key={revision.revision} className="rounded border border-line bg-white p-3">
-                                                <UiSummary className="cursor-pointer text-xs font-semibold">Revision {revision.revision} · {revision.action.toLowerCase()} · {new Date(revision.created_at).toLocaleString()}</UiSummary>
-                                                <UiText className="mt-2 text-[11px] text-slate-500">{revision.change_note || "No change note"} · {revision.changed_by || "System import"} · {revision.snapshot.vendor_name} · {revision.snapshot.lines.length} line(s){revision.snapshot.branch_name ? ` · Branch: ${revision.snapshot.branch_name}` : ""}</UiText>
+                                                <UiSummary className="cursor-pointer text-xs font-semibold">{t("Revision ")}{revision.revision} · {revision.action.toLowerCase()} · {new Date(revision.created_at).toLocaleString()}</UiSummary>
+                                                <UiText className="mt-2 text-[11px] text-slate-500">{revision.change_note || t("No change note")} · {revision.changed_by || t("System import")} · {revision.snapshot.vendor_name} · {revision.snapshot.lines.length}{t(" line(s)")}{revision.snapshot.branch_name ? t(" · Branch: {value1}", { value1: String(revision.snapshot.branch_name) }) : ""}</UiText>
                                                 <ul className="mt-2 space-y-1 text-[11px] text-slate-600">
                                                     {revision.snapshot.lines.map((line, index) => (
-                                                        <li key={`${revision.revision}-${index}`}>{line.description} · qty {line.quantity} · rate ₹{line.rate} · GST {line.gst_rate}%</li>
+                                                        <li key={`${revision.revision}-${index}`}>{line.description} · qty {line.quantity}{t(" · rate ₹")}{line.rate} · GST {line.gst_rate}%</li>
                                                     ))}
                                                 </ul>
                                             </UiDetails>
                                         ))}
-                                        {!history[po.id]?.length && <UiText className="text-xs text-slate-500">No version snapshots available.</UiText>}
+                                        {!history[po.id]?.length && <UiText className="text-xs text-slate-500">{t("No version snapshots available.")}</UiText>}
                                     </UiBox>
                                 )}
                             </UiBox>
                         ))}
-                        {!pos.length && <UiText className="py-5 text-xs text-slate-500">No purchase orders found for the selected view.</UiText>}
+                        {!pos.length && <UiText className="py-5 text-xs text-slate-500">{t("No purchase orders found for the selected view.")}</UiText>}
                     </UiBox>
                 </UiBox>
             )}
@@ -640,16 +641,16 @@ export function ProcurementControls({ kind }: {
             {kind === "grn" && (
                 <UiBox className="rounded-xl border border-line bg-white p-5">
                     <UiBox className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-                        <UiH2 className="text-sm font-bold">Receipts &amp; Quality Inspection</UiH2>
+                        <UiH2 className="text-sm font-bold">{t("Receipts & Quality Inspection")}</UiH2>
                         <UiBox className="flex items-center gap-2">
-                            <UiSmall className="text-slate-500 font-medium">Branch filter:</UiSmall>
+                            <UiSmall className="text-slate-500 font-medium">{t("Branch filter:")}</UiSmall>
                             <UiSelect
                                 aria-label="Filter GRNs by branch"
                                 value={selectedBranchFilter}
                                 onChange={event => handleBranchFilterChange(event.target.value)}
                                 className="rounded-lg border border-line px-2.5 py-1 text-xs"
                             >
-                                <option value="">All branches</option>
+                                <option value="">{t("All branches")}</option>
                                 {branches.map(b => (
                                     <option key={b.id} value={b.id}>{b.name}</option>
                                 ))}
@@ -664,8 +665,7 @@ export function ProcurementControls({ kind }: {
                                     <UiSpan className="flex flex-wrap items-center gap-2">
                                         <UiStrong>{grn.number}</UiStrong> · {grn.vendor}
                                         {grn.purchase_order_number && (
-                                            <UiSpan className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                                                PO: {grn.purchase_order_number}
+                                            <UiSpan className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">{t("PO: ")}{grn.purchase_order_number}
                                             </UiSpan>
                                         )}
                                         {grn.branch_name && (
@@ -675,7 +675,7 @@ export function ProcurementControls({ kind }: {
                                             </UiSpan>
                                         )}
                                         <UiSmall className="text-slate-500">
-                                            {grn.received_at ? `Inward: ${grn.received_at}` : "Pending inward"}
+                                            {grn.received_at ? t("Inward: {value1}", { value1: String(grn.received_at) }) : t("Pending inward")}
                                         </UiSmall>
                                     </UiSpan>
 
@@ -686,9 +686,7 @@ export function ProcurementControls({ kind }: {
                                             disabled={loadingDetail}
                                             className="rounded border px-2.5 py-1.5 text-xs inline-flex items-center gap-1"
                                         >
-                                            <Eye size={13} />
-                                            View &amp; Inward Slip
-                                        </UiButton>
+                                            <Eye size={13} />{t("View & Inward Slip")}</UiButton>
                                         <UiSelect
                                             aria-label={`Quality status for ${grn.number}`}
                                             value={grn.quality_status}
@@ -702,13 +700,12 @@ export function ProcurementControls({ kind }: {
                                     </UiSpan>
                                 </UiBox>
                                 {grn.quality_note && (
-                                    <UiText className="mt-1.5 text-xs text-slate-500 italic pl-1">
-                                        Inspection note: &ldquo;{grn.quality_note}&rdquo;
+                                    <UiText className="mt-1.5 text-xs text-slate-500 italic pl-1">{t("Inspection note: “")}{grn.quality_note}&rdquo;
                                     </UiText>
                                 )}
                             </UiBox>
                         ))}
-                        {!grns.length && <UiText className="py-5 text-xs text-slate-500">No goods receipts found for the selected view.</UiText>}
+                        {!grns.length && <UiText className="py-5 text-xs text-slate-500">{t("No goods receipts found for the selected view.")}</UiText>}
                     </UiBox>
                 </UiBox>
             )}
@@ -730,8 +727,7 @@ export function ProcurementControls({ kind }: {
                                         {viewingPODetail.status.replaceAll("_", " ")}
                                     </UiSpan>
                                 </UiBox>
-                                <UiText className="mt-1 text-xs text-slate-500">
-                                    Order Date: {viewingPODetail.order_date || "Not specified"} · Created: {new Date(viewingPODetail.created_at).toLocaleDateString()}
+                                <UiText className="mt-1 text-xs text-slate-500">{t("Order Date: ")}{viewingPODetail.order_date || t("Not specified")}{t(" · Created: ")}{new Date(viewingPODetail.created_at).toLocaleDateString()}
                                 </UiText>
                             </UiBox>
                             <UiBox className="flex items-center gap-2">
@@ -742,38 +738,36 @@ export function ProcurementControls({ kind }: {
                                     className="rounded-lg bg-forest px-3.5 py-1.5 text-xs font-semibold text-white inline-flex items-center gap-1.5"
                                 >
                                     <Printer size={14} />
-                                    {printingPOId === viewingPODetail.id ? "Opening…" : "Print / PDF"}
+                                    {printingPOId === viewingPODetail.id ? t("Opening…") : t("Print / PDF")}
                                 </UiButton>
                                 <UiButton
                                     type="button"
                                     onClick={() => setViewingPODetail(null)}
                                     className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1"
                                 >
-                                    <X size={14} />
-                                    Close
-                                </UiButton>
+                                    <X size={14} />{t("Close")}</UiButton>
                             </UiBox>
                         </UiBox>
 
                         <UiBox className="grid gap-4 sm:grid-cols-2">
                             <UiBox className="rounded-lg border border-line bg-slate-50 p-3.5 text-xs space-y-1">
-                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">Vendor / Supplier</UiText>
+                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">{t("Vendor / Supplier")}</UiText>
                                 <UiText className="font-semibold text-sm text-slate-900">{viewingPODetail.vendor.name}</UiText>
-                                <UiText className="text-slate-600">GSTIN: {viewingPODetail.vendor.gstin || "Unregistered"}</UiText>
+                                <UiText className="text-slate-600">GSTIN: {viewingPODetail.vendor.gstin || t("Unregistered")}</UiText>
                                 {viewingPODetail.vendor.pan && <UiText className="text-slate-600">PAN: {viewingPODetail.vendor.pan}</UiText>}
-                                {viewingPODetail.vendor.state_code && <UiText className="text-slate-600">State Code: {viewingPODetail.vendor.state_code}</UiText>}
-                                {viewingPODetail.vendor.msme_type && <UiText className="text-slate-600">MSME: {viewingPODetail.vendor.msme_type}</UiText>}
+                                {viewingPODetail.vendor.state_code && <UiText className="text-slate-600">{t("State Code: ")}{viewingPODetail.vendor.state_code}</UiText>}
+                                {viewingPODetail.vendor.msme_type && <UiText className="text-slate-600">{t("MSME: ")}{viewingPODetail.vendor.msme_type}</UiText>}
                             </UiBox>
 
                             <UiBox className="rounded-lg border border-line bg-slate-50 p-3.5 text-xs space-y-1">
-                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">Delivery Branch / Location</UiText>
+                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">{t("Delivery Branch / Location")}</UiText>
                                 <UiText className="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
                                     <Building2 size={15} className="text-forest" />
-                                    {viewingPODetail.branch ? viewingPODetail.branch.name : "Corporate / Main Branch"}
+                                    {viewingPODetail.branch ? viewingPODetail.branch.name : t("Corporate / Main Branch")}
                                 </UiText>
-                                <UiText className="text-slate-600">Branch Code: {viewingPODetail.branch ? viewingPODetail.branch.code : "main"}</UiText>
+                                <UiText className="text-slate-600">{t("Branch Code: ")}{viewingPODetail.branch ? viewingPODetail.branch.code : t("main")}</UiText>
                                 <UiText className="text-slate-600">
-                                    {viewingPODetail.approved_by ? `Approved by: ${viewingPODetail.approved_by}` : viewingPODetail.created_by ? `Created by: ${viewingPODetail.created_by}` : "System registered"}
+                                    {viewingPODetail.approved_by ? t("Approved by: {value1}", { value1: String(viewingPODetail.approved_by) }) : viewingPODetail.created_by ? t("Created by: {value1}", { value1: String(viewingPODetail.created_by) }) : t("System registered")}
                                 </UiText>
                             </UiBox>
                         </UiBox>
@@ -783,13 +777,13 @@ export function ProcurementControls({ kind }: {
                                 <thead className="bg-slate-100 text-slate-700 uppercase font-semibold text-[10px]">
                                     <tr>
                                         <th className="p-2.5">#</th>
-                                        <th className="p-2.5">Description</th>
-                                        <th className="p-2.5">Item / HSN</th>
-                                        <th className="p-2.5 text-right">Qty</th>
-                                        <th className="p-2.5 text-right">Rate</th>
-                                        <th className="p-2.5 text-right">Taxable</th>
+                                        <th className="p-2.5">{t("Description")}</th>
+                                        <th className="p-2.5">{t("Item / HSN")}</th>
+                                        <th className="p-2.5 text-right">{t("Qty")}</th>
+                                        <th className="p-2.5 text-right">{t("Rate")}</th>
+                                        <th className="p-2.5 text-right">{t("Taxable")}</th>
                                         <th className="p-2.5 text-right">GST %</th>
-                                        <th className="p-2.5 text-right">Total</th>
+                                        <th className="p-2.5 text-right">{t("Total")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line bg-white">
@@ -812,7 +806,7 @@ export function ProcurementControls({ kind }: {
                         <UiBox className="flex justify-end">
                             <UiBox className="w-full sm:w-72 rounded-lg border border-line bg-slate-50 p-3 space-y-1.5 text-xs">
                                 <UiBox className="flex justify-between text-slate-600">
-                                    <UiSpan>Taxable Value</UiSpan>
+                                    <UiSpan>{t("Taxable Value")}</UiSpan>
                                     <UiStrong>₹{Number(viewingPODetail.totals.total_taxable_value).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</UiStrong>
                                 </UiBox>
                                 {Number(viewingPODetail.totals.total_cgst) > 0 && (
@@ -834,11 +828,11 @@ export function ProcurementControls({ kind }: {
                                     </UiBox>
                                 )}
                                 <UiBox className="flex justify-between text-slate-600 border-t border-line/60 pt-1">
-                                    <UiSpan>Total Tax</UiSpan>
+                                    <UiSpan>{t("Total Tax")}</UiSpan>
                                     <UiSpan>₹{Number(viewingPODetail.totals.total_tax).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</UiSpan>
                                 </UiBox>
                                 <UiBox className="flex justify-between text-forest font-bold text-sm border-t border-line pt-1">
-                                    <UiSpan>Grand Total</UiSpan>
+                                    <UiSpan>{t("Grand Total")}</UiSpan>
                                     <UiSpan>₹{Number(viewingPODetail.totals.grand_total).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</UiSpan>
                                 </UiBox>
                             </UiBox>
@@ -846,7 +840,7 @@ export function ProcurementControls({ kind }: {
 
                         {viewingPODetail.grns.length > 0 && (
                             <UiBox className="rounded-lg border border-line p-3">
-                                <UiH3 className="text-xs font-bold text-slate-700">Linked Goods Receipts (GRNs)</UiH3>
+                                <UiH3 className="text-xs font-bold text-slate-700">{t("Linked Goods Receipts (GRNs)")}</UiH3>
                                 <UiBox className="mt-2 space-y-1">
                                     {viewingPODetail.grns.map(g => (
                                         <UiBox key={g.id} className="flex items-center justify-between text-xs text-slate-600">
@@ -879,8 +873,7 @@ export function ProcurementControls({ kind }: {
                                         {viewingGRNDetail.quality_status}
                                     </UiSpan>
                                 </UiBox>
-                                <UiText className="mt-1 text-xs text-slate-500">
-                                    Inward Date: {viewingGRNDetail.received_at || "Not specified"} · PO: {viewingGRNDetail.purchase_order ? viewingGRNDetail.purchase_order.number : "Direct"}
+                                <UiText className="mt-1 text-xs text-slate-500">{t("Inward Date: ")}{viewingGRNDetail.received_at || t("Not specified")}{t(" · PO: ")}{viewingGRNDetail.purchase_order ? viewingGRNDetail.purchase_order.number : t("Direct")}
                                 </UiText>
                             </UiBox>
                             <UiBox className="flex items-center gap-2">
@@ -891,37 +884,35 @@ export function ProcurementControls({ kind }: {
                                     className="rounded-lg bg-forest px-3.5 py-1.5 text-xs font-semibold text-white inline-flex items-center gap-1.5"
                                 >
                                     <Printer size={14} />
-                                    {printingGRNId === viewingGRNDetail.id ? "Opening…" : "Print Inward Slip"}
+                                    {printingGRNId === viewingGRNDetail.id ? t("Opening…") : t("Print Inward Slip")}
                                 </UiButton>
                                 <UiButton
                                     type="button"
                                     onClick={() => setViewingGRNDetail(null)}
                                     className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1"
                                 >
-                                    <X size={14} />
-                                    Close
-                                </UiButton>
+                                    <X size={14} />{t("Close")}</UiButton>
                             </UiBox>
                         </UiBox>
 
                         <UiBox className="grid gap-4 sm:grid-cols-2">
                             <UiBox className="rounded-lg border border-line bg-slate-50 p-3.5 text-xs space-y-1">
-                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">Vendor / Supplier</UiText>
+                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">{t("Vendor / Supplier")}</UiText>
                                 <UiText className="font-semibold text-sm text-slate-900">{viewingGRNDetail.vendor.name}</UiText>
-                                <UiText className="text-slate-600">GSTIN: {viewingGRNDetail.vendor.gstin || "Unregistered"}</UiText>
+                                <UiText className="text-slate-600">GSTIN: {viewingGRNDetail.vendor.gstin || t("Unregistered")}</UiText>
                                 {viewingGRNDetail.vendor.pan && <UiText className="text-slate-600">PAN: {viewingGRNDetail.vendor.pan}</UiText>}
-                                {viewingGRNDetail.vendor.state_code && <UiText className="text-slate-600">State Code: {viewingGRNDetail.vendor.state_code}</UiText>}
+                                {viewingGRNDetail.vendor.state_code && <UiText className="text-slate-600">{t("State Code: ")}{viewingGRNDetail.vendor.state_code}</UiText>}
                             </UiBox>
 
                             <UiBox className="rounded-lg border border-line bg-slate-50 p-3.5 text-xs space-y-1">
-                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">Warehouse Location & Reference</UiText>
+                                <UiText className="font-bold uppercase tracking-wider text-[10px] text-slate-500">{t("Warehouse Location & Reference")}</UiText>
                                 <UiText className="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
                                     <Building2 size={15} className="text-forest" />
-                                    {viewingGRNDetail.branch ? viewingGRNDetail.branch.name : "Corporate / Main Warehouse"}
+                                    {viewingGRNDetail.branch ? viewingGRNDetail.branch.name : t("Corporate / Main Warehouse")}
                                 </UiText>
-                                <UiText className="text-slate-600">Branch Code: {viewingGRNDetail.branch ? viewingGRNDetail.branch.code : "main"}</UiText>
+                                <UiText className="text-slate-600">{t("Branch Code: ")}{viewingGRNDetail.branch ? viewingGRNDetail.branch.code : t("main")}</UiText>
                                 {viewingGRNDetail.purchase_order && (
-                                    <UiText className="text-slate-600">PO Number: <strong>{viewingGRNDetail.purchase_order.number}</strong> ({viewingGRNDetail.purchase_order.order_date || "No date"})</UiText>
+                                    <UiText className="text-slate-600">{t("PO Number: ")}<strong>{viewingGRNDetail.purchase_order.number}</strong> ({viewingGRNDetail.purchase_order.order_date || t("No date")})</UiText>
                                 )}
                             </UiBox>
                         </UiBox>
@@ -931,12 +922,12 @@ export function ProcurementControls({ kind }: {
                                 <thead className="bg-slate-100 text-slate-700 uppercase font-semibold text-[10px]">
                                     <tr>
                                         <th className="p-2.5">#</th>
-                                        <th className="p-2.5">Item Description</th>
-                                        <th className="p-2.5">Item Code</th>
-                                        <th className="p-2.5 text-right">PO Ordered</th>
-                                        <th className="p-2.5 text-right">Received Qty</th>
-                                        <th className="p-2.5 text-right">Rate</th>
-                                        <th className="p-2.5 text-right">Est. Value</th>
+                                        <th className="p-2.5">{t("Item Description")}</th>
+                                        <th className="p-2.5">{t("Item Code")}</th>
+                                        <th className="p-2.5 text-right">{t("PO Ordered")}</th>
+                                        <th className="p-2.5 text-right">{t("Received Qty")}</th>
+                                        <th className="p-2.5 text-right">{t("Rate")}</th>
+                                        <th className="p-2.5 text-right">{t("Est. Value")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line bg-white">
@@ -957,28 +948,27 @@ export function ProcurementControls({ kind }: {
 
                         <UiBox className="grid gap-4 sm:grid-cols-2 items-start">
                             <UiBox className="rounded-lg border border-line bg-slate-50 p-3 text-xs space-y-1">
-                                <UiText className="font-bold text-[10px] uppercase tracking-wider text-slate-500">Quality Inspection Remarks</UiText>
+                                <UiText className="font-bold text-[10px] uppercase tracking-wider text-slate-500">{t("Quality Inspection Remarks")}</UiText>
                                 <UiText className="text-slate-700 leading-relaxed">
-                                    {viewingGRNDetail.quality_note || "No inspection remarks recorded. Goods verified for count and physical condition."}
+                                    {viewingGRNDetail.quality_note || t("No inspection remarks recorded. Goods verified for count and physical condition.")}
                                 </UiText>
                                 {viewingGRNDetail.service_accepted && (
-                                    <UiText className="text-emerald-700 font-semibold pt-1">
-                                        ✓ Service Accepted (Ref: {viewingGRNDetail.service_acceptance_reference || "N/A"})
+                                    <UiText className="text-emerald-700 font-semibold pt-1">{t("✓ Service Accepted (Ref: ")}{viewingGRNDetail.service_acceptance_reference || t("N/A")})
                                     </UiText>
                                 )}
                             </UiBox>
 
                             <UiBox className="rounded-lg border border-line bg-slate-50 p-3 space-y-1.5 text-xs">
                                 <UiBox className="flex justify-between text-slate-600">
-                                    <UiSpan>Total Line Items</UiSpan>
+                                    <UiSpan>{t("Total Line Items")}</UiSpan>
                                     <UiStrong>{viewingGRNDetail.totals.total_lines}</UiStrong>
                                 </UiBox>
                                 <UiBox className="flex justify-between text-slate-600">
-                                    <UiSpan>Total Quantity Inwarded</UiSpan>
+                                    <UiSpan>{t("Total Quantity Inwarded")}</UiSpan>
                                     <UiStrong>{viewingGRNDetail.totals.total_quantity_received}</UiStrong>
                                 </UiBox>
                                 <UiBox className="flex justify-between text-forest font-bold text-sm border-t border-line pt-1">
-                                    <UiSpan>Est. Inward Valuation</UiSpan>
+                                    <UiSpan>{t("Est. Inward Valuation")}</UiSpan>
                                     <UiSpan>₹{Number(viewingGRNDetail.totals.total_estimated_value).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</UiSpan>
                                 </UiBox>
                             </UiBox>

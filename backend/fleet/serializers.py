@@ -5,7 +5,22 @@ from django.db.models import Q, Sum
 
 from documents.models import Document
 from accounts.models import Membership
-from .models import DriverAdvance, DriverAdvanceRecovery, DriverExpenseSettlement, DriverPayPolicy, DriverSalaryAdjustment, DriverSalaryPayment, DriverSalaryRecord, DriverTripEarning, FleetCustomer, FleetDriver, FleetFollowUp, FleetTrip, FleetTripManifestItem, FleetTripStop, FleetVehicle, TransportCollection, TransportInvoice, TransportOrder, TripExpenseLine, TripRevenueLine
+from .models import (
+    DriverAdvance, DriverAdvanceRecovery, DriverExpenseSettlement, DriverPayPolicy,
+    DriverSalaryAdjustment, DriverSalaryPayment, DriverSalaryRecord, DriverTripEarning,
+    FleetCustomer, FleetDriver, FleetFollowUp, FleetTrip, FleetTripManifestItem,
+    FleetTripStop, FleetVehicle, TransportCollection, TransportInvoice, TransportOrder,
+    TripExpenseLine, TripRevenueLine,
+    # Tyre Lifecycle
+    TyreBrand, TyreModel, Tyre, TyreRotation, TyreRetread, TyreRotationSchedule, TyrePosition,
+    # Workshop & Inventory
+    PartCategory, SparePart, Workshop, WorkshopStock, StockMovement, StockAlert, UnitOfMeasure,
+    # Incidents & SOS
+    Incident, IncidentType, IncidentSeverity, IncidentStatus, IncidentAttachment, IncidentTimeline,
+    RoadsideAssistanceVendor,
+    # Driver Scorecard
+    DriverSafetyEvent, DriverSafetyEventType, DriverScoreCard, DriverBonus,
+)
 
 
 class FleetVehicleSerializer(serializers.ModelSerializer):
@@ -670,3 +685,283 @@ class DriverSalaryAdjustmentSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"amount": "Reversal exceeds the un-reversed payment amount."})
             attrs["category"] = "Payment correction"
         return attrs
+
+
+# =============================================================================
+# TYRE LIFECYCLE SERIALIZERS
+# =============================================================================
+
+class TyreBrandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TyreBrand
+        fields = ["id", "name", "manufacturer", "is_active", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+class TyreModelSerializer(serializers.ModelSerializer):
+    brand_name = serializers.CharField(source="brand.name", read_only=True)
+
+    class Meta:
+        model = TyreModel
+        fields = ["id", "brand", "brand_name", "name", "size", "ply_rating", "load_index", "speed_symbol",
+                  "original_tread_depth_mm", "max_retreads_allowed", "cost_new", "cost_retread",
+                  "is_active", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        tenant = self.context.get("tenant")
+        if tenant:
+            attrs["tenant"] = tenant
+        return attrs
+
+
+class TyreSerializer(serializers.ModelSerializer):
+    brand_name = serializers.CharField(source="brand.name", read_only=True)
+    model_name = serializers.CharField(source="model.name", read_only=True)
+    model_size = serializers.CharField(source="model.size", read_only=True)
+    vehicle_reg = serializers.CharField(source="vehicle.registration_number", read_only=True)
+
+    class Meta:
+        model = Tyre
+        fields = ["id", "brand", "brand_name", "model", "model_name", "model_size", "serial_number",
+                  "manufacture_date", "original_tread_depth_mm", "current_tread_depth_mm",
+                  "status", "position", "vehicle", "vehicle_reg", "axle_number", "retread_count",
+                  "last_retread_date", "last_retread_tread_depth_mm", "total_km_run", "cost_per_km",
+                  "purchase_cost", "total_retread_cost", "scrapped_at", "scrap_reason",
+                  "created_at", "updated_at"]
+        read_only_fields = ["id", "cost_per_km", "total_retread_cost", "retread_count", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        tenant = self.context.get("tenant")
+        if tenant:
+            attrs["tenant"] = tenant
+        return attrs
+
+
+class TyreRotationSerializer(serializers.ModelSerializer):
+    vehicle_reg = serializers.CharField(source="vehicle.registration_number", read_only=True)
+    performed_by_name = serializers.CharField(source="performed_by.name", read_only=True)
+
+    class Meta:
+        model = TyreRotation
+        fields = ["id", "vehicle", "vehicle_reg", "trip", "rotation_date", "odometer_km",
+                  "performed_by", "performed_by_name", "rotation_pattern", "notes", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class TyreRetreadSerializer(serializers.ModelSerializer):
+    tyre_serial = serializers.CharField(source="tyre.serial_number", read_only=True)
+    tyre_brand = serializers.CharField(source="tyre.brand.name", read_only=True)
+    tyre_model = serializers.CharField(source="tyre.model.name", read_only=True)
+    created_by_name = serializers.CharField(source="created_by.name", read_only=True)
+
+    class Meta:
+        model = TyreRetread
+        fields = ["id", "tyre", "tyre_serial", "tyre_brand", "tyre_model", "retread_date",
+                  "retread_number", "tread_depth_before_mm", "tread_depth_after_mm",
+                  "retread_cost", "retreader_name", "retreader_location",
+                  "warranty_km", "warranty_months", "notes", "created_by", "created_by_name", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class TyreRotationScheduleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TyreRotationSchedule
+        fields = ["id", "name", "vehicle_type", "rotation_interval_km", "rotation_pattern", "is_active",
+                  "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+# =============================================================================
+# WORKSHOP & INVENTORY SERIALIZERS
+# =============================================================================
+
+class PartCategorySerializer(serializers.ModelSerializer):
+    children = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PartCategory
+        fields = ["id", "name", "parent", "description", "is_active", "created_at", "updated_at", "children"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def get_children(self, obj):
+        children = obj.children.filter(is_active=True)
+        return PartCategorySerializer(children, many=True).data
+
+
+class SparePartSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(source="category.name", read_only=True)
+    compatible_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SparePart
+        fields = ["id", "category", "category_name", "part_number", "oem_part_number", "name", "description",
+                  "uom", "brand", "compatible_vehicles", "compatible_vehicle_types",
+                  "min_stock_level", "max_stock_level", "reorder_level", "reorder_quantity",
+                  "standard_cost", "selling_price", "gst_rate", "hsnsac_code",
+                  "is_critical", "is_consumable", "lead_time_days", "is_active",
+                  "compatible_count", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def get_compatible_count(self, obj):
+        return obj.compatible_vehicles.count()
+
+
+class WorkshopSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Workshop
+        fields = ["id", "name", "code", "address", "city", "state", "pincode",
+                  "contact_person", "contact_phone", "contact_email", "gstin",
+                  "is_active", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+class WorkshopStockSerializer(serializers.ModelSerializer):
+    workshop_name = serializers.CharField(source="workshop.name", read_only=True)
+    part_number = serializers.CharField(source="part.part_number", read_only=True)
+    part_name = serializers.CharField(source="part.name", read_only=True)
+    part_category = serializers.CharField(source="part.category.name", read_only=True)
+    part_uom = serializers.CharField(source="part.uom", read_only=True)
+    part_min_level = serializers.DecimalField(source="part.min_stock_level", max_digits=10, decimal_places=2, read_only=True)
+    part_reorder_level = serializers.DecimalField(source="part.reorder_level", max_digits=10, decimal_places=2, read_only=True)
+    part_standard_cost = serializers.DecimalField(source="part.standard_cost", max_digits=12, decimal_places=2, read_only=True)
+    available_quantity = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    is_below_reorder = serializers.BooleanField(read_only=True)
+    is_below_min = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = WorkshopStock
+        fields = ["id", "workshop", "workshop_name", "part", "part_number", "part_name", "part_category",
+                  "part_uom", "quantity_on_hand", "quantity_reserved", "quantity_on_order",
+                  "available_quantity", "part_min_level", "part_reorder_level", "part_standard_cost",
+                  "is_below_reorder", "is_below_min", "last_verified_at", "last_verified_by",
+                  "created_at", "updated_at"]
+        read_only_fields = ["id", "available_quantity", "is_below_reorder", "is_below_min", "created_at", "updated_at"]
+
+
+class StockMovementSerializer(serializers.ModelSerializer):
+    workshop_name = serializers.CharField(source="workshop.name", read_only=True)
+    part_number = serializers.CharField(source="part.part_number", read_only=True)
+    part_name = serializers.CharField(source="part.name", read_only=True)
+    performed_by_name = serializers.CharField(source="performed_by.name", read_only=True)
+
+    class Meta:
+        model = StockMovement
+        fields = ["id", "workshop", "workshop_name", "part", "part_number", "part_name",
+                  "movement_type", "source_type", "source_reference", "quantity", "unit_cost",
+                  "reference_number", "remarks", "performed_by", "performed_by_name", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class StockAlertSerializer(serializers.ModelSerializer):
+    workshop_name = serializers.CharField(source="workshop.name", read_only=True)
+    part_number = serializers.CharField(source="part.part_number", read_only=True)
+    part_name = serializers.CharField(source="part.name", read_only=True)
+    acknowledged_by_name = serializers.CharField(source="acknowledged_by.name", read_only=True)
+
+    class Meta:
+        model = StockAlert
+        fields = ["id", "workshop", "workshop_name", "part", "part_number", "part_name",
+                  "alert_type", "status", "current_quantity", "threshold_quantity",
+                  "message", "acknowledged_by", "acknowledged_by_name", "acknowledged_at",
+                  "resolved_at", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+# =============================================================================
+# INCIDENT SERIALIZERS
+# =============================================================================
+
+class IncidentAttachmentSerializer(serializers.ModelSerializer):
+    uploaded_by_name = serializers.CharField(source="uploaded_by.name", read_only=True)
+
+    class Meta:
+        model = IncidentAttachment
+        fields = ["id", "file", "file_type", "description", "uploaded_by", "uploaded_by_name", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class IncidentSerializer(serializers.ModelSerializer):
+    vehicle_reg = serializers.CharField(source="vehicle.registration_number", read_only=True)
+    driver_name = serializers.CharField(source="driver.name", read_only=True)
+    trip_number = serializers.CharField(source="trip.trip_number", read_only=True)
+    reported_by_name = serializers.CharField(source="reported_by.name", read_only=True)
+    assigned_vendor_name = serializers.CharField(source="assigned_mechanic_vendor.name", read_only=True)
+    resolved_by_name = serializers.CharField(source="resolved_by.name", read_only=True)
+    attachments = IncidentAttachmentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Incident
+        fields = ["id", "incident_number", "incident_type", "severity", "status",
+                  "vehicle", "vehicle_reg", "driver", "driver_name", "trip", "trip_number",
+                  "reported_by", "reported_by_name", "reported_at", "occurred_at",
+                  "latitude", "longitude", "address", "description", "damage_description",
+                  "third_party_involved", "third_party_details", "police_report_filed",
+                  "police_report_number", "insurance_claim_initiated", "insurance_claim_number",
+                  "assigned_mechanic_vendor", "assigned_vendor_name", "assigned_at",
+                  "mechanic_arrived_at", "resolved_at", "resolved_by", "resolved_by_name",
+                  "resolution_notes", "towing_cost", "repair_cost_estimate", "repair_cost_actual",
+                  "downtime_hours", "attachments", "created_at", "updated_at"]
+        read_only_fields = ["id", "incident_number", "reported_at", "reported_by", "assigned_at",
+                            "mechanic_arrived_at", "resolved_at", "resolved_by", "downtime_hours",
+                            "created_at", "updated_at"]
+
+
+class RoadsideAssistanceVendorSerializer(serializers.ModelSerializer):
+    vendor_name = serializers.CharField(source="vendor.name", read_only=True)
+    vendor_phone = serializers.CharField(source="vendor.phone", read_only=True)
+    vendor_email = serializers.EmailField(source="vendor.email", read_only=True)
+
+    class Meta:
+        model = RoadsideAssistanceVendor
+        fields = ["id", "vendor", "vendor_name", "vendor_phone", "vendor_email",
+                  "service_radius_km", "services_offered", "available_24x7",
+                  "response_time_sla_minutes", "is_active", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+# =============================================================================
+# DRIVER SCORECARD SERIALIZERS
+# =============================================================================
+
+class DriverSafetyEventSerializer(serializers.ModelSerializer):
+    driver_name = serializers.CharField(source="driver.name", read_only=True)
+    vehicle_reg = serializers.CharField(source="vehicle.registration_number", read_only=True)
+    trip_number = serializers.CharField(source="trip.trip_number", read_only=True)
+
+    class Meta:
+        model = DriverSafetyEvent
+        fields = ["id", "driver", "driver_name", "trip", "trip_number", "vehicle", "vehicle_reg",
+                  "event_type", "severity", "latitude", "longitude", "speed_kmph",
+                  "threshold_value", "actual_value", "g_force", "duration_seconds",
+                  "occurred_at", "source", "metadata", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class DriverScoreCardSerializer(serializers.ModelSerializer):
+    driver_name = serializers.CharField(source="driver.name", read_only=True)
+    driver_phone = serializers.CharField(source="driver.contact_phone", read_only=True)
+
+    class Meta:
+        model = DriverScoreCard
+        fields = ["id", "driver", "driver_name", "driver_phone", "period", "period_start", "period_end",
+                  "total_trips", "total_km", "total_hours",
+                  "harsh_braking_count", "harsh_acceleration_count", "over_speeding_count",
+                  "sharp_turn_count", "total_safety_events", "safety_score",
+                  "on_time_delivery_rate", "fuel_efficiency_kmpl", "fuel_efficiency_score",
+                  "idle_time_percentage", "overall_score", "rating",
+                  "bonus_eligible", "bonus_amount", "penalty_amount",
+                  "calculated_at", "calculated_by"]
+        read_only_fields = ["id", "calculated_at"]
+
+
+class DriverBonusSerializer(serializers.ModelSerializer):
+    driver_name = serializers.CharField(source="driver.name", read_only=True)
+    approved_by_name = serializers.CharField(source="approved_by.name", read_only=True)
+
+    class Meta:
+        model = DriverBonus
+        fields = ["id", "driver", "driver_name", "scorecard", "bonus_type", "amount",
+                  "status", "approved_by", "approved_by_name", "approved_at", "paid_at",
+                  "payment_reference", "notes", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]

@@ -46,6 +46,11 @@ class HasTenantMembership(BasePermission):
             or path.startswith("/api/v1/purchase-orders")
             or path.startswith("/api/v1/grns")
             or invoice_viewset_path
+            or path.startswith("/api/v1/fleet/lorry-receipts")
+            or path.startswith("/api/v1/fleet/orders")
+            or path.startswith("/api/v1/fleet/trips")
+            or path.startswith("/api/v1/fleet/ready-to-bill")
+            or path.startswith("/api/v1/fleet/customer-invoices")
         )
         from accounts.workspace_access import latest_subscription, workspace_access_denial
         subscription = latest_subscription(membership.tenant)

@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { Alert, Box, Button, Chip, Typography } from "@mui/material";
 import { useListPagination } from "@/components/list-pagination";
@@ -67,6 +69,7 @@ function QueueMetric({ label, count, icon: Icon, alert = false }: {
 }
 
 function QueueRow({ item }: { item: QueueItem }) {
+    const { t } = useLanguage();
     const highPriority = item.priority === 1;
     const overdue = item.category === "Overdue payment";
     const Icon = item.href.startsWith("/fleet") ? Truck : overdue ? Wallet : item.href === "/approvals" ? ClipboardList : FileText;
@@ -81,29 +84,30 @@ function QueueRow({ item }: { item: QueueItem }) {
                 borderRadius: 1, bgcolor: highPriority ? "#F8ECD9" : "#E8F1E8", color: highPriority ? "#794310" : "#234A37",
             }}><Icon size={17} aria-hidden /></Box>
             <Box sx={{ minWidth: 0 }}>
-                <Typography component="h3" sx={{ fontSize: ".9375rem", lineHeight: 1.35, fontWeight: 700, overflowWrap: "anywhere" }}>{item.title}</Typography>
-                <Typography sx={{ mt: .25, color: "#53685C", fontSize: ".8125rem", overflowWrap: "anywhere" }}>{item.detail}</Typography>
+                <Typography component="h3" sx={{ fontSize: ".9375rem", lineHeight: 1.35, fontWeight: 700, overflowWrap: "anywhere" }}>{translateLabel(item.title, t)}</Typography>
+                <Typography sx={{ mt: .25, color: "#53685C", fontSize: ".8125rem", overflowWrap: "anywhere" }}>{translateLabel(item.detail, t)}</Typography>
                 <Box sx={{ display: "flex", alignItems: "center", gap: .75, flexWrap: "wrap", mt: .75 }}>
                     <Chip size="small" label={item.category} sx={{ bgcolor: "#EEF3EB", color: "#295440", fontWeight: 600 }} />
-                    {highPriority && <Typography component="span" sx={{ fontSize: ".75rem", fontWeight: 700, color: "#794310" }}>High priority</Typography>}
+                    {highPriority && <Typography component="span" sx={{ fontSize: ".75rem", fontWeight: 700, color: "#794310" }}>{t("High priority")}</Typography>}
                 </Box>
             </Box>
         </Box>
         {item.due ? <Box sx={{ display: "flex", alignItems: "center", gap: .625, color: overdue ? "#8A372C" : "#53685C", minWidth: 0 }}>
             <Box component="span" sx={{ display: "flex", flexShrink: 0 }}><Clock3 size={15} aria-hidden /></Box>
             <Typography component="time" dateTime={item.due} sx={{ fontSize: ".8125rem", lineHeight: 1.35, fontWeight: overdue ? 700 : 500 }}>
-                <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>Due </Box>{formatDueDate(item.due)}
+                <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>{t("Due ")}</Box>{formatDueDate(item.due)}
             </Typography>
         </Box> : <Typography sx={{ color: "#53685C", fontSize: ".8125rem", display: { xs: "none", md: "block" } }}>—</Typography>}
-        <Button component={NextLink} href={item.href} endIcon={<ArrowRight size={15} />} aria-label={`Open ${item.title}`}
+        <Button component={NextLink} href={item.href} endIcon={<ArrowRight size={15} />} aria-label={t("Open {value1}", { value1: String(item.title) })}
             sx={{
                 gridColumn: { xs: 2, md: "auto" }, justifySelf: "end", minHeight: 36, px: 1.25,
                 borderRadius: 1.25, bgcolor: "#EFF5EC", color: "#234A37", "&:hover": { bgcolor: "#DFEDE1" },
-            }}>Open</Button>
+            }}>{t("Open")}</Button>
     </Box>;
 }
 
 export default function AttentionPage() {
+    const { t } = useLanguage();
     const [items, setItems] = useState<QueueItem[]>([]);
     const [filter, setFilter] = useState("All");
     const [loading, setLoading] = useState(true);
@@ -217,21 +221,19 @@ export default function AttentionPage() {
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
             color: "#FFFFFF", px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, minHeight: { sm: 110 },
         }}>
-            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-                Needs attention
-            </Typography>
-            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>Review invoice issues, approvals, payments, and fleet follow-ups.</Typography>
+            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Needs attention")}</Typography>
+            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>{t("Review invoice issues, approvals, payments, and fleet follow-ups.")}</Typography>
         </Box>
 
-        <Box component="section" aria-label="Queue summary" sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 } }}>
-            <QueueMetric label="Queue items" count={countsAvailable ? items.length : null} icon={ClipboardList} />
-            <QueueMetric label="High priority" count={countsAvailable ? highPriorityCount : null} icon={AlertCircle} alert={highPriorityCount > 0} />
-            <QueueMetric label="Overdue payments" count={countsAvailable ? (categoryCounts.get("Overdue payment") ?? 0) : null} icon={Wallet} />
+        <Box component="section" aria-label={t("Queue summary")} sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 } }}>
+            <QueueMetric label={t("Queue items")} count={countsAvailable ? items.length : null} icon={ClipboardList} />
+            <QueueMetric label={t("High priority")} count={countsAvailable ? highPriorityCount : null} icon={AlertCircle} alert={highPriorityCount > 0} />
+            <QueueMetric label={t("Overdue payments")} count={countsAvailable ? (categoryCounts.get("Overdue payment") ?? 0) : null} icon={Wallet} />
         </Box>
 
         {error && <Alert severity="warning" action={
-            <Button color="inherit" onClick={() => void load()} disabled={loading} startIcon={<RefreshCw size={14} aria-hidden />}>Retry</Button>
-        }>{error}</Alert>}
+            <Button color="inherit" onClick={() => void load()} disabled={loading} startIcon={<RefreshCw size={14} aria-hidden />}>{t("Retry")}</Button>
+        }><ProviderMessage message={error} /></Alert>}
 
         <Box component="section" aria-labelledby="attention-queue-heading" aria-busy={loading} sx={{
             minWidth: 0, overflow: "hidden", bgcolor: "background.paper", border: "1px solid",
@@ -242,10 +244,10 @@ export default function AttentionPage() {
                     display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between",
                     alignItems: { xs: "stretch", sm: "center" }, gap: { xs: 0, sm: 2 }, "& > div": { mt: 0 },
                 }}>
-                    <Typography component="h2" id="attention-queue-heading" sx={{ fontSize: "1.0625rem", fontWeight: 700, letterSpacing: "-.015em" }}>Work queue</Typography>
+                    <Typography component="h2" id="attention-queue-heading" sx={{ fontSize: "1.0625rem", fontWeight: 700, letterSpacing: "-.015em" }}>{t("Work queue")}</Typography>
                     <LiveData compact onRefresh={() => load(true)} paused={loading} interval={30000} />
                 </Box>
-                {!showSkeleton && (categories.length > 1 || filter !== "All") && <Box role="group" aria-label="Filter queue by category" sx={{ display: "flex", flexWrap: "wrap", gap: .75, mt: 1.25 }}>
+                {!showSkeleton && (categories.length > 1 || filter !== "All") && <Box role="group" aria-label={t("Filter queue by category")} sx={{ display: "flex", flexWrap: "wrap", gap: .75, mt: 1.25 }}>
                     {categories.map(category => {
                         const selected = filter === category;
                         return <Button key={category} onClick={() => setFilter(category)} aria-pressed={selected} sx={{
@@ -263,13 +265,13 @@ export default function AttentionPage() {
                 </Box>}
             </Box>
 
-            {showSkeleton ? <ContentSkeleton variant="table" rows={4} label="Loading attention items" />
+            {showSkeleton ? <ContentSkeleton variant="table" rows={4} label={t("Loading attention items")} />
                 : visible.length ? <>
                     <Box sx={{
                         ...rowLayout, display: { xs: "none", md: "grid" }, borderTop: "1px solid", borderColor: "divider",
                         py: .75, bgcolor: "#F6F8F2", color: "#53685C", fontSize: ".75rem", fontWeight: 700,
                     }}>
-                        <span>Item</span><span>Due</span><Box component="span" sx={{ textAlign: "right", pr: 1.25 }}>Action</Box>
+                        <span>{t("Item")}</span><span>{t("Due")}</span><Box component="span" sx={{ textAlign: "right", pr: 1.25 }}>{t("Action")}</Box>
                     </Box>
                     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
                         {pagination.rows.map(item => <QueueRow key={item.id} item={item} />)}
@@ -281,10 +283,10 @@ export default function AttentionPage() {
                         bgcolor: error ? "#F8ECD9" : "#E8F1E8", color: error ? "#794310" : "#234A37",
                     }}>{error ? <AlertCircle size={22} aria-hidden /> : <CheckCircle2 size={22} aria-hidden />}</Box>
                     <Typography component="h3" sx={{ mt: 1, fontSize: "1rem", fontWeight: 700 }}>
-                        {error ? "No items to show from the loaded sources" : filter === "All" ? "You’re all caught up" : "No items in this category"}
+                        {error ? t("No items to show from the loaded sources") : filter === "All" ? t("You’re all caught up") : t("No items in this category")}
                     </Typography>
-                    {filter !== "All" && <Button onClick={() => setFilter("All")} sx={{ mt: .5 }}>Show all items</Button>}
-                    {!error && filter === "All" && <Typography sx={{ mt: .5, fontSize: ".8125rem", color: "#53685C" }}>New work will appear here when it needs action.</Typography>}
+                    {filter !== "All" && <Button onClick={() => setFilter("All")} sx={{ mt: .5 }}>{t("Show all items")}</Button>}
+                    {!error && filter === "All" && <Typography sx={{ mt: .5, fontSize: ".8125rem", color: "#53685C" }}>{t("New work will appear here when it needs action.")}</Typography>}
                 </Box>}
         </Box>
     </Box>;

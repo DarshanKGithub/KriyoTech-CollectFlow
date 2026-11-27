@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, TextField, Typography } from "@mui/material";
 import NextLink from "next/link";
@@ -52,6 +54,7 @@ function categoryName(category: string) {
 }
 
 export default function TripFollowUpsPage() {
+    const { t } = useLanguage();
     const access = useContext(WorkspaceAccessContext);
     const canWork = workRoles.has(access?.role ?? "");
     const canWaive = reviewRoles.has(access?.role ?? "");
@@ -149,11 +152,11 @@ export default function TripFollowUpsPage() {
             px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 }, color: "#FFFFFF",
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
-            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Trip follow-ups</Typography>
-            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>Track open issues, prioritize overdue work, and record how each follow-up was handled.</Typography>
+            <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Trip follow-ups")}</Typography>
+            <Typography sx={{ fontSize: ".875rem", color: "#D7E9DC" }}>{t("Track open issues, prioritize overdue work, and record how each follow-up was handled.")}</Typography>
         </Box>
 
-        <Box component="section" aria-label="Filter follow-ups by status" sx={{
+        <Box component="section" aria-label={t("Filter follow-ups by status")} sx={{
             display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container trip-follow-ups (min-width: 620px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
         }}>
@@ -176,38 +179,38 @@ export default function TripFollowUpsPage() {
             </ButtonBase>)}
         </Box>
 
-        {loadError && <Alert severity="warning">{loadError}{loaded ? " Showing the previously loaded follow-ups." : ""}</Alert>}
-        {actionError && !decision && <Alert severity="error" onClose={() => setActionError("")}>{actionError}</Alert>}
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+        {loadError && <Alert severity="warning"><ProviderMessage message={loadError} />{loaded ? t(" Showing the previously loaded follow-ups.") : ""}</Alert>}
+        {actionError && !decision && <Alert severity="error" onClose={() => setActionError("")}><ProviderMessage message={actionError} /></Alert>}
+        {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
 
         <Box component="section" aria-labelledby="follow-up-queue" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
             <Box component="header" sx={{ px: { xs: 1.5, sm: 2 }, pt: 1.5, pb: 1.25 }}>
                 <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .75 }}>
                     <Box>
-                        <Typography component="h2" id="follow-up-queue" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Follow-up queue</Typography>
+                        <Typography component="h2" id="follow-up-queue" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Follow-up queue")}</Typography>
                         {loaded && <Typography variant="caption" color="text.secondary">
-                            {count.format(visible.length)} {visible.length === 1 ? "follow-up" : "follow-ups"} {filtered ? "shown" : "to review"}
+                            {count.format(visible.length)} {visible.length === 1 ? t("follow-up") : t("follow-ups")} {filtered ? t("shown") : t("to review")}
                         </Typography>}
                     </Box>
                     <Box sx={{ display: "flex", flexWrap: "wrap", gap: .5 }}>
-                        {filtered && <Button size="small" onClick={clearFilters}>Clear filters</Button>}
+                        {filtered && <Button size="small" onClick={clearFilters}>{t("Clear filters")}</Button>}
                         <Button size="small" disabled={loading || Boolean(saving)} onClick={() => void load()} startIcon={<RefreshCw size={15} aria-hidden />}>
-                            {loading ? "Refreshing…" : "Refresh"}
+                            {loading ? t("Refreshing…") : t("Refresh")}
                         </Button>
                     </Box>
                 </Box>
-                <TextField fullWidth size="small" value={query} onChange={event => setQuery(event.target.value)} placeholder="Issue, trip, truck, or driver"
+                <TextField fullWidth size="small" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Issue, trip, truck, or driver")}
                     sx={{ mt: 1.25 }} slotProps={{
                         htmlInput: { "aria-label": "Search follow-ups" },
                         input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> },
                     }} />
             </Box>
 
-            {loading && !loaded ? <ContentSkeleton variant="table" rows={4} label="Loading trip follow-ups" /> : page.rows.length > 0 ? <>
+            {loading && !loaded ? <ContentSkeleton variant="table" rows={4} label={t("Loading trip follow-ups")} /> : page.rows.length > 0 ? <>
                 <Box sx={{
                     ...queueRow, display: "none", py: .75, bgcolor: "#F6F8F2", color: "#53685C", fontSize: ".75rem", fontWeight: 700,
                     borderTop: "1px solid", borderColor: "divider", [wideQueue]: { ...queueRow[wideQueue], display: "grid" },
-                }}><span>Issue</span><span>Trip &amp; assignment</span><span>Due date</span><Box component="span" sx={{ textAlign: "right" }}>Actions</Box></Box>
+                }}><span>{t("Issue")}</span><span>{t("Trip & assignment")}</span><span>{t("Due date")}</span><Box component="span" sx={{ textAlign: "right" }}>{t("Actions")}</Box></Box>
                 <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
                     {page.rows.map(item => {
                         const late = overdue(item);
@@ -223,30 +226,30 @@ export default function TripFollowUpsPage() {
                                         <Box component="span" sx={{
                                             borderRadius: 99, px: .75, py: .25, fontSize: ".75rem", fontWeight: 700,
                                             bgcolor: started ? "#E2F0E5" : "#EDF0EB", color: started ? "#174C35" : "#53685C",
-                                        }}>{started ? "In progress" : "Not started"}</Box>
+                                        }}>{started ? t("In progress") : t("Not started")}</Box>
                                     </Box>
-                                    <Typography variant="body2" sx={{ mt: .375 }}>{item.description}</Typography>
-                                    {item.resolution_note && <Typography variant="caption" color="text.secondary">Last note: {item.resolution_note}</Typography>}
+                                    <Typography variant="body2" sx={{ mt: .375 }}>{translateLabel(item.description, t)}</Typography>
+                                    {item.resolution_note && <Typography variant="caption" color="text.secondary">{t("Last note: ")}{item.resolution_note}</Typography>}
                                 </Box>
                             </Box>
                             <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
                                 {item.trip_number ? canOpenTrips ? <Box component={NextLink} href={"/fleet/trips?q=" + encodeURIComponent(item.trip_number)} sx={{
                                     display: "inline-flex", alignItems: "center", gap: .5, fontSize: ".8125rem", fontWeight: 750, color: "#174C35", "&:hover": { textDecoration: "underline" },
                                 }}>{item.trip_number}<ArrowUpRight size={13} aria-hidden /></Box> : <Typography variant="body2" sx={{ fontWeight: 700 }}>{item.trip_number}</Typography>
-                                : <Typography variant="caption" color="text.secondary">No trip linked</Typography>}
-                                {item.truck && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Truck · {item.truck}</Typography>}
-                                {item.driver_name && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Driver · {item.driver_name}</Typography>}
+                                : <Typography variant="caption" color="text.secondary">{t("No trip linked")}</Typography>}
+                                {item.truck && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{t("Truck · ")}{item.truck}</Typography>}
+                                {item.driver_name && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{t("Driver · ")}{item.driver_name}</Typography>}
                             </Box>
                             <Box sx={{ minWidth: 0 }}>
                                 {item.due_at ? <>
                                     <Box component="span" sx={{
                                         display: "inline-flex", alignItems: "center", gap: .5, px: .75, py: .25, borderRadius: 99,
                                         bgcolor: late ? "#F7E6DF" : "#EEF3EB", color: late ? "#8A372C" : "#53685C", fontSize: ".75rem", fontWeight: 700,
-                                    }}><Clock3 size={13} aria-hidden />{late ? "Overdue" : "Due"}</Box>
+                                    }}><Clock3 size={13} aria-hidden />{late ? t("Overdue") : t("Due")}</Box>
                                     <Typography component="time" dateTime={item.due_at} variant="caption" sx={{ display: "block", mt: .25, color: late ? "#8A372C" : "#53685C" }}>
                                         {dueFormat.format(new Date(item.due_at))}
                                     </Typography>
-                                </> : <Typography variant="caption" color="text.secondary">No due date</Typography>}
+                                </> : <Typography variant="caption" color="text.secondary">{t("No due date")}</Typography>}
                             </Box>
                             <Box sx={{
                                 display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignSelf: "center", gap: .5,
@@ -254,11 +257,11 @@ export default function TripFollowUpsPage() {
                             }}>
                                 {canWork ? <>
                                     {!started && <Button size="small" variant="outlined" disabled={loading || Boolean(saving)} onClick={() => void update(item, "start")}>
-                                        {saving === item.id && !decision ? "Starting…" : "Start work"}
+                                        {saving === item.id && !decision ? t("Starting…") : t("Start work")}
                                     </Button>}
-                                    <Button size="small" variant="contained" disabled={loading || Boolean(saving)} onClick={() => openDecision(item, "resolve")}>Mark resolved</Button>
-                                    {canWaive && <Button size="small" disabled={loading || Boolean(saving)} onClick={() => openDecision(item, "waive")}>Waive</Button>}
-                                </> : <Typography variant="caption" color="text.secondary">View only</Typography>}
+                                    <Button size="small" variant="contained" disabled={loading || Boolean(saving)} onClick={() => openDecision(item, "resolve")}>{t("Mark resolved")}</Button>
+                                    {canWaive && <Button size="small" disabled={loading || Boolean(saving)} onClick={() => openDecision(item, "waive")}>{t("Waive")}</Button>}
+                                </> : <Typography variant="caption" color="text.secondary">{t("View only")}</Typography>}
                             </Box>
                         </Box>;
                     })}
@@ -269,30 +272,30 @@ export default function TripFollowUpsPage() {
                     {loaded && !filtered && !loadError ? <CheckCircle2 size={21} aria-hidden /> : <CircleAlert size={21} aria-hidden />}
                 </Box>
                 <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>
-                    {!loaded ? "Follow-ups unavailable" : filtered ? "No matching follow-ups" : loadError ? "No open follow-ups in the loaded queue" : "All caught up"}
+                    {!loaded ? t("Follow-ups unavailable") : filtered ? t("No matching follow-ups") : loadError ? t("No open follow-ups in the loaded queue") : t("All caught up")}
                 </Typography>
-                {loaded && (filtered ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>Show all open follow-ups</Button>
-                    : !loadError && <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>There are no open follow-ups to handle.</Typography>)}
+                {loaded && (filtered ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>{t("Show all open follow-ups")}</Button>
+                    : !loadError && <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{t("There are no open follow-ups to handle.")}</Typography>)}
             </Box>}
         </Box>
 
         <Dialog open={Boolean(decision)} onClose={() => { if (!saving) setDecision(null); }} fullWidth maxWidth="sm" aria-labelledby="follow-up-decision-title">
             <Box component="form" onSubmit={event => { event.preventDefault(); if (decision) void update(decision.item, decision.action, note); }}>
                 <DialogTitle id="follow-up-decision-title" sx={{ bgcolor: waiving ? "#FCF3E5" : "#F0F6ED", fontWeight: 750 }}>
-                    {waiving ? "Waive follow-up" : "Resolve follow-up"}
+                    {waiving ? t("Waive follow-up") : t("Resolve follow-up")}
                 </DialogTitle>
                 <DialogContent dividers>
                     {decision && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, overflowWrap: "anywhere" }}>
                         {decision.item.trip_number && "Trip " + decision.item.trip_number + " · "}{decision.item.description}
                     </Typography>}
-                    {actionError && <Alert severity="error" sx={{ mb: 1.25 }}>{actionError}</Alert>}
+                    {actionError && <Alert severity="error" sx={{ mb: 1.25 }}><ProviderMessage message={actionError} /></Alert>}
                     <TextField fullWidth autoFocus multiline minRows={2} required={waiving} value={note} onChange={event => setNote(event.target.value)}
-                        label={waiving ? "Reason for waiving" : "Resolution note (optional)"} />
+                        label={waiving ? t("Reason for waiving") : t("Resolution note (optional)")} />
                 </DialogContent>
                 <DialogActions sx={{ px: 2.5, py: 1.25 }}>
-                    <Button type="button" variant="outlined" disabled={Boolean(saving)} onClick={() => setDecision(null)}>Cancel</Button>
+                    <Button type="button" variant="outlined" disabled={Boolean(saving)} onClick={() => setDecision(null)}>{t("Cancel")}</Button>
                     <Button type="submit" variant="contained" disabled={Boolean(saving) || (waiving && !note.trim())}>
-                        {saving ? "Saving…" : waiving ? "Waive follow-up" : "Mark resolved"}
+                        {saving ? t("Saving…") : waiving ? t("Waive follow-up") : t("Mark resolved")}
                     </Button>
                 </DialogActions>
             </Box>

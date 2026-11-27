@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
@@ -38,6 +40,7 @@ async function readResponse<T>(response: Response, fallback: string): Promise<T>
 }
 
 export default function EmailIntakePage() {
+  const { t } = useLanguage();
   const [connection, setConnection] = useState<Connection>();
   const [runs, setRuns] = useState<ImportRun[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,8 +127,8 @@ export default function EmailIntakePage() {
 
   return <main className="w-full min-w-0 space-y-4 px-4 py-6 sm:px-6 lg:px-8">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-bold tracking-tight text-ink">Email intake</h1><p className="mt-1 text-sm text-slate-600">Import supplier invoices from your workspace’s Gmail inbox.</p></div>
-      <AppLink href="/invoices" className="inline-flex items-center gap-1 text-sm font-semibold text-forest">Open invoices <ArrowRight size={15} /></AppLink>
+      <div><h1 className="text-2xl font-bold tracking-tight text-ink">{t("Email intake")}</h1><p className="mt-1 text-sm text-slate-600">{t("Import supplier invoices from your workspace’s Gmail inbox.")}</p></div>
+      <AppLink href="/invoices" className="inline-flex items-center gap-1 text-sm font-semibold text-forest">{t("Open invoices ")}<ArrowRight size={15} /></AppLink>
     </header>
 
     <section aria-labelledby="gmail-title" className="rounded-xl border border-line bg-white p-4 sm:p-5">
@@ -133,64 +136,64 @@ export default function EmailIntakePage() {
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800"><Mail size={20} aria-hidden /></span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><h2 id="gmail-title" className="font-bold text-ink">Gmail inbox</h2>
-              {connection && !connectionError && <Chip size="small" color={connection.connected ? "success" : "default"} variant="outlined" label={connection.connected ? "Connected" : "Not connected"} />}
+            <div className="flex flex-wrap items-center gap-2"><h2 id="gmail-title" className="font-bold text-ink">{t("Gmail inbox")}</h2>
+              {connection && !connectionError && <Chip size="small" color={connection.connected ? "success" : "default"} variant="outlined" label={connection.connected ? t("Connected") : t("Not connected")} />}
             </div>
-            <p className="mt-1 break-words text-sm text-slate-600">{connection?.connected ? connection.email : "Connect the Gmail inbox where suppliers send your invoices."}</p>
-            <p className="mt-1 text-xs text-slate-600">Read-only access. Sync checks recent messages with attachments.</p>
+            <p className="mt-1 break-words text-sm text-slate-600">{connection?.connected ? connection.email : t("Connect the Gmail inbox where suppliers send your invoices.")}</p>
+            <p className="mt-1 text-xs text-slate-600">{t("Read-only access. Sync checks recent messages with attachments.")}</p>
           </div>
         </div>
         {!connectionError && connection && (connection.connected ? <div className="flex flex-wrap gap-2">
-          <Button variant="contained" disabled={Boolean(busy)} startIcon={<RefreshCw size={15} />} onClick={() => void changeConnection("sync")}>{busy === "sync" ? "Syncing…" : "Sync recent mail"}</Button>
-          <Button variant="outlined" color="inherit" disabled={Boolean(busy)} onClick={() => void changeConnection("disconnect")}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</Button>
-        </div> : <Button variant="contained" disabled={Boolean(busy)} onClick={() => void changeConnection("connect")}>{busy === "connect" ? "Connecting…" : "Connect Gmail"}</Button>)}
-        {loading && <span role="status" className="text-sm text-slate-600">Checking Gmail…</span>}
+          <Button variant="contained" disabled={Boolean(busy)} startIcon={<RefreshCw size={15} />} onClick={() => void changeConnection("sync")}>{busy === "sync" ? t("Syncing…") : t("Sync recent mail")}</Button>
+          <Button variant="outlined" color="inherit" disabled={Boolean(busy)} onClick={() => void changeConnection("disconnect")}>{busy === "disconnect" ? t("Disconnecting…") : t("Disconnect")}</Button>
+        </div> : <Button variant="contained" disabled={Boolean(busy)} onClick={() => void changeConnection("connect")}>{busy === "connect" ? t("Connecting…") : t("Connect Gmail")}</Button>)}
+        {loading && <span role="status" className="text-sm text-slate-600">{t("Checking Gmail…")}</span>}
       </div>
-      {connectionError && <Alert severity="warning" sx={{ mt: 2 }} action={<Button color="inherit" size="small" onClick={() => void load(false, true)}>Retry</Button>}>{connectionError}</Alert>}
-      {actionError && <Alert severity="error" sx={{ mt: 2 }}>{actionError}</Alert>}
-      {notice && <Alert severity="success" sx={{ mt: 2 }} onClose={() => setNotice("")}>{notice}</Alert>}
+      {connectionError && <Alert severity="warning" sx={{ mt: 2 }} action={<Button color="inherit" size="small" onClick={() => void load(false, true)}>{t("Retry")}</Button>}><ProviderMessage message={connectionError} /></Alert>}
+      {actionError && <Alert severity="error" sx={{ mt: 2 }}><ProviderMessage message={actionError} /></Alert>}
+      {notice && <Alert severity="success" sx={{ mt: 2 }} onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
     </section>
 
     <section aria-labelledby="imports-title" className="overflow-hidden rounded-xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-        <div><h2 id="imports-title" className="font-bold text-ink">Recent imports</h2><p className="text-sm text-slate-600">See what was imported and what needs review.</p></div>
-        <input type="search" aria-label="Search recent imports" placeholder="Search sender, subject, or file" value={query} onChange={event => setQuery(event.target.value)} className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-64" />
+        <div><h2 id="imports-title" className="font-bold text-ink">{t("Recent imports")}</h2><p className="text-sm text-slate-600">{t("See what was imported and what needs review.")}</p></div>
+        <input type="search" aria-label={t("Search recent imports")} placeholder={t("Search sender, subject, or file")} value={query} onChange={event => setQuery(event.target.value)} className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-64" />
       </div>
-      {historyError && <Alert severity="error" sx={{ m: 2 }} action={<Button color="inherit" size="small" onClick={() => void load(false, true)}>Retry</Button>}>{historyError}</Alert>}
-      {loading ? <ContentSkeleton variant="table" label="Loading recent imports" />
+      {historyError && <Alert severity="error" sx={{ m: 2 }} action={<Button color="inherit" size="small" onClick={() => void load(false, true)}>{t("Retry")}</Button>}><ProviderMessage message={historyError} /></Alert>}
+      {loading ? <ContentSkeleton variant="table" label={t("Loading recent imports")} />
         : pagination.rows.length ? <ul className="divide-y divide-slate-200">
           {pagination.rows.map(run => <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <div className="min-w-0 flex-1 basis-52">
-              <p className="break-words text-sm font-semibold text-ink">{run.subject || "(No subject)"}</p>
-              <p className="break-words text-xs text-slate-600">{run.sender || "Unknown sender"} · {run.provider === "GMAIL" ? "Gmail" : "Email intake"}</p>
+              <p className="break-words text-sm font-semibold text-ink">{run.subject || t("(No subject)")}</p>
+              <p className="break-words text-xs text-slate-600">{run.sender || t("Unknown sender")} · {run.provider === "GMAIL" ? "Gmail" : t("Email intake")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-4">
               <span className="text-xs text-slate-600">{importDate.format(new Date(run.created_at))}</span>
               <Chip size="small" variant="outlined" color={run.status === "PROCESSED" ? "success" : ["FAILED", "QUARANTINED", "PARTIAL"].includes(run.status) ? "warning" : "default"} label={statusLabels[run.status] || run.status} />
-              <Button size="small" onClick={() => setSelected(run)} aria-label={`View import details for ${run.subject || "email without subject"}`}>Details</Button>
+              <Button size="small" onClick={() => setSelected(run)} aria-label={t("View import details for {value1}", { value1: String(run.subject || "email without subject") })}>{t("Details")}</Button>
             </div>
           </li>)}
         </ul> : !historyError && <div className="grid justify-items-center gap-2 p-8 text-center">
           <Inbox size={24} className="text-slate-500" aria-hidden />
-          <p className="font-semibold text-ink">{search ? "No matching imports" : "No email imports yet"}</p>
-          <p className="text-sm text-slate-600">{search ? "Try another sender, subject, or filename." : connection?.connected ? "Use Sync recent mail to check your inbox." : "Imports will appear here after an inbox is connected and synced."}</p>
+          <p className="font-semibold text-ink">{search ? t("No matching imports") : t("No email imports yet")}</p>
+          <p className="text-sm text-slate-600">{search ? t("Try another sender, subject, or filename.") : connection?.connected ? t("Use Sync recent mail to check your inbox.") : t("Imports will appear here after an inbox is connected and synced.")}</p>
         </div>}
       {filtered.length > 10 && pagination.controls}
     </section>
     <LiveData compact onRefresh={() => load(true)} paused={loading || Boolean(busy || selected)} interval={30000} />
     <Dialog open={Boolean(selected)} onClose={() => setSelected(undefined)} fullWidth maxWidth="sm" aria-labelledby="import-details-title">
-      <DialogTitle id="import-details-title">{selected?.subject || "Import details"}</DialogTitle>
+      <DialogTitle id="import-details-title">{selected?.subject || t("Import details")}</DialogTitle>
       <DialogContent dividers>
-        <p className="mb-3 text-sm text-slate-600">{selected?.sender || "Unknown sender"}</p>
-        {selected?.error && <Alert severity="warning" sx={{ mb: 2 }}>{selected.error}</Alert>}
+        <p className="mb-3 text-sm text-slate-600">{selected?.sender || t("Unknown sender")}</p>
+        {selected?.error && <Alert severity="warning" sx={{ mb: 2 }}><ProviderMessage message={selected.error} /></Alert>}
         {selected?.attachments.length ? <ul className="divide-y divide-slate-200">
           {selected.attachments.map((item, index) => <li key={index} className="py-2">
             <p className="break-words text-sm font-semibold">{item.filename}</p>
-            <p className="text-xs text-slate-600">{item.invoice_id ? "Invoice created" : statusLabels[item.status] || item.status}{item.reason && ` · ${item.reason}`}</p>
+            <p className="text-xs text-slate-600">{item.invoice_id ? t("Invoice created") : statusLabels[item.status] || item.status}{item.reason && <> · <ProviderMessage message={item.reason} /></>}</p>
           </li>)}
-        </ul> : <p className="text-sm text-slate-600">No attachments recorded.</p>}
+        </ul> : <p className="text-sm text-slate-600">{t("No attachments recorded.")}</p>}
       </DialogContent>
-      <DialogActions><Button onClick={() => setSelected(undefined)}>Close</Button></DialogActions>
+      <DialogActions><Button onClick={() => setSelected(undefined)}>{t("Close")}</Button></DialogActions>
     </Dialog>
   </main>;
 }

@@ -157,3 +157,43 @@ def test_tracker_ignition_value_must_be_json_boolean(gps_provider_workspace, mon
     response = signed_provider_post(provider_event("idle-invalid", ignition_on="true"), secret)
 
     assert response.status_code == 400
+
+
+def test_traccar_forwarding_uses_device_identifier_and_updates_live_tracking(gps_provider_workspace, monkeypatch):
+    tenant, trip, device, fleet_user = gps_provider_workspace
+    device.provider = "TRACCAR"
+    device.save(update_fields=["provider"])
+    secret = "test-traccar-forwarding-secret-at-least-32-bytes"
+    monkeypatch.setenv("FLEET_TRACCAR_FORWARD_SECRET", secret)
+    payload = {
+        "device": {"id": 1, "uniqueId": device.device_id},
+        "position": {"id": 0, "deviceId": 1, "valid": True,
+                     "fixTime": timezone.now().isoformat(), "latitude": 19.076,
+                     "longitude": 72.8777, "accuracy": 12, "speed": 25,
+                     "course": 87, "attributes": {}},
+    }
+    endpoint = "/api/v1/fleet/gps-provider/traccar/positions"
+    client = APIClient()
+    assert client.post(endpoint, payload, format="json").status_code == 401
+    payload["position"]["valid"] = False
+    ignored = client.post(endpoint, payload, format="json", HTTP_X_TRACCAR_SECRET=secret)
+    assert ignored.status_code == 200 and ignored.data["accepted"] is False
+    assert not FleetTripLocationSample.objects.filter(trip=trip).exists()
+
+    payload["position"]["valid"] = True
+    accepted = client.post(endpoint, payload, format="json", HTTP_X_TRACCAR_SECRET=secret)
+    payload["position"]["id"] = 99
+    replay = client.post(endpoint, payload, format="json", HTTP_X_TRACCAR_SECRET=secret)
+    assert accepted.status_code == 201, accepted.data
+    assert accepted.data["source_provider"] == "TRACCAR"
+    assert replay.status_code == 200 and replay.data["duplicate"] is True
+    sample = FleetTripLocationSample.objects.get(trip=trip)
+    assert str(sample.speed_kmh) == "46.30"
+    assert sample.ignition_on is None
+
+    client.force_authenticate(user=fleet_user)
+    client.credentials(HTTP_X_WORKSPACE=tenant.workspace_key)
+    live = client.get("/api/v1/fleet/live-locations")
+    assert live.status_code == 200, live.data
+    assert live.data["trips"][0]["trip_id"] == str(trip.id)
+    assert live.data["trips"][0]["status"] == "LIVE"

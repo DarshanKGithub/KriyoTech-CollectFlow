@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, TextField, Typography } from "@mui/material";
@@ -49,6 +51,7 @@ const mobileLabel = {
 };
 
 export default function BookingHistory() {
+  const { t } = useLanguage();
   const [rows, setRows] = useState<Booking[]>([]);
   const [error, setError] = useState("");
   const [reason, setReason] = useState("");
@@ -116,19 +119,17 @@ export default function BookingHistory() {
     }}>
       <Box>
         <Button component={Link} href="/fleet/return-loads" size="small" startIcon={<ArrowLeft size={15} aria-hidden />}
-          sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>
-          Return loads
-        </Button>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Booking History</Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Review return-load offers, agreed rates, and assigned trips.</Typography>
+          sx={{ color: "#D7E9DC", px: 0, mb: .5, "&:hover": { color: "#FFFFFF", bgcolor: "transparent" } }}>{t("Return loads")}</Button>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Booking History")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Review return-load offers, agreed rates, and assigned trips.")}</Typography>
       </Box>
       <Button startIcon={<RefreshCw size={16} aria-hidden />} variant="outlined" onClick={() => void load()} disabled={loading || busy}
         sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-        {loading && loaded ? "Refreshing…" : "Refresh"}
+        {loading && loaded ? t("Refreshing…") : t("Refresh")}
       </Button>
     </Box>
 
-    <Box role="group" aria-label="Filter bookings by status" sx={{
+    <Box role="group" aria-label={t("Filter bookings by status")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "@container booking-history (min-width: 790px)": { gridTemplateColumns: "repeat(5, minmax(0, 1fr))" },
     }}>
@@ -150,27 +151,27 @@ export default function BookingHistory() {
       </ButtonBase>)}
     </Box>
 
-    {error && <Alert severity={loaded ? "warning" : "error"}>{error}{loaded ? " Showing the previously loaded bookings." : ""}</Alert>}
-    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+    {error && <Alert severity={loaded ? "warning" : "error"}><ProviderMessage message={error} />{loaded ? t(" Showing the previously loaded bookings.") : ""}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}><ProviderMessage message={notice} /></Alert>}
 
     <Box component="section" aria-labelledby="booking-register" aria-busy={loading} sx={{ ...panel, overflow: "hidden" }}>
       <Box component="header" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
         <Box>
-          <Typography id="booking-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>Return-load bookings</Typography>
+          <Typography id="booking-register" component="h2" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>{t("Return-load bookings")}</Typography>
           {loaded && <Typography aria-live="polite" sx={muted}>
-            {hasFilters ? `${number.format(filtered.length)} of ${number.format(rows.length)} bookings`
+            {hasFilters ? t("{value1} of {value2} bookings", { value1: String(number.format(filtered.length)), value2: String(number.format(rows.length)) })
               : `${number.format(rows.length)} ${rows.length === 1 ? "booking" : "bookings"}`}
           </Typography>}
         </Box>
         <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 1, flex: "1 1 290px" }}>
-          <TextField size="small" placeholder="Order, customer, truck, or trip" value={query} onChange={event => setQuery(event.target.value)}
+          <TextField size="small" placeholder={t("Order, customer, truck, or trip")} value={query} onChange={event => setQuery(event.target.value)}
             slotProps={{ htmlInput: { "aria-label": "Search bookings" }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
             sx={{ minWidth: 0, flex: "1 1 185px", [wide]: { flex: "0 1 300px" } }} />
-          {hasFilters && <Button size="small" onClick={() => { setQuery(""); setStatusFilter(""); }}>Clear filters</Button>}
+          {hasFilters && <Button size="small" onClick={() => { setQuery(""); setStatusFilter(""); }}>{t("Clear filters")}</Button>}
         </Box>
       </Box>
 
-      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label="Loading booking history" /> : page.rows.length > 0 ? <>
+      {loading && !loaded ? <ContentSkeleton variant="table" rows={5} label={t("Loading booking history")} /> : page.rows.length > 0 ? <>
         <Box aria-hidden sx={{
           ...registerRow, display: "none", [wide]: { ...registerRow[wide], display: "grid" }, py: .9,
           bgcolor: "#F4F7F1", borderTop: "1px solid", borderColor: "divider", color: "#53685C", fontSize: ".8125rem", fontWeight: 700,
@@ -184,37 +185,35 @@ export default function BookingHistory() {
         }} />)}
         {filtered.length > 10 && page.controls}
       </> : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
-        {!loaded ? <EmptyState kind="error" title="Could not load booking history" actionLabel="Retry" onAction={() => void load()} />
-          : hasFilters ? <EmptyState kind="search" title="No matching bookings" description="Try a different search or booking status." />
-          : <EmptyState title="No return-load offers yet" description="Offers and assigned trips appear here as you work on return loads." />}
+        {!loaded ? <EmptyState kind="error" title={t("Could not load booking history")} actionLabel={t("Retry")} onAction={() => void load()} />
+          : hasFilters ? <EmptyState kind="search" title={t("No matching bookings")} description={t("Try a different search or booking status.")} />
+          : <EmptyState title={t("No return-load offers yet")} description={t("Offers and assigned trips appear here as you work on return loads.")} />}
       </Box>}
     </Box>
 
     <Dialog open={Boolean(cancelTarget)} onClose={() => { if (!busy) setCancelTarget(null); }} fullWidth maxWidth="sm" aria-labelledby="cancel-booking-title">
       <DialogTitle id="cancel-booking-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#FDF3F0", color: "#932F36", fontWeight: 750 }}>
-        <Box component="span" sx={{ ...iconTile, bgcolor: "#F9E7E6", color: "#932F36" }}><XCircle size={18} aria-hidden /></Box> Cancel booking?
-      </DialogTitle>
+        <Box component="span" sx={{ ...iconTile, bgcolor: "#F9E7E6", color: "#932F36" }}><XCircle size={18} aria-hidden /></Box>{t(" Cancel booking?")}</DialogTitle>
       <DialogContent dividers>
         {cancelTarget && <>
           <Typography sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{cancelTarget.customer} · {cancelTarget.order}</Typography>
-          <Typography sx={{ ...muted, mt: .5, mb: 1.5 }}>
-            Cancelling reopens the order. Only unstarted trips without financial records are eligible.
-          </Typography>
+          <Typography sx={{ ...muted, mt: .5, mb: 1.5 }}>{t("Cancelling reopens the order. Only unstarted trips without financial records are eligible.")}</Typography>
         </>}
-        {cancelError && <Alert severity="error" sx={{ mb: 1.5 }}>{cancelError}</Alert>}
-        <TextField fullWidth multiline minRows={2} label="Cancellation reason" value={reason} onChange={event => setReason(event.target.value)}
+        {cancelError && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={cancelError} /></Alert>}
+        <TextField fullWidth multiline minRows={2} label={t("Cancellation reason")} value={reason} onChange={event => setReason(event.target.value)}
           slotProps={{ htmlInput: { maxLength: 500 } }} />
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5 }}>
-        <Button disabled={busy} onClick={() => setCancelTarget(null)}>Keep booking</Button>
+        <Button disabled={busy} onClick={() => setCancelTarget(null)}>{t("Keep booking")}</Button>
         <Button color="error" variant="contained" disableElevation disabled={busy || !reason.trim() || !cancelTarget}
-          onClick={() => { if (cancelTarget) void cancel(cancelTarget.id); }}>{busy ? "Cancelling…" : "Cancel booking"}</Button>
+          onClick={() => { if (cancelTarget) void cancel(cancelTarget.id); }}>{busy ? t("Cancelling…") : t("Cancel booking")}</Button>
       </DialogActions>
     </Dialog>
   </Box>;
 }
 
 function BookingRow({ row, busy, onCancel }: { row: Booking; busy: boolean; onCancel: () => void }) {
+  const { t } = useLanguage();
   const status = bookingStatus(row.status);
   const booked = row.status === "BOOKED";
   return <Box component="article" sx={{ borderTop: "1px solid", borderColor: "divider", overflowWrap: "anywhere" }}>
@@ -223,39 +222,38 @@ function BookingRow({ row, busy, onCancel }: { row: Booking; busy: boolean; onCa
         <Box sx={iconTile}><Truck size={17} aria-hidden /></Box>
         <Box>
           <Typography component="h3" sx={{ fontSize: ".9375rem", fontWeight: 750 }}>{row.customer}</Typography>
-          <Typography sx={muted}>Order {row.order}</Typography>
+          <Typography sx={muted}>{t("Order ")}{row.order}</Typography>
         </Box>
       </Box>
       <Box>
-        <Typography sx={mobileLabel}>Status</Typography>
+        <Typography sx={mobileLabel}>{t("Status")}</Typography>
         <Chip size="small" label={status.label} sx={{
           bgcolor: status.bgcolor, color: status.color, fontWeight: 700, maxWidth: "100%", height: "auto", minHeight: 24,
           "& .MuiChip-label": { whiteSpace: "normal", py: .35 },
         }} />
       </Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography sx={mobileLabel}>Trip and truck</Typography>
+        <Typography sx={mobileLabel}>{t("Trip and truck")}</Typography>
         <Typography sx={{ fontSize: ".875rem", fontWeight: 750 }}>
-          {row.trip ? (row.status === "CANCELLED" ? `${row.trip} · Cancelled trip` : row.trip) : "No trip assigned"}
+          {row.trip ? (row.status === "CANCELLED" ? t("{value1} · Cancelled trip", { value1: String(row.trip) }) : row.trip) : t("No trip assigned")}
         </Typography>
-        {row.truck && <Typography sx={muted}>{row.trip ? "Truck" : "Suggested truck"} · {row.truck}</Typography>}
+        {row.truck && <Typography sx={muted}>{row.trip ? t("Truck") : t("Suggested truck")} · {row.truck}</Typography>}
       </Box>
-      <BookingValue label="Offered rate" value={money(row.proposed_amount)} />
-      <BookingValue label="Accepted rate" value={money(row.accepted_amount)} bold={booked} />
+      <BookingValue label={t("Offered rate")} value={money(row.proposed_amount)} />
+      <BookingValue label={t("Accepted rate")} value={money(row.accepted_amount)} bold={booked} />
       <Box>
-        <Typography sx={mobileLabel}>Last updated</Typography>
+        <Typography sx={mobileLabel}>{t("Last updated")}</Typography>
         {row.updated_at ? <Typography component="time" dateTime={row.updated_at} sx={muted}>{timestamp.format(new Date(row.updated_at))}</Typography>
           : <Typography sx={muted}>—</Typography>}
       </Box>
     </Box>
     {(row.notes || booked) && <Box component="details" sx={{ "&[open] summary svg": { transform: "rotate(180deg)" } }}>
-      <Box component="summary" aria-label={`Booking details for ${row.order}`} sx={{
+      <Box component="summary" aria-label={t("Booking details for {value1}", { value1: String(row.order) })} sx={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, listStyle: "none", cursor: "pointer",
         px: { xs: 1.5, sm: 2 }, py: .75, color: "#214735", fontSize: ".8125rem", fontWeight: 700,
         "&::-webkit-details-marker": { display: "none" }, "&:hover": { bgcolor: "#F4F7F1" },
         "&:focus-visible": { outline: "2px solid #16734A", outlineOffset: -2 },
-      }}>
-        Booking details <ChevronDown size={16} aria-hidden />
+      }}>{t("Booking details ")}<ChevronDown size={16} aria-hidden />
       </Box>
       <Box sx={{
         display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, borderTop: "1px solid", borderColor: "divider",
@@ -263,7 +261,7 @@ function BookingRow({ row, busy, onCancel }: { row: Booking; busy: boolean; onCa
       }}>
         {row.notes && <Typography sx={{ ...muted, flex: "1 1 200px", whiteSpace: "pre-line" }}>{row.notes}</Typography>}
         {booked && <Button size="small" color="error" variant="outlined" disabled={busy} aria-haspopup="dialog"
-          onClick={onCancel} sx={{ ml: { sm: "auto" } }}>Cancel unstarted booking</Button>}
+          onClick={onCancel} sx={{ ml: { sm: "auto" } }}>{t("Cancel unstarted booking")}</Button>}
       </Box>
     </Box>}
   </Box>;

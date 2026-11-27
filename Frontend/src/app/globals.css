@@ -1,12 +1,20 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--brand-canvas); color: var(--brand-text); font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; background: var(--brand-canvas); color: var(--brand-text); font-family: var(--font-sans); }
 button, input { font: inherit; }
 
 @layer base {
   :root {
+    --font-sans: "IBM Plex Sans", "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "Space Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --font-display: "Space Grotesk", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-industrial: "IBM Plex Sans", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+
     --brand-green: #16734A; --brand-cream: #E8DCC4;
     --brand-canvas: #F5F7F5; --brand-surface: #FFFFFF; --brand-subtle: #F8FAF9;
     --brand-text: #1F3D2B; --brand-muted: #64705F; --brand-border: #DCE5E0;
@@ -32,9 +40,22 @@ button, input { font: inherit; }
   }
 }
 
-html { color-scheme: only light; font-feature-settings: "ss01" on, "cv11" on; text-rendering: optimizeLegibility; }
-body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+/* White Label Theme Variables - Set dynamically by WhiteLabelThemeProvider */
+:root {
+  --color-primary: #1F3D2B;
+  --color-secondary: #4A6B3D;
+  --color-primary-light: #E8F2EC;
+  --color-secondary-light: #F0F4ED;
+}
+
+html { color-scheme: only light; font-feature-settings: "ss01" on, "cv11" on, "tnum" on, "cv02" on, "cv03" on, "cv04" on; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body { font-family: var(--font-sans); font-feature-settings: "tnum" on, "cv11" on; }
 :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+.font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.font-display { font-family: var(--font-display); font-weight: 700; }
+.font-industrial { font-family: var(--font-industrial); }
+.tabular-nums { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" on; }
 @media screen and (any-pointer: fine) {
   @media not (forced-colors: active) {
     @supports selector(::-webkit-scrollbar) {

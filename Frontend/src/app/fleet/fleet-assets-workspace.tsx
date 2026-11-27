@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { EmptyState } from "@/components/empty-state";
@@ -71,6 +73,7 @@ export function FleetAssetsWorkspace({
     onSubmit: (event: FormEvent<HTMLFormElement>, view: AssetView) => void;
     onRefresh: () => Promise<void>;
 }) {
+    const { t } = useLanguage();
     const [view, setView] = useState<AssetView>("vehicles");
     const [query, setQuery] = useState("");
     const [refreshing, setRefreshing] = useState(false);
@@ -98,9 +101,9 @@ export function FleetAssetsWorkspace({
         detail: vehicle.make_model,
         status: vehicle.status,
         specification: [
-            <><span>{vehicleTypes[vehicle.vehicle_type as keyof typeof vehicleTypes] || vehicle.vehicle_type || "Type pending"}</span>
+            <><span>{vehicleTypes[vehicle.vehicle_type as keyof typeof vehicleTypes] || vehicle.vehicle_type || t("Type pending")}</span>
                 <Box component="span" sx={{ display: "block", color: "#53685C", fontSize: ".75rem" }}>
-                    {vehicle.capacity ? [vehicle.capacity, capacityUnits[vehicle.capacity_unit as keyof typeof capacityUnits] || vehicle.capacity_unit].filter(Boolean).join(" ") : "Capacity pending"}
+                    {vehicle.capacity ? [vehicle.capacity, capacityUnits[vehicle.capacity_unit as keyof typeof capacityUnits] || vehicle.capacity_unit].filter(Boolean).join(" ") : t("Capacity pending")}
                 </Box></>,
             vehicle.expected_km_per_litre ? `${vehicle.expected_km_per_litre} km/L` : "—",
             vehicle.ownership_type || "—",
@@ -134,18 +137,16 @@ export function FleetAssetsWorkspace({
             background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
         }}>
             <Box>
-                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>
-                    Fleet directory
-                </Typography>
-                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Manage vehicles and drivers for trip assignment.</Typography>
+                <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Fleet directory")}</Typography>
+                <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Manage vehicles and drivers for trip assignment.")}</Typography>
             </Box>
             <Button variant="outlined" disabled={disabled} onClick={() => void refresh()} startIcon={<RefreshCw size={16} aria-hidden />}
                 sx={{ color: "#FFFFFF", borderColor: "#86A592", "&:hover": { bgcolor: "#FFFFFF18" }, "&.Mui-disabled": { color: "#CADAD0", borderColor: "#6E927C" } }}>
-                {refreshing ? "Refreshing…" : "Refresh data"}
+                {refreshing ? t("Refreshing…") : t("Refresh data")}
             </Button>
         </Box>
 
-        <Box component="dl" aria-label="Fleet asset summary" sx={{
+        <Box component="dl" aria-label={t("Fleet asset summary")} sx={{
             mt: 0, mb: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
             "@container fleet-assets (min-width: 660px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
         }}>
@@ -164,7 +165,7 @@ export function FleetAssetsWorkspace({
 
         <Box component="section" aria-labelledby="fleet-asset-register" aria-busy={loading || refreshing} sx={panel}>
             <Box component="header" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: { xs: 1.5, sm: 2 } }}>
-                <Box role="group" aria-label="Fleet directory view" sx={{ display: "inline-flex", flexWrap: "wrap", gap: .5, p: .5, border: "1px solid #DEE7DF", borderRadius: 2, bgcolor: "#F4F7F1" }}>
+                <Box role="group" aria-label={t("Fleet directory view")} sx={{ display: "inline-flex", flexWrap: "wrap", gap: .5, p: .5, border: "1px solid #DEE7DF", borderRadius: 2, bgcolor: "#F4F7F1" }}>
                     {viewOptions.map(({ view: option, label, icon: Icon }) => <ButtonBase key={option}
                         aria-pressed={view === option} disabled={saving}
                         onClick={() => {
@@ -182,34 +183,34 @@ export function FleetAssetsWorkspace({
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, flex: "1 1 320px", justifyContent: "flex-end" }}>
                     <TextField size="small" value={query} onChange={event => setQuery(event.target.value)}
-                        placeholder={isVehicleView ? "Registration, model, or type" : "Name, phone, or account"}
+                        placeholder={isVehicleView ? t("Registration, model, or type") : t("Name, phone, or account")}
                         slotProps={{ htmlInput: { "aria-label": `Search ${view}` }, input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> } }}
                         sx={{ minWidth: 0, flex: "1 1 180px", [wideRegister]: { flex: "0 1 300px" } }} />
                     <Button variant="contained" disableElevation disabled={disabled} onClick={() => onForm(view)}
                         aria-haspopup="dialog" startIcon={<Plus size={17} aria-hidden />} sx={{ minHeight: 40 }}>
-                        {`Add ${singular}`}
+                        {t("Add {value1}", { value1: String(singular) })}
                     </Button>
                 </Box>
             </Box>
 
             <Box sx={{ px: { xs: 1.5, sm: 2 }, pb: 1.25 }}>
                 <Typography component="h2" id="fleet-asset-register" sx={{ fontSize: "1.0625rem", fontWeight: 750 }}>
-                    {isVehicleView ? "Vehicle register" : "Driver register"}
+                    {isVehicleView ? t("Vehicle register") : t("Driver register")}
                 </Typography>
                 {!loading && (!loadError || total > 0) && <Typography aria-live="polite" sx={{ fontSize: ".8125rem", color: "#53685C" }}>
-                    {searching ? `${number.format(visible.length)} of ${number.format(total)} ${view}` : `${number.format(total)} ${total === 1 ? singular : view}`}
+                    {searching ? t("{value1} of {value2} {value3}", { value1: String(number.format(visible.length)), value2: String(number.format(total)), value3: String(view) }) : `${number.format(total)} ${total === 1 ? singular : view}`}
                 </Typography>}
             </Box>
-            {loading ? <ContentSkeleton variant="table" rows={5} label={`Loading ${view}`} /> : visible.length > 0 ? (
+            {loading ? <ContentSkeleton variant="table" rows={5} label={t("Loading {value1}", { value1: String(view) })} /> : visible.length > 0 ? (
                 <AssetRegister headings={headings} entries={visible} vehicleView={isVehicleView} />
             ) : <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
                 <EmptyState
                     kind={loadError && total === 0 ? "error" : searching ? "search" : "empty"}
-                    title={loadError && total === 0 ? `Could not load ${view}` : searching ? `No ${view} match your search` : `No ${view} registered`}
-                    description={loadError && total === 0 ? "Refresh the directory to try again." : searching
-                        ? isVehicleView ? "Try another registration, model, or type." : "Try another name, phone number, or account."
-                        : `Add a ${singular} to make them available for trip assignment.`}
-                    actionLabel={loadError && total === 0 ? "Retry" : searching ? "Clear search" : `Add ${singular}`}
+                    title={loadError && total === 0 ? t("Could not load {value1}", { value1: String(view) }) : searching ? t("No {value1} match your search", { value1: String(view) }) : t("No {value1} registered", { value1: String(view) })}
+                    description={loadError && total === 0 ? t("Refresh the directory to try again.") : searching
+                        ? isVehicleView ? t("Try another registration, model, or type.") : t("Try another name, phone number, or account.")
+                        : t("Add a {value1} to make them available for trip assignment.", { value1: String(singular) })}
+                    actionLabel={loadError && total === 0 ? t("Retry") : searching ? t("Clear search") : t("Add {value1}", { value1: String(singular) })}
                     onAction={() => {
                         if (disabled) return;
                         if (loadError && total === 0) { void refresh(); return; }
@@ -223,10 +224,10 @@ export function FleetAssetsWorkspace({
             aria-labelledby="fleet-asset-registration-title">
             <DialogTitle id="fleet-asset-registration-title" sx={{ display: "flex", alignItems: "center", gap: 1.25, bgcolor: "#F4F7F1", color: "#20372B", fontWeight: 750 }}>
                 <Box component="span" sx={iconTile}>{isVehicleForm ? <Truck size={18} aria-hidden /> : <UserRound size={18} aria-hidden />}</Box>
-                {isVehicleForm ? "Register a vehicle" : "Add a driver"}
+                {isVehicleForm ? t("Register a vehicle") : t("Add a driver")}
             </DialogTitle>
             <DialogContent dividers>
-                {message && <Alert severity="error" sx={{ mb: 1.5 }}>{message}</Alert>}
+                {message && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={message} /></Alert>}
                 <AssetForm view={formView} members={members} drivers={drivers} saving={saving} onSubmit={onSubmit} onClose={() => onForm(null)} />
             </DialogContent>
         </Dialog>
@@ -238,6 +239,7 @@ function AssetRegister({ headings, entries, vehicleView }: {
     entries: { id: string; title: string; detail?: string; status: string; specification: ReactNode[] }[];
     vehicleView: boolean;
 }) {
+    const { t } = useLanguage();
     const columns = vehicleView ? "minmax(0, 1.35fr) minmax(0, 1.12fr) minmax(0, .8fr) minmax(0, .8fr) 112px"
         : "minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr) 112px";
     const Icon = vehicleView ? Truck : UserRound;
@@ -252,7 +254,7 @@ function AssetRegister({ headings, entries, vehicleView }: {
             [wideRegister]: { position: "static", width: "auto", height: "auto", clipPath: "none" },
         }}>
             <Box role="row" sx={{ ...row, py: .9, bgcolor: "#F4F7F1", color: "#53685C", fontSize: ".8125rem", fontWeight: 700 }}>
-                {headings.map(heading => <Box role="columnheader" key={heading}>{heading}</Box>)}
+                {headings.map(heading => <Box role="columnheader" key={heading}>{translateLabel(heading, t)}</Box>)}
             </Box>
         </Box>
         <Box role="rowgroup">
@@ -266,7 +268,7 @@ function AssetRegister({ headings, entries, vehicleView }: {
                 }}>
                     <Box sx={iconTile}><Icon size={17} aria-hidden /></Box>
                     <Box>
-                        <Typography sx={{ fontSize: ".9375rem", fontWeight: 750, lineHeight: 1.3 }}>{entry.title}</Typography>
+                        <Typography sx={{ fontSize: ".9375rem", fontWeight: 750, lineHeight: 1.3 }}>{translateLabel(entry.title, t)}</Typography>
                         {entry.detail && <Typography sx={{ mt: .25, color: "#53685C", fontSize: ".8125rem" }}>{entry.detail}</Typography>}
                     </Box>
                 </Box>
@@ -275,8 +277,8 @@ function AssetRegister({ headings, entries, vehicleView }: {
                     {value}
                 </Box>)}
                 <Box role="cell">
-                    <Typography aria-hidden sx={{ mb: .25, color: "#53685C", fontSize: ".75rem", fontWeight: 650, [wideRegister]: { display: "none" } }}>Status</Typography>
-                    <Chip size="small" label={entry.status === "ACTIVE" ? "Active" : entry.status === "INACTIVE" ? "Inactive" : entry.status.replaceAll("_", " ")}
+                    <Typography aria-hidden sx={{ mb: .25, color: "#53685C", fontSize: ".75rem", fontWeight: 650, [wideRegister]: { display: "none" } }}>{t("Status")}</Typography>
+                    <Chip size="small" label={entry.status === "ACTIVE" ? t("Active") : entry.status === "INACTIVE" ? t("Inactive") : entry.status.replaceAll("_", " ")}
                         sx={{ bgcolor: entry.status === "ACTIVE" ? "#E2F0E5" : "#EEF0ED", color: entry.status === "ACTIVE" ? "#174C35" : "#48564D", fontWeight: 700 }} />
                 </Box>
             </Box>)}
@@ -292,6 +294,7 @@ function AssetForm({ view, members, drivers, saving, onSubmit, onClose }: {
     onSubmit: (event: FormEvent<HTMLFormElement>, view: AssetView) => void;
     onClose: () => void;
 }) {
+    const { t } = useLanguage();
     const vehicle = view === "vehicles";
     const accounts = members.filter(member => member.role === "DRIVER" && member.is_active && !drivers.some(driver => driver.account_email === member.email));
     return <Box sx={{
@@ -301,34 +304,34 @@ function AssetForm({ view, members, drivers, saving, onSubmit, onClose }: {
         <UiForm onSubmit={event => onSubmit(event, view)}>
             <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))", gap: 1.25 }}>
                 {vehicle ? <>
-                    <AssetField id="registration_number" label="Registration number" required><UiInput name="registration_number" id="registration_number" required placeholder="KA 01 AB 1234" /></AssetField>
-                    <AssetField id="make_model" label="Make and model"><UiInput name="make_model" id="make_model" placeholder="e.g. Tata 407" /></AssetField>
-                    <AssetField id="vehicle_type" label="Vehicle type"><UiSelect name="vehicle_type" id="vehicle_type" aria-label="Vehicle type" defaultValue="">
-                        <option value="">Select type</option>
+                    <AssetField id="registration_number" label={t("Registration number")} required><UiInput name="registration_number" id="registration_number" required placeholder={t("KA 01 AB 1234")} /></AssetField>
+                    <AssetField id="make_model" label={t("Make and model")}><UiInput name="make_model" id="make_model" placeholder={t("e.g. Tata 407")} /></AssetField>
+                    <AssetField id="vehicle_type" label={t("Vehicle type")}><UiSelect name="vehicle_type" id="vehicle_type" aria-label="Vehicle type" defaultValue="">
+                        <option value="">{t("Select type")}</option>
                         {Object.entries(vehicleTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </UiSelect></AssetField>
-                    <AssetField id="ownership_type" label="Ownership"><UiInput name="ownership_type" id="ownership_type" placeholder="Owned or leased" /></AssetField>
-                    <AssetField id="capacity" label="Capacity"><UiInput name="capacity" id="capacity" type="number" step="0.001" min="0" /></AssetField>
-                    <AssetField id="capacity_unit" label="Capacity unit"><UiSelect name="capacity_unit" id="capacity_unit" defaultValue="">
-                        <option value="">Select unit</option>
+                    <AssetField id="ownership_type" label={t("Ownership")}><UiInput name="ownership_type" id="ownership_type" placeholder={t("Owned or leased")} /></AssetField>
+                    <AssetField id="capacity" label={t("Capacity")}><UiInput name="capacity" id="capacity" type="number" step="0.001" min="0" /></AssetField>
+                    <AssetField id="capacity_unit" label={t("Capacity unit")}><UiSelect name="capacity_unit" id="capacity_unit" defaultValue="">
+                        <option value="">{t("Select unit")}</option>
                         {Object.entries(capacityUnits).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </UiSelect></AssetField>
-                    <AssetField id="expected_km_per_litre" label="Expected fuel efficiency (km/L)">
+                    <AssetField id="expected_km_per_litre" label={t("Expected fuel efficiency (km/L)")}>
                         <UiInput name="expected_km_per_litre" id="expected_km_per_litre" type="number" step="0.1" min="0.1" />
                     </AssetField>
                 </> : <>
-                    <AssetField id="name" label="Full name" required><UiInput name="name" id="name" required placeholder="Driver name" /></AssetField>
-                    <AssetField id="contact_phone" label="Phone number"><UiInput name="contact_phone" id="contact_phone" type="tel" /></AssetField>
-                    <AssetField id="reference_code" label="Staff ID or reference"><UiInput name="reference_code" id="reference_code" /></AssetField>
-                    <AssetField id="user_id" label="Driver sign-in account"><UiSelect name="user_id" id="user_id" defaultValue="">
-                        <option value="">No account linked</option>
+                    <AssetField id="name" label={t("Full name")} required><UiInput name="name" id="name" required placeholder={t("Driver name")} /></AssetField>
+                    <AssetField id="contact_phone" label={t("Phone number")}><UiInput name="contact_phone" id="contact_phone" type="tel" /></AssetField>
+                    <AssetField id="reference_code" label={t("Staff ID or reference")}><UiInput name="reference_code" id="reference_code" /></AssetField>
+                    <AssetField id="user_id" label={t("Driver sign-in account")}><UiSelect name="user_id" id="user_id" defaultValue="">
+                        <option value="">{t("No account linked")}</option>
                         {accounts.map(member => <option key={member.id} value={member.id}>{member.name ? `${member.name} · ${member.email}` : member.email}</option>)}
                     </UiSelect></AssetField>
                 </>}
             </Box>
             <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 1, mt: 1.5 }}>
-                <Button type="button" disabled={saving} onClick={onClose}>Cancel</Button>
-                <Button type="submit" variant="contained" disableElevation disabled={saving}>{saving ? "Saving…" : vehicle ? "Save vehicle" : "Save driver"}</Button>
+                <Button type="button" disabled={saving} onClick={onClose}>{t("Cancel")}</Button>
+                <Button type="submit" variant="contained" disableElevation disabled={saving}>{saving ? t("Saving…") : vehicle ? t("Save vehicle") : t("Save driver")}</Button>
             </Box>
         </UiForm>
     </Box>;

@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { DateField } from "@/components/date-field";
 import { UiMain, UiTable, UiTableBody, UiTableHead, UiTableRow, UiTd, UiTh } from "@/components/product-ui";
@@ -40,6 +42,7 @@ function reportUrl(filters: Filters, csv = false) {
 }
 
 export default function FleetOperationalReportsPage() {
+  const { t } = useLanguage();
   const [filters, setFilters] = useState(initialFilters);
   const [result, setResult] = useState<Result | null>(null);
   const [search, setSearch] = useState("");
@@ -97,25 +100,25 @@ export default function FleetOperationalReportsPage() {
 
   return <UiMain className="w-full min-w-0 space-y-5 px-4 py-7 sm:px-6 lg:px-8">
     <Box component="header">
-      <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>Fleet · Finance</Typography>
-      <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>Operational reports</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>See trip costs and fuel spend, or switch to a salary, invoice, or payment report.</Typography>
+      <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>{t("Fleet · Finance")}</Typography>
+      <Typography component="h1" variant="h4" sx={{ fontWeight: 750 }}>{t("Operational reports")}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: .75 }}>{t("See trip costs and fuel spend, or switch to a salary, invoice, or payment report.")}</Typography>
     </Box>
 
     <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
       <Stack component="form" direction={{ xs: "column", sm: "row" }} useFlexGap spacing={1.5} sx={{ flexWrap: "wrap", alignItems: { sm: "flex-start" } }}
         onSubmit={event => { event.preventDefault(); if (!busy) void run(filters); }}>
-        <TextField select size="small" label="Report" value={filters.report} disabled={Boolean(busy)} sx={{ minWidth: 230 }}
+        <TextField select size="small" label={t("Report")} value={filters.report} disabled={Boolean(busy)} sx={{ minWidth: 230 }}
           onChange={event => setFilters(current => ({ ...current, report: event.target.value }))}>
-          {reports.map(item => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+          {reports.map(item => <MenuItem key={item.id} value={item.id}>{translateLabel(item.label, t)}</MenuItem>)}
         </TextField>
-        <Box sx={{ width: { xs: "100%", sm: 160 } }}><DateField label="From date" value={filters.from} onChange={value => setFilters(current => ({ ...current, from: value }))} disabled={Boolean(busy)}/></Box>
-        <Box sx={{ width: { xs: "100%", sm: 160 } }}><DateField label="To date" value={filters.to} onChange={value => setFilters(current => ({ ...current, to: value }))} disabled={Boolean(busy)}/></Box>
-        <Button type="submit" variant="contained" disabled={Boolean(busy)}>{busy === "run" ? "Running…" : "Run report"}</Button>
+        <Box sx={{ width: { xs: "100%", sm: 160 } }}><DateField label={t("From date")} value={filters.from} onChange={value => setFilters(current => ({ ...current, from: value }))} disabled={Boolean(busy)}/></Box>
+        <Box sx={{ width: { xs: "100%", sm: 160 } }}><DateField label={t("To date")} value={filters.to} onChange={value => setFilters(current => ({ ...current, to: value }))} disabled={Boolean(busy)}/></Box>
+        <Button type="submit" variant="contained" disabled={Boolean(busy)}>{busy === "run" ? t("Running…") : t("Run report")}</Button>
       </Stack>
     </Paper>
-    {error && <Alert severity="error">{error}</Alert>}
-    {busy === "run" && <LinearProgress aria-label="Loading operational report"/>}
+    {error && <Alert severity="error"><ProviderMessage message={error} /></Alert>}
+    {busy === "run" && <LinearProgress aria-label={t("Loading operational report")}/>}
 
     {isTripReport && <Box className="grid gap-3 sm:grid-cols-3">
       {[
@@ -133,12 +136,12 @@ export default function FleetOperationalReportsPage() {
       <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ justifyContent: "space-between", borderBottom: 1, borderColor: "divider", p: 2 }}>
         <Box>
           <Typography component="h2" variant="h6">{reports.find(item => item.id === range?.report)?.label}</Typography>
-          <Typography variant="body2" color="text.secondary">{rangeLabel} · {filtered.length} of {rows.length} rows</Typography>
-          {isTripReport && <Typography variant="caption" color="text.secondary">Dates refer to trip creation. Costs include draft and submitted entries and exclude estimates and rejected entries.</Typography>}
+          <Typography variant="body2" color="text.secondary">{rangeLabel} · {filtered.length}{t(" of ")}{rows.length}{t(" rows")}</Typography>
+          {isTripReport && <Typography variant="caption" color="text.secondary">{t("Dates refer to trip creation. Costs include draft and submitted entries and exclude estimates and rejected entries.")}</Typography>}
         </Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" } }}>
-          <TextField size="small" label={isTripReport ? "Search trips" : "Search report"} placeholder={isTripReport ? "Trip, truck, or driver" : "Search records"} value={search} onChange={event => setSearch(event.target.value)}/>
-          <Button variant="outlined" startIcon={<Download size={16}/>} disabled={Boolean(busy)} onClick={() => void exportCsv()}>{busy === "export" ? "Downloading…" : "Download report CSV"}</Button>
+          <TextField size="small" label={isTripReport ? t("Search trips") : t("Search report")} placeholder={isTripReport ? t("Trip, truck, or driver") : t("Search records")} value={search} onChange={event => setSearch(event.target.value)}/>
+          <Button variant="outlined" startIcon={<Download size={16}/>} disabled={Boolean(busy)} onClick={() => void exportCsv()}>{busy === "export" ? t("Downloading…") : t("Download report CSV")}</Button>
         </Stack>
       </Stack>
       {filtered.length ? <div className="overflow-x-auto">
@@ -148,7 +151,7 @@ export default function FleetOperationalReportsPage() {
             {columns.map(([key]) => <UiTd key={key} className={`px-4 py-3 ${moneyFields.has(key) ? "whitespace-nowrap font-semibold tabular-nums" : ""}`}>{format(row[key], key)}</UiTd>)}
           </UiTableRow>)}</UiTableBody>
         </UiTable>
-      </div> : <Typography variant="body2" color="text.secondary" sx={{ p: 5, textAlign: "center" }}>{query ? "No rows match your search." : "No records in this report for the selected dates."}</Typography>}
+      </div> : <Typography variant="body2" color="text.secondary" sx={{ p: 5, textAlign: "center" }}>{query ? t("No rows match your search.") : t("No records in this report for the selected dates.")}</Typography>}
       {filtered.length > 10 && page.controls}
     </Paper>}
   </UiMain>;

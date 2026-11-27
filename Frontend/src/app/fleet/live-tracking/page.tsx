@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, Skeleton, TextField, Typography } from "@mui/material";
@@ -48,6 +50,7 @@ function locationAge(truck: LiveTruck) {
 }
 
 function TripHistory({tripId}:{tripId:string}){
+ const { t } = useLanguage();
  const[open,setOpen]=useState(false);const[loading,setLoading]=useState(false);const[error,setError]=useState("");const[points,setPoints]=useState<LocationPoint[]>([]);const[index,setIndex]=useState(0);const[hasMore,setHasMore]=useState(false);const[loadingMore,setLoadingMore]=useState(false);const[playing,setPlaying]=useState(false);
  const[fromDate,setFromDate]=useState(()=>{const date=new Date();date.setDate(date.getDate()-6);return dayInput(date);});const[toDate,setToDate]=useState(()=>dayInput(new Date()));const[windowError,setWindowError]=useState("");
  const selected=points[index];
@@ -75,22 +78,23 @@ function TripHistory({tripId}:{tripId:string}){
  }
  const closeHistory = () => { setPlaying(false); setOpen(false); };
  return <>
-  <Button variant="outlined" size="small" startIcon={<History size={16}/>} onClick={() => void loadHistory()}>Route history</Button>
+  <Button variant="outlined" size="small" startIcon={<History size={16}/>} onClick={() => void loadHistory()}>{t("Route history")}</Button>
   <Dialog open={open} onClose={closeHistory} fullWidth maxWidth="md" aria-labelledby="route-history-title">
-   <DialogTitle id="route-history-title">Route history and playback</DialogTitle>
-   <DialogContent dividers><form className="mb-3 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={event=>{event.preventDefault();void applyWindow();}}><label className="text-sm font-medium text-slate-600">From<input type="date" value={fromDate} max={toDate} onChange={event=>setFromDate(event.target.value)} className="mt-1 block w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm"/></label><label className="text-sm font-medium text-slate-600">Through<input type="date" value={toDate} min={fromDate} onChange={event=>setToDate(event.target.value)} className="mt-1 block w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm"/></label><button type="submit" disabled={loading||loadingMore} className="col-span-2 rounded-md bg-forest px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-1">Apply dates</button></form>{windowError&&<UiText role="alert" className="mb-2 text-xs text-rose-700">{windowError}</UiText>}{loading?<UiText className="text-xs text-slate-500">Loading recorded GPS points…</UiText>:error?<UiText role="alert" className="text-xs text-rose-700">{error}</UiText>:!points.length?<UiText className="text-xs text-slate-500">No route history was recorded in this date window.</UiText>:<>
-   <UiText className="text-xs font-semibold">Trip route · {points.length.toLocaleString()} GPS points</UiText>
+   <DialogTitle id="route-history-title">{t("Route history and playback")}</DialogTitle>
+   <DialogContent dividers><form className="mb-3 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={event=>{event.preventDefault();void applyWindow();}}><label className="text-sm font-medium text-slate-600">{t("From")}<input type="date" value={fromDate} max={toDate} onChange={event=>setFromDate(event.target.value)} className="mt-1 block w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm"/></label><label className="text-sm font-medium text-slate-600">{t("Through")}<input type="date" value={toDate} min={fromDate} onChange={event=>setToDate(event.target.value)} className="mt-1 block w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm"/></label><button type="submit" disabled={loading||loadingMore} className="col-span-2 rounded-md bg-forest px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-1">{t("Apply dates")}</button></form>{windowError&&<UiText role="alert" className="mb-2 text-xs text-rose-700"><ProviderMessage message={windowError} /></UiText>}{loading?<UiText className="text-xs text-slate-500">{t("Loading recorded GPS points…")}</UiText>:error?<UiText role="alert" className="text-xs text-rose-700"><ProviderMessage message={error} /></UiText>:!points.length?<UiText className="text-xs text-slate-500">{t("No route history was recorded in this date window.")}</UiText>:<>
+   <UiText className="text-xs font-semibold">{t("Trip route · ")}{points.length.toLocaleString()}{t(" GPS points")}</UiText>
    <TripMap points={points} selectedIndex={index}/>
-   <UiBox className="mt-2 flex items-center gap-3"><button type="button" disabled={points.length<2} onClick={()=>{if(playing){setPlaying(false);}else{if(index>=points.length-1)setIndex(0);setPlaying(true);}}} aria-label={playing?"Pause route playback":"Play route playback"} className="grid size-9 shrink-0 place-items-center rounded-lg bg-forest text-white disabled:opacity-40">{playing?<Pause size={15}/>:<Play size={15}/>}</button><label className="block flex-1 text-[11px] text-slate-600">Playback point {index+1} of {points.length}<input aria-label="Route playback position" type="range" min={0} max={points.length-1} value={index} onChange={event=>{setPlaying(false);setIndex(Number(event.target.value));}} className="mt-1 block w-full accent-emerald-700"/></label></UiBox>
-   {selected&&<UiBox className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600"><span>{new Date(selected.captured_at).toLocaleString()} · {Number(selected.latitude).toFixed(6)}, {Number(selected.longitude).toFixed(6)}{selected.speed_kmh?` · ${Number(selected.speed_kmh).toFixed(0)} km/h`:""}{gapBefore>GAP_LIMIT_MS&&<span className="ml-1 font-semibold text-amber-800">· GPS gap {Math.round(gapBefore/60000)} min before this point</span>}</span><a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(selected.latitude)}&mlon=${encodeURIComponent(selected.longitude)}#map=16/${encodeURIComponent(selected.latitude)}/${encodeURIComponent(selected.longitude)}`} className="font-semibold text-forest">Open point on map</a></UiBox>}
-   {hasMore&&<button type="button" onClick={()=>void loadMore()} disabled={loadingMore} className="mt-2 text-xs font-semibold text-forest">{loadingMore?"Loading more points…":"Load next 5,000 points"}</button>}
+   <UiBox className="mt-2 flex items-center gap-3"><button type="button" disabled={points.length<2} onClick={()=>{if(playing){setPlaying(false);}else{if(index>=points.length-1)setIndex(0);setPlaying(true);}}} aria-label={playing?t("Pause route playback"):t("Play route playback")} className="grid size-9 shrink-0 place-items-center rounded-lg bg-forest text-white disabled:opacity-40">{playing?<Pause size={15}/>:<Play size={15}/>}</button><label className="block flex-1 text-[11px] text-slate-600">{t("Playback point ")}{index+1}{t(" of ")}{points.length}<input aria-label={t("Route playback position")} type="range" min={0} max={points.length-1} value={index} onChange={event=>{setPlaying(false);setIndex(Number(event.target.value));}} className="mt-1 block w-full accent-emerald-700"/></label></UiBox>
+   {selected&&<UiBox className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600"><span>{new Date(selected.captured_at).toLocaleString()} · {Number(selected.latitude).toFixed(6)}, {Number(selected.longitude).toFixed(6)}{selected.speed_kmh?t(" · {value1} km/h", { value1: String(Number(selected.speed_kmh).toFixed(0)) }):""}{gapBefore>GAP_LIMIT_MS&&<span className="ml-1 font-semibold text-amber-800">{t("· GPS gap ")}{Math.round(gapBefore/60000)}{t(" min before this point")}</span>}</span><a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(selected.latitude)}&mlon=${encodeURIComponent(selected.longitude)}#map=16/${encodeURIComponent(selected.latitude)}/${encodeURIComponent(selected.longitude)}`} className="font-semibold text-forest">{t("Open point on map")}</a></UiBox>}
+   {hasMore&&<button type="button" onClick={()=>void loadMore()} disabled={loadingMore} className="mt-2 text-xs font-semibold text-forest">{loadingMore?t("Loading more points…"):t("Load next 5,000 points")}</button>}
    </>}</DialogContent>
-   <DialogActions><Button onClick={closeHistory}>Close</Button></DialogActions>
+   <DialogActions><Button onClick={closeHistory}>{t("Close")}</Button></DialogActions>
   </Dialog>
  </>;
 }
 
 function SelectedTrip({ truck, hasCoordinates }: { truck: LiveTruck; hasCoordinates: boolean }) {
+  const { t } = useLanguage();
   const stop = truck.stationary_stop;
   const stale = truck.status === "STALE";
   const idleNote = stop?.engine_idle_measured
@@ -99,49 +103,48 @@ function SelectedTrip({ truck, hasCoordinates }: { truck: LiveTruck; hasCoordina
     : stop?.ignition_on === true ? "Ignition is on, but engine-idle time is counted only when consecutive fixes also confirm speed at or below 3 km/h."
     : "Engine-idle time is unconfirmed because this feed has no ignition evidence.";
 
-  return <Box component="section" aria-label="Selected trip" sx={panel}>
+  return <Box component="section" aria-label={t("Selected trip")} sx={panel}>
     <Box sx={{ p: 1.5, bgcolor: "#F1F6EF", borderBottom: "1px solid", borderColor: "divider" }}>
-      <Typography sx={{ color: "#53685C", fontSize: ".75rem", fontWeight: 700 }}>Trip {truck.trip_number}</Typography>
+      <Typography sx={{ color: "#53685C", fontSize: ".75rem", fontWeight: 700 }}>{t("Trip ")}{truck.trip_number}</Typography>
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .5, my: .5 }}>
         <Typography component="h2" sx={{ fontSize: "1.125rem", fontWeight: 750, overflowWrap: "anywhere" }}>{truck.vehicle}</Typography>
         <GpsBadge status={truck.status} />
       </Box>
-      <Typography variant="body2" color="text.secondary">Driver · {truck.driver}</Typography>
+      <Typography variant="body2" color="text.secondary">{t("Driver · ")}{truck.driver}</Typography>
     </Box>
     <Box sx={{ p: 1.5, display: "grid", gap: 1.25 }}>
       <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
         {[{ label: "Pickup", value: truck.origin }, { label: "Delivery", value: truck.destination }].map(({ label, value }) =>
           <Box key={label} sx={{ minWidth: 0 }}>
             <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, overflowWrap: "anywhere" }}>{value || "Not set"}</Typography>
+            <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, overflowWrap: "anywhere" }}>{value || t("Not set")}</Typography>
           </Box>
         )}
       </Box>
       <Box sx={{ p: 1.125, borderRadius: 1.25, bgcolor: stale ? "#FCF3E5" : "#F4F7F0", color: stale ? "#794310" : "#234A37" }}>
-        <Typography variant="caption" sx={{ fontWeight: 700 }}>Last reported location</Typography>
+        <Typography variant="caption" sx={{ fontWeight: 700 }}>{t("Last reported location")}</Typography>
         <Typography variant="body2" sx={{ fontWeight: 700 }}>{locationAge(truck)}</Typography>
         {truck.captured_at && <Typography component="time" dateTime={truck.captured_at} variant="caption" sx={{ display: "block" }}>
           {new Date(truck.captured_at).toLocaleString()}
         </Typography>}
-        {stale && <Typography variant="caption" sx={{ display: "block", mt: .5 }}>For phone tracking, ask the driver to reopen their trip and check location permission.</Typography>}
+        {stale && <Typography variant="caption" sx={{ display: "block", mt: .5 }}>{t("For phone tracking, ask the driver to reopen their trip and check location permission.")}</Typography>}
       </Box>
       {truck.estimated_arrival_at && <Box sx={{
         p: 1.125, borderRadius: 1.25, border: "1px solid", borderColor: truck.delivery_at_risk ? "#EBC9C2" : "divider",
         bgcolor: truck.delivery_at_risk ? "#FDF2EE" : "#FFFFFF",
       }}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>Estimated arrival</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>{t("Estimated arrival")}</Typography>
         <Typography variant="body2" sx={{ fontWeight: 750 }}>{new Date(truck.estimated_arrival_at).toLocaleString()}</Typography>
-        <Typography variant="caption" color="text.secondary">{truck.eta_method === "GOOGLE_TRAFFIC" ? "Google Maps road and traffic estimate" : `Historical route estimate · ${truck.eta_sample_count} prior trips`}</Typography>
-        {truck.delivery_at_risk && <Typography variant="caption" sx={{ display: "block", mt: .5, fontWeight: 700, color: "#8A372C" }}>
-          Delivery at risk{truck.delivery_due_at && ` · Scheduled ${new Date(truck.delivery_due_at).toLocaleString()}`}
+        <Typography variant="caption" color="text.secondary">{truck.eta_method === "GOOGLE_TRAFFIC" ? t("Google Maps road and traffic estimate") : t("Historical route estimate · {value1} prior trips", { value1: String(truck.eta_sample_count) })}</Typography>
+        {truck.delivery_at_risk && <Typography variant="caption" sx={{ display: "block", mt: .5, fontWeight: 700, color: "#8A372C" }}>{t("Delivery at risk")}{truck.delivery_due_at && t(" · Scheduled {value1}", { value1: String(new Date(truck.delivery_due_at).toLocaleString()) })}
         </Typography>}
       </Box>}
       {stop && <Box sx={{ p: 1.125, borderRadius: 1.25, bgcolor: "#FCF3E5", color: "#794310" }}>
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>Stationary · {Math.floor(stop.stationary_seconds / 60)} min</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>{t("Stationary · ")}{Math.floor(stop.stationary_seconds / 60)}{t(" min")}</Typography>
         <Typography variant="caption">{idleNote}</Typography>
       </Box>}
       {hasCoordinates && <Box component="details" sx={{ color: "#53685C", fontSize: ".8125rem" }}>
-        <Box component="summary" sx={{ cursor: "pointer", fontWeight: 700, color: "#234A37" }}>GPS details</Box>
+        <Box component="summary" sx={{ cursor: "pointer", fontWeight: 700, color: "#234A37" }}>{t("GPS details")}</Box>
         <Typography variant="body2" sx={{ mt: .5, fontVariantNumeric: "tabular-nums" }}>{Number(truck.latitude).toFixed(6)}, {Number(truck.longitude).toFixed(6)}</Typography>
         <Typography variant="caption">{[truck.speed_kmh != null && `Last recorded speed ${Number(truck.speed_kmh).toFixed(0)} km/h`, truck.accuracy_m != null && `Accuracy ±${Number(truck.accuracy_m).toFixed(0)} m`].filter(Boolean).join(" · ")}</Typography>
       </Box>}
@@ -151,6 +154,7 @@ function SelectedTrip({ truck, hasCoordinates }: { truck: LiveTruck; hasCoordina
 }
 
 export default function FleetLiveTrackingPage() {
+  const { t } = useLanguage();
   const access = useContext(WorkspaceAccessContext);
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -224,12 +228,12 @@ export default function FleetLiveTrackingPage() {
       background: "radial-gradient(ellipse at 92% 0%, #356147, transparent 61%), linear-gradient(110deg, #193B2B, #234A37)",
     }}>
       <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>Live operations</Typography>
-        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>Find active trucks, check GPS updates, and review arrival estimates.</Typography>
+        <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Live operations")}</Typography>
+        <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Find active trucks, check GPS updates, and review arrival estimates.")}</Typography>
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25 }}>
         <Typography variant="caption" sx={{ color: "#D7E9DC" }}>
-          {data?.updated_at ? <>Feed updated <time dateTime={data.updated_at}>{new Date(data.updated_at).toLocaleTimeString()}</time></> : busy ? "Loading locations…" : "Feed not yet updated"}
+          {data?.updated_at ? <>{t("Feed updated ")}<time dateTime={data.updated_at}>{new Date(data.updated_at).toLocaleTimeString()}</time></> : busy ? t("Loading locations…") : t("Feed not yet updated")}
         </Typography>
         <Button type="button" variant="contained" onClick={() => void load()} disabled={busy || loading}
           startIcon={<RefreshCw size={16} aria-hidden />}
@@ -237,13 +241,13 @@ export default function FleetLiveTrackingPage() {
             minHeight: 42, bgcolor: "#ECF4E9", color: "#193B2B",
             "&:hover": { bgcolor: "#D7EBDD" }, "&.Mui-focusVisible": { outlineColor: "#FFFFFF" },
             "&.Mui-disabled": { bgcolor: "#D7E9DC", color: "#395849" },
-          }}>{busy ? "Refreshing…" : "Refresh"}</Button>
+          }}>{busy ? t("Refreshing…") : t("Refresh")}</Button>
       </Box>
     </Box>
 
-    {error && <Alert severity="warning">{error}{data ? " Showing the last loaded locations." : ""}</Alert>}
+    {error && <Alert severity="warning"><ProviderMessage message={error} />{data ? t(" Showing the last loaded locations.") : ""}</Alert>}
 
-    <Box component="section" aria-label="Filter trips by GPS status" sx={{
+    <Box component="section" aria-label={t("Filter trips by GPS status")} sx={{
       display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 },
       "@container live-operations (min-width: 640px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" },
     }}>
@@ -267,16 +271,16 @@ export default function FleetLiveTrackingPage() {
       </ButtonBase>)}
     </Box>
 
-    {loading ? <Box role="status" aria-label="Loading live truck locations" sx={{ ...panel, p: 2 }}>
+    {loading ? <Box role="status" aria-label={t("Loading live truck locations")} sx={{ ...panel, p: 2 }}>
       <Skeleton aria-hidden variant="rounded" height={320} />
     </Box> : !trips.length ? <Box component="section" sx={{ ...panel, flex: 1, minHeight: 260, display: "grid", placeItems: "center", textAlign: "center", p: 3 }}>
       <Box>
         <Box sx={{ mx: "auto", display: "grid", placeItems: "center", width: 48, height: 48, borderRadius: 1.5, bgcolor: "#E8F1E8", color: "#234A37" }}><MapPin size={22} aria-hidden /></Box>
-        <Typography component="h2" sx={{ mt: 1.5, fontSize: "1.125rem", fontWeight: 700 }}>{error ? "Live locations unavailable" : "No active trips to track"}</Typography>
+        <Typography component="h2" sx={{ mt: 1.5, fontSize: "1.125rem", fontWeight: 700 }}>{error ? t("Live locations unavailable") : t("No active trips to track")}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>
-          {error ? "Refresh to try loading the live feed again." : "Active trips appear here once a driver starts a trip."}
+          {error ? t("Refresh to try loading the live feed again.") : t("Active trips appear here once a driver starts a trip.")}
         </Typography>
-        {!error && canShowNavigation("/fleet/dispatch", access) && <Button component={NextLink} href="/fleet/dispatch" endIcon={<ArrowRight size={15} aria-hidden />} sx={{ mt: 1 }}>Open dispatch</Button>}
+        {!error && canShowNavigation("/fleet/dispatch", access) && <Button component={NextLink} href="/fleet/dispatch" endIcon={<ArrowRight size={15} aria-hidden />} sx={{ mt: 1 }}>{t("Open dispatch")}</Button>}
       </Box>
     </Box> : <Box sx={{
       flex: 1, minWidth: 0, display: "grid", alignItems: "start", gap: { xs: 1.5, sm: 2 },
@@ -290,10 +294,10 @@ export default function FleetLiveTrackingPage() {
     }}>
       <Box component="section" aria-labelledby="live-trucks-heading" sx={{ ...panel, gridArea: "trucks" }}>
         <Box sx={{ p: 1.5, borderBottom: "1px solid", borderColor: "divider" }}>
-          <Typography id="live-trucks-heading" component="h2" sx={{ fontSize: "1rem", fontWeight: 700 }}>Active trucks</Typography>
-          <Typography variant="caption" color="text.secondary">{count.format(visibleTrips.length)} of {count.format(trips.length)} trips shown</Typography>
+          <Typography id="live-trucks-heading" component="h2" sx={{ fontSize: "1rem", fontWeight: 700 }}>{t("Active trucks")}</Typography>
+          <Typography variant="caption" color="text.secondary">{count.format(visibleTrips.length)}{t(" of ")}{count.format(trips.length)}{t(" trips shown")}</Typography>
           <TextField fullWidth size="small" value={query} onChange={event => { setQuery(event.target.value); setFocusTruck(false); }}
-            placeholder="Truck, driver, trip, or route"
+            placeholder={t("Truck, driver, trip, or route")}
             slotProps={{
               htmlInput: { "aria-label": "Search active trucks" },
               input: { startAdornment: <InputAdornment position="start"><Search size={16} aria-hidden /></InputAdornment> },
@@ -315,17 +319,17 @@ export default function FleetLiveTrackingPage() {
                 <GpsBadge status={truck.status} />
               </Box>
               <Typography component="span" variant="body2" sx={{ display: "block", mt: .5, color: "#20372B", overflowWrap: "anywhere" }}>
-                {truck.origin || "Pickup not set"} → {truck.destination || "Destination not set"}
+                {truck.origin || t("Pickup not set")} → {truck.destination || t("Destination not set")}
               </Typography>
               <Typography component="span" variant="caption" sx={{ display: "block", color: "#53685C", overflowWrap: "anywhere" }}>{truck.trip_number} · {truck.driver}</Typography>
               <Typography component="span" variant="caption" sx={{ display: "block", mt: .5, color: "#53685C" }}>
-                {locationAge(truck)}{truck.delivery_at_risk && <Box component="strong" sx={{ ml: .75, color: "#8A372C" }}>Delivery at risk</Box>}
+                {locationAge(truck)}{truck.delivery_at_risk && <Box component="strong" sx={{ ml: .75, color: "#8A372C" }}>{t("Delivery at risk")}</Box>}
               </Typography>
             </ButtonBase>
           </Box>)}
         </Box> : <Box sx={{ p: 1.5 }}>
-          <Typography variant="body2" color="text.secondary">No trucks match these filters.</Typography>
-          <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>Clear filters</Button>
+          <Typography variant="body2" color="text.secondary">{t("No trucks match these filters.")}</Typography>
+          <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>{t("Clear filters")}</Button>
         </Box>}
       </Box>
 
@@ -339,27 +343,27 @@ export default function FleetLiveTrackingPage() {
           gap: 1, px: 1.5, py: 1.125, borderBottom: "1px solid", borderColor: "divider",
         }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography component="h2" id="live-map-heading" sx={{ fontSize: "1rem", fontWeight: 700 }}>Live map</Typography>
+            <Typography component="h2" id="live-map-heading" sx={{ fontSize: "1rem", fontWeight: 700 }}>{t("Live map")}</Typography>
             <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-              {mapFocused && selected ? "Focused on " + selected.vehicle : "Locations for matching trucks"}
+              {mapFocused && selected ? "Focused on " + selected.vehicle : t("Locations for matching trucks")}
             </Typography>
           </Box>
           {canFocus && <Button aria-pressed={mapFocused} onClick={() => setFocusTruck(value => !value)}
             startIcon={<LocateFixed size={15} aria-hidden />} sx={{ bgcolor: mapFocused ? "#E2F0E5" : "#F0F5ED", color: "#174C35" }}>
-            {mapFocused ? "Show matching trucks" : "Focus truck"}
+            {mapFocused ? t("Show matching trucks") : t("Focus truck")}
           </Button>}
         </Box>
         {visibleTrips.length ? <FleetLiveMap fillWindow fitPanel key={mapFocused ? selected?.trip_id : "fleet"}
           vehicles={mapTrips} selectedTripId={selected?.trip_id ?? null} onSelect={setSelectedTripId} />
           : <Box sx={{ flex: 1, minHeight: 240, display: "grid", placeItems: "center", p: 2, bgcolor: "#F6F8F2", textAlign: "center" }}>
-            <Typography variant="body2" color="text.secondary">Clear the filters to see truck locations.</Typography>
+            <Typography variant="body2" color="text.secondary">{t("Clear the filters to see truck locations.")}</Typography>
           </Box>}
       </Box>
 
       <Box sx={{ minWidth: 0, gridArea: "details" }}>
-        {selected ? <SelectedTrip truck={selected} hasCoordinates={canFocus} /> : <Box component="section" aria-label="Selected trip" sx={{ ...panel, p: 1.5 }}>
-          <Typography component="h2" sx={{ color: "#234A37", display: "flex", alignItems: "center", gap: 1, fontWeight: 700, mb: .5 }}><Route size={16} aria-hidden />Trip details</Typography>
-          <Typography variant="body2" color="text.secondary">Select a truck to see its trip details and route history.</Typography>
+        {selected ? <SelectedTrip truck={selected} hasCoordinates={canFocus} /> : <Box component="section" aria-label={t("Selected trip")} sx={{ ...panel, p: 1.5 }}>
+          <Typography component="h2" sx={{ color: "#234A37", display: "flex", alignItems: "center", gap: 1, fontWeight: 700, mb: .5 }}><Route size={16} aria-hidden />{t("Trip details")}</Typography>
+          <Typography variant="body2" color="text.secondary">{t("Select a truck to see its trip details and route history.")}</Typography>
         </Box>}
       </Box>
     </Box>}
@@ -369,11 +373,11 @@ export default function FleetLiveTrackingPage() {
       borderTop: "1px solid", borderColor: "divider", pt: .75,
     }}>
       <Box component="details" sx={{ color: "#53685C", fontSize: ".8125rem" }}>
-        <Box component="summary" sx={{ cursor: "pointer", fontWeight: 700, color: "#234A37" }}>How location and arrival updates work</Box>
-        <Typography variant="body2" sx={{ my: .75 }}>The page checks for new locations every 15 seconds. GPS older than two minutes is marked out of date. Phone tracking requires location permission and the Driver Phone View open during the trip.</Typography>
-        <Typography variant="body2">Arrival estimates use Google Maps Routes when configured, or past trips on the same route when enough history is available.</Typography>
+        <Box component="summary" sx={{ cursor: "pointer", fontWeight: 700, color: "#234A37" }}>{t("How location and arrival updates work")}</Box>
+        <Typography variant="body2" sx={{ my: .75 }}>{t("The page checks for new locations every 15 seconds. GPS older than two minutes is marked out of date. Phone tracking requires location permission and the Driver Phone View open during the trip.")}</Typography>
+        <Typography variant="body2">{t("Arrival estimates use Google Maps Routes when configured, or past trips on the same route when enough history is available.")}</Typography>
       </Box>
-      <Button component={NextLink} href="/fleet" size="small" startIcon={<ArrowLeft size={15} aria-hidden />}>Fleet &amp; trips</Button>
+      <Button component={NextLink} href="/fleet" size="small" startIcon={<ArrowLeft size={15} aria-hidden />}>{t("Fleet & trips")}</Button>
     </Box>
   </Box>;
 }

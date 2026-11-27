@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, translateLabel } from "@/components/language-provider";
 
 import { UiForm, UiInput, UiLabel, UiSelect } from "@/components/product-ui";
 import { Alert, Box, Button, Typography } from "@mui/material";
@@ -44,6 +45,7 @@ export function GeofenceEditor({ fence, saving, loading, error, onSave, onClose 
     onSave: (draft: FenceDraft) => Promise<void>;
     onClose: () => void;
 }) {
+    const { t } = useLanguage();
     const heading = useRef<HTMLHeadingElement>(null);
     const [name, setName] = useState(fence?.name ?? "");
     const [siteType, setSiteType] = useState(fence?.site_type ?? "WAREHOUSE");
@@ -82,12 +84,12 @@ export function GeofenceEditor({ fence, saving, loading, error, onSave, onClose 
             <Typography ref={heading} tabIndex={-1} component="h2" id="geofence-editor-title" sx={{
                 fontSize: "1.0625rem", fontWeight: 750, scrollMarginTop: "calc(var(--workspace-navbar-height, 0px) + 12px)",
             }}>
-                {fence ? `Edit ${fence.name} boundary` : "Create a site boundary"}
+                {fence ? t("Edit {value1} boundary", { value1: String(fence.name) }) : t("Create a site boundary")}
             </Typography>
         </Box>
         <UiForm onSubmit={submit}>
             <Box sx={{ p: { xs: 1.5, sm: 2 }, display: "grid", gap: 1.5 }}>
-                {(geometryError || error) && <Alert severity="error">{geometryError || error}</Alert>}
+                {(geometryError || error) && <Alert severity="error">{translateLabel(geometryError, t) || translateLabel(error, t)}</Alert>}
                 <Box sx={{
                     display: "grid", alignItems: "start", gap: 2,
                     "@container geofences (min-width: 920px)": { gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)" },
@@ -100,42 +102,42 @@ export function GeofenceEditor({ fence, saving, loading, error, onSave, onClose 
                             onAddPoint={(lon, lat) => { setGeometryError(""); setPoints(current => [...current, [lon, lat]]); }}
                             onUndoPoint={() => setPoints(current => current.slice(0, -1))} />
                         {shape === "CIRCLE" ? <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" }, gap: 1 }}>
-                            <Field id="fence-latitude" label="Centre latitude"><UiInput id="fence-latitude" required type="number" min="-90" max="90" step="any" value={latitude} onChange={event => setLatitude(event.target.value)} /></Field>
-                            <Field id="fence-longitude" label="Centre longitude"><UiInput id="fence-longitude" required type="number" min="-180" max="180" step="any" value={longitude} onChange={event => setLongitude(event.target.value)} /></Field>
-                            <Field id="fence-radius" label="Radius (m)"><UiInput id="fence-radius" required type="number" min="25" max="100000" value={radius} onChange={event => setRadius(event.target.value)} /></Field>
+                            <Field id="fence-latitude" label={t("Centre latitude")}><UiInput id="fence-latitude" required type="number" min="-90" max="90" step="any" value={latitude} onChange={event => setLatitude(event.target.value)} /></Field>
+                            <Field id="fence-longitude" label={t("Centre longitude")}><UiInput id="fence-longitude" required type="number" min="-180" max="180" step="any" value={longitude} onChange={event => setLongitude(event.target.value)} /></Field>
+                            <Field id="fence-radius" label={t("Radius (m)")}><UiInput id="fence-radius" required type="number" min="25" max="100000" value={radius} onChange={event => setRadius(event.target.value)} /></Field>
                         </Box> : <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: .75 }}>
-                            <Typography sx={{ color: "#53685C", fontSize: ".8125rem" }}>Add at least three distinct points. The boundary closes automatically.</Typography>
-                            <Button type="button" size="small" variant="outlined" onClick={() => setPoints([])} disabled={!points.length}>Clear points</Button>
+                            <Typography sx={{ color: "#53685C", fontSize: ".8125rem" }}>{t("Add at least three distinct points. The boundary closes automatically.")}</Typography>
+                            <Button type="button" size="small" variant="outlined" onClick={() => setPoints([])} disabled={!points.length}>{t("Clear points")}</Button>
                         </Box>}
                     </Box>
                     <Box sx={{ display: "grid", gap: 1.25, minWidth: 0, bgcolor: "#F6F8F3", border: "1px solid #DBE6DC", borderRadius: 2, p: { xs: 1.25, sm: 1.5 }, "& .MuiOutlinedInput-root": { bgcolor: "#FFFFFF" } }}>
-                        <Field id="fence-name" label="Site name">
-                            <UiInput id="fence-name" required maxLength={160} value={name} onChange={event => setName(event.target.value)} placeholder="Pune distribution centre" />
+                        <Field id="fence-name" label={t("Site name")}>
+                            <UiInput id="fence-name" required maxLength={160} value={name} onChange={event => setName(event.target.value)} placeholder={t("Pune distribution centre")} />
                         </Field>
-                        <Field id="fence-site-type" label="Site type">
+                        <Field id="fence-site-type" label={t("Site type")}>
                             <UiSelect id="fence-site-type" value={siteType} onChange={event => setSiteType(event.target.value as Geofence["site_type"])}>
                                 {Object.entries(siteTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                             </UiSelect>
                         </Field>
-                        <Field id="fence-shape" label="Boundary shape">
+                        <Field id="fence-shape" label={t("Boundary shape")}>
                             <UiSelect id="fence-shape" value={shape} onChange={event => { setShape(event.target.value as Shape); setGeometryError(""); }}>
-                                <option value="CIRCLE">Circle around a point</option><option value="POLYGON">Draw a polygon</option>
+                                <option value="CIRCLE">{t("Circle around a point")}</option><option value="POLYGON">{t("Draw a polygon")}</option>
                             </UiSelect>
                         </Field>
-                        <Field id="fence-dwell" label="Dwell alert (minutes)">
-                            <UiInput id="fence-dwell" required type="number" min="0" max="10080" value={dwell} onChange={event => setDwell(event.target.value)} helperText="Enter 0 to turn off dwell alerts." />
+                        <Field id="fence-dwell" label={t("Dwell alert (minutes)")}>
+                            <UiInput id="fence-dwell" required type="number" min="0" max="10080" value={dwell} onChange={event => setDwell(event.target.value)} helperText={t("Enter 0 to turn off dwell alerts.")} />
                         </Field>
-                        <Field id="fence-reason" label={fence ? "Reason for boundary change" : "Reason for setup"}>
+                        <Field id="fence-reason" label={fence ? t("Reason for boundary change") : t("Reason for setup")}>
                             <UiInput id="fence-reason" required minLength={8} maxLength={300} value={reason} onChange={event => setReason(event.target.value)}
-                                placeholder={fence ? "Adjust to current facility perimeter" : "Initial site boundary setup"} />
+                                placeholder={fence ? t("Adjust to current facility perimeter") : t("Initial site boundary setup")} />
                         </Field>
                     </Box>
                 </Box>
             </Box>
             <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 1, px: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
-                <Button type="button" onClick={onClose} disabled={saving}>Cancel</Button>
+                <Button type="button" onClick={onClose} disabled={saving}>{t("Cancel")}</Button>
                 <Button type="submit" variant="contained" disableElevation disabled={saving || loading}>
-                    {saving ? "Saving…" : fence ? "Save new boundary version" : "Save geofence"}
+                    {saving ? t("Saving…") : fence ? t("Save new boundary version") : t("Save geofence")}
                 </Button>
             </Box>
         </UiForm>

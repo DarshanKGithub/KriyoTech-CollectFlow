@@ -9,6 +9,10 @@ from rest_framework.throttling import ScopedRateThrottle
 from accounts.auth import UnifiedLoginSerializer
 from settlements.urls import platform_patterns
 from accounts.password_reset import PasswordResetConfirm, PasswordResetRequest
+from config.health import health_check, readiness_check, liveness_check
+from config.onboarding import CreateWorkspaceView, SelectPlanView, ConfigureBranchView, CompleteOnboardingView, OnboardingStatusView
+from config.whitelabel_views import TenantThemeView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
 
 class UnifiedLoginView(TokenObtainPairView):
@@ -34,6 +38,21 @@ urlpatterns = [
     path("invite/accept", legacy_invitation_page, name="legacy_invitation_page"),
     path("invite/accept/", legacy_invitation_page),
     path("api/v1/health", service_identity, name="service_identity"),
+    path("api/v1/health/live", liveness_check, name="liveness_check"),
+    path("api/v1/health/ready", readiness_check, name="readiness_check"),
+    path("api/v1/health/full", health_check, name="health_check"),
+    # OpenAPI Schema & Docs
+    path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/v1/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("api/v1/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
+    # White Label
+    path("api/v1/whitelabel/theme", TenantThemeView.as_view(), name="whitelabel_theme"),
+    # Self-serve onboarding
+    path("api/v1/onboarding/workspace", CreateWorkspaceView.as_view(), name="onboarding_create_workspace"),
+    path("api/v1/onboarding/plan", SelectPlanView.as_view(), name="onboarding_select_plan"),
+    path("api/v1/onboarding/branch", ConfigureBranchView.as_view(), name="onboarding_configure_branch"),
+    path("api/v1/onboarding/complete", CompleteOnboardingView.as_view(), name="onboarding_complete"),
+    path("api/v1/onboarding/status", OnboardingStatusView.as_view(), name="onboarding_status"),
     path("admin/", admin.site.urls),
     path("api/v1/auth/login", UnifiedLoginView.as_view(), name="token_obtain_pair"),
     path("api/v1/auth/password-reset/request", PasswordResetRequest.as_view(), name="password_reset_request"),

@@ -1,0 +1,30 @@
+{
+  "hi": {
+    "name": "udgamlabs/Paar-en-hi",
+    "revision": "e519e11711d4b035b4da2e1cfd5b470ad0b57a32",
+    "assets": {
+      "config.json": "94615eb6bbf9aeed8696a6a9746a108a6867010e12e142b1d078d0ad46e70394",
+      "generation_config.json": "266d83173a97bde122f82cda42ce53b1520f87b4436025c2d62cd5220e2f7999",
+      "tokenizer_config.json": "266de3cb290a6f1b211839b60c67f661a5487002711e63517871e47dc83587a7",
+      "tokenizer.json": "6b1c41bf1039c1df0f3e434260e6d0b50d0b0011c2abb5c544df8e692eb60749",
+      "onnx/decoder_model_merged_quantized.onnx": "04848e989ea0d49af5a32a124e8850816dc1dd18bb1fa779c9860b83cf2244ca",
+      "onnx/encoder_model_quantized.onnx": "0f8d7ad43afc6a1500a4db753a045928d7c7dcb5f78957daea1ab284f5406796",
+      "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "NOTICE": "901f42c72d8a8e236538f7143f3778ab22e001f93c98abe5814e7a9ee89de58a"
+    }
+  },
+  "mr": {
+    "name": "udgamlabs/Paar-en-mr",
+    "revision": "48861cce1b24aeecce7959321f81d8a44c4d7ee8",
+    "assets": {
+      "config.json": "94615eb6bbf9aeed8696a6a9746a108a6867010e12e142b1d078d0ad46e70394",
+      "generation_config.json": "266d83173a97bde122f82cda42ce53b1520f87b4436025c2d62cd5220e2f7999",
+      "tokenizer_config.json": "ce41f2accf68113b226e07a87b455d3b559237dec900ba287a7fe9219b50aa25",
+      "tokenizer.json": "8dc8dfe9428649ffbaefa8cc0c7796e547599d66e1a269edfcfcea28e8a1afb1",
+      "onnx/decoder_model_merged_quantized.onnx": "570b88e39732bd94eafad7a6ee3507ba99f3049dc8011a485b4b82942ce174c0",
+      "onnx/encoder_model_quantized.onnx": "3d1023b7f4126723f0548b82679ff36b3b815b9ee4f1f9aa84d59d6f496a17bb",
+      "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "NOTICE": "5bdb69cf5ced2447d3eab00cbdb83cda562f4f41e36f120611e8ad14d5cab432"
+    }
+  }
+}

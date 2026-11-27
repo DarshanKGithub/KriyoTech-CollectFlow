@@ -1,4 +1,6 @@
 "use client";
+import { ProviderMessage } from "@/components/provider-message";
+import { useLanguage } from "@/components/language-provider";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
@@ -18,25 +20,27 @@ const isoLocal = (d: Date) => { const local = new Date(d.getTime() - d.getTimezo
 const dateTime = (value: string) => new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
 function RoutePreview({ route }: { route: Route }) {
+  const { t } = useLanguage();
   return <div className="mt-3">
     <p className="text-xs text-slate-600">
-      {route.distance_km == null ? "Distance unavailable" : `${route.distance_km} km · ${route.provider_status === "UPDATED" ? "Road estimate" : "Straight-line estimate"}`}
-      {route.estimated_travel_minutes != null && ` · ${route.estimated_travel_minutes} min estimated`}
+      {route.distance_km == null ? t("Distance unavailable") : t("{value1} km · {value2}", { value1: String(route.distance_km), value2: String(route.provider_status === "UPDATED" ? "Road estimate" : "Straight-line estimate") })}
+      {route.estimated_travel_minutes != null && t(" · {value1} min estimated", { value1: String(route.estimated_travel_minutes) })}
     </p>
     <ol className="mt-3 space-y-3">
       {route.stops.map((stop, index) => <li key={`${stop.order_id}-${stop.kind}-${index}`} className="flex items-start gap-3">
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-bold text-forest">{index + 1}</span>
         <div className="min-w-0 break-words">
-          <p className="text-sm font-semibold">{stop.kind === "PICKUP" ? "Pickup" : stop.kind === "DELIVERY" ? "Delivery" : stop.kind} · {stop.address}</p>
-          <p className="text-xs text-slate-600">{stop.order_number} · {stop.planned_at ? dateTime(stop.planned_at) : "Time not estimated"}</p>
+          <p className="text-sm font-semibold">{stop.kind === "PICKUP" ? t("Pickup") : stop.kind === "DELIVERY" ? t("Delivery") : stop.kind} · {stop.address}</p>
+          <p className="text-xs text-slate-600">{stop.order_number} · {stop.planned_at ? dateTime(stop.planned_at) : t("Time not estimated")}</p>
         </div>
       </li>)}
     </ol>
-    {!!route.warnings?.length && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-900">{route.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
+    {!!route.warnings?.length && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-900">{route.warnings.map((warning, index) => <li key={index}><ProviderMessage message={warning} /></li>)}</ul>}
   </div>;
 }
 
 export default function DispatchPlannerPage() {
+  const { t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -127,24 +131,23 @@ export default function DispatchPlannerPage() {
 
   return <UiMain className="mx-auto w-full max-w-7xl space-y-5 px-4 py-7 sm:px-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold uppercase tracking-wider text-forest">Fleet · Dispatch</p>
-        <UiH1 className="mt-1 text-2xl font-bold">Multi-stop trip planner</UiH1>
-        <UiText className="mt-1 text-sm text-slate-600">Choose shipments, review the suggested stops, and assign a truck and driver.</UiText>
+      <div><p className="text-xs font-semibold uppercase tracking-wider text-forest">{t("Fleet · Dispatch")}</p>
+        <UiH1 className="mt-1 text-2xl font-bold">{t("Multi-stop trip planner")}</UiH1>
+        <UiText className="mt-1 text-sm text-slate-600">{t("Choose shipments, review the suggested stops, and assign a truck and driver.")}</UiText>
       </div>
-      <a className="text-sm font-semibold text-forest underline" href="/fleet/dispatch">Back to dispatch</a>
+      <a className="text-sm font-semibold text-forest underline" href="/fleet/dispatch">{t("Back to dispatch")}</a>
     </header>
-    {message && <UiAlert role="status">{message}</UiAlert>}
+    {message && <UiAlert role="status"><ProviderMessage message={message} /></UiAlert>}
 
     <UiSection className="rounded-xl border border-line bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div><UiH2 className="text-lg font-bold">1. Choose shipments</UiH2><UiText className="mt-1 text-sm text-slate-600">Select the orders to include and enter how much to carry.</UiText></div>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-forest">{chosenOrders.length} selected</span>
+        <div><UiH2 className="text-lg font-bold">{t("1. Choose shipments")}</UiH2><UiText className="mt-1 text-sm text-slate-600">{t("Select the orders to include and enter how much to carry.")}</UiText></div>
+        <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-forest">{chosenOrders.length}{t(" selected")}</span>
       </div>
-      {loading ? <UiText>Loading shipments…</UiText> : !orders.length ? <UiText className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">No open or partly assigned shipments need planning.</UiText> :
+      {loading ? <UiText>{t("Loading shipments…")}</UiText> : !orders.length ? <UiText className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">{t("No open or partly assigned shipments need planning.")}</UiText> :
         <form onSubmit={optimize}>
           <fieldset disabled={busy} className="min-w-0 space-y-4">
-            <label className="block max-w-sm text-sm font-semibold">Find an order
-              <input className={`${field} mt-1`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Order, customer, or location"/>
+            <label className="block max-w-sm text-sm font-semibold">{t("Find an order")}<input className={`${field} mt-1`} value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Order, customer, or location")}/>
             </label>
             <div className="max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line">
               {visibleOrders.map(order => {
@@ -164,80 +167,80 @@ export default function DispatchPlannerPage() {
                     <span className="min-w-0 break-words">
                       <span className="block text-sm font-semibold">{order.order_number} · {order.customer.name}</span>
                       <span className="block text-sm text-slate-600">{order.origin} → {order.destination}</span>
-                      <span className="text-xs text-slate-500">{order.status === "PARTIALLY_ASSIGNED" ? "Partly assigned · " : ""}{order.load_quantity ? `Order load ${order.load_quantity} ${order.load_unit}` : "Load size not recorded"}</span>
+                      <span className="text-xs text-slate-500">{order.status === "PARTIALLY_ASSIGNED" ? t("Partly assigned · ") : ""}{order.load_quantity ? t("Order load {value1} {value2}", { value1: String(order.load_quantity), value2: String(order.load_unit) }) : t("Load size not recorded")}</span>
                     </span>
                   </label>
-                  {checked && <label className="ml-7 text-xs font-medium sm:ml-0">Quantity to carry {order.load_unit && `(${order.load_unit})`}
-                    <input className={`${field} mt-1`} aria-label={`Quantity for ${order.order_number}`} required type="number" min="0.001" step="0.001" value={quantities[order.id]}
+                  {checked && <label className="ml-7 text-xs font-medium sm:ml-0">{t("Quantity to carry ")}{order.load_unit && `(${order.load_unit})`}
+                    <input className={`${field} mt-1`} aria-label={t("Quantity for {value1}", { value1: String(order.order_number) })} required type="number" min="0.001" step="0.001" value={quantities[order.id]}
                       onChange={event => { changeInputs(); setQuantities(current => ({ ...current, [order.id]: event.target.value })); }}/>
                   </label>}
                 </div>;
               })}
-              {!visibleOrders.length && <p className="p-4 text-sm text-slate-600">No orders match this search.</p>}
+              {!visibleOrders.length && <p className="p-4 text-sm text-slate-600">{t("No orders match this search.")}</p>}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-semibold">Dispatch window starts<input required type="datetime-local" className={`${field} mt-1`} value={start} onChange={event => { changeInputs(); setStart(event.target.value); }}/></label>
-              <label className="text-sm font-semibold">Dispatch window ends<input required type="datetime-local" className={`${field} mt-1`} value={end} onChange={event => { changeInputs(); setEnd(event.target.value); }}/></label>
+              <label className="text-sm font-semibold">{t("Dispatch window starts")}<input required type="datetime-local" className={`${field} mt-1`} value={start} onChange={event => { changeInputs(); setStart(event.target.value); }}/></label>
+              <label className="text-sm font-semibold">{t("Dispatch window ends")}<input required type="datetime-local" className={`${field} mt-1`} value={end} onChange={event => { changeInputs(); setEnd(event.target.value); }}/></label>
             </div>
-            {start && end && !validWindow && <p className="text-sm text-rose-700">The end time must be after the start time.</p>}
+            {start && end && !validWindow && <p className="text-sm text-rose-700">{t("The end time must be after the start time.")}</p>}
             <UiButton type="submit" disabled={busy || !validWindow || !selectedOrders.length || selectedOrders.length !== chosenOrders.length} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">
-              {busy && !plan ? "Finding options…" : "Find routes and available trucks"} <ArrowRight size={16} className="ml-2"/>
+              {busy && !plan ? t("Finding options…") : t("Find routes and available trucks")} <ArrowRight size={16} className="ml-2"/>
             </UiButton>
           </fieldset>
         </form>}
     </UiSection>
 
     <UiSection className="rounded-xl border border-line bg-white p-4 sm:p-5">
-      <UiH2 className="text-lg font-bold">2. Review the route</UiH2>
+      <UiH2 className="text-lg font-bold">{t("2. Review the route")}</UiH2>
       {Boolean(plan?.maintenance_conflicts?.length) && <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-        <p className="font-semibold">Trucks booked for maintenance</p>
+        <p className="font-semibold">{t("Trucks booked for maintenance")}</p>
         {plan?.maintenance_conflicts?.map(conflict => <p key={conflict.vehicle_id} className="mt-1 text-xs">{conflict.truck} · {conflict.reason}</p>)}
       </div>}
-      {!plan?.options.length ? <UiText className="mt-2 text-sm text-slate-600">{plan ? "No routes are available for this selection. Adjust the shipments or dispatch window." : "Find options above to see the suggested pickup and delivery stops."}</UiText> : <>
-        <div role="group" aria-label="Trip options" className="mt-4 grid gap-2 sm:grid-cols-2">
+      {!plan?.options.length ? <UiText className="mt-2 text-sm text-slate-600">{plan ? t("No routes are available for this selection. Adjust the shipments or dispatch window.") : t("Find options above to see the suggested pickup and delivery stops.")}</UiText> : <>
+        <div role="group" aria-label={t("Trip options")} className="mt-4 grid gap-2 sm:grid-cols-2">
           {plan.options.map((option, index) => <label key={option.option_id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${selected === option.option_id ? "border-forest bg-emerald-50" : "border-line"}`}>
             <input type="radio" name="option" checked={selected === option.option_id} disabled={busy} onChange={() => setSelected(option.option_id)} className="mt-1 accent-emerald-700"/>
-            <span><span className="block text-sm font-semibold">Option {index + 1} · {option.assignments?.length ? `${option.assignments.length} ${option.assignments.length === 1 ? "trip" : "trips"}` : option.vehicle}</span>
-              <span className="text-xs text-slate-600">{option.assignments?.length ? option.assignments.map(item => item.vehicle).join(", ") : option.driver} · Fit score {option.score}/100</span></span>
+            <span><span className="block text-sm font-semibold">{t("Option ")}{index + 1} · {option.assignments?.length ? `${option.assignments.length} ${option.assignments.length === 1 ? "trip" : "trips"}` : option.vehicle}</span>
+              <span className="text-xs text-slate-600">{option.assignments?.length ? option.assignments.map(item => item.vehicle).join(", ") : option.driver}{t(" · Fit score ")}{option.score}/100</span></span>
           </label>)}
         </div>
         {selectedOption && <div className="mt-4 rounded-xl border border-line p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold"><MapPin size={16} className="text-forest"/> Suggested stop order</div>
+          <div className="flex items-center gap-2 text-sm font-semibold"><MapPin size={16} className="text-forest"/>{t(" Suggested stop order")}</div>
           {selectedOption.assignments?.length ? selectedOption.assignments.map((assignment, index) => <div key={assignment.vehicle_id} className="mt-3 border-t border-line pt-3">
-            <p className="text-sm font-bold">Trip {index + 1} · {assignment.vehicle} · {assignment.driver}</p>
+            <p className="text-sm font-bold">{t("Trip ")}{index + 1} · {assignment.vehicle} · {assignment.driver}</p>
             <RoutePreview route={assignment.route}/>
-            {!!assignment.warnings.length && <ul className="mt-3 list-disc pl-5 text-xs text-amber-900">{assignment.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
+            {!!assignment.warnings.length && <ul className="mt-3 list-disc pl-5 text-xs text-amber-900">{assignment.warnings.map((warning, i) => <li key={i}><ProviderMessage message={warning} /></li>)}</ul>}
           </div>) : <RoutePreview route={selectedOption.route}/>}
           {!!selectedOption.unserved_orders?.length && <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            <strong>{selectedOption.unserved_orders.length} shipments would remain unassigned</strong>
+            <strong>{selectedOption.unserved_orders.length}{t(" shipments would remain unassigned")}</strong>
             {selectedOption.unserved_orders.map(item => <p key={item.order_id} className="mt-1 text-xs">{item.order_number} · {item.reasons.join(" ")}</p>)}
           </div>}
-          {!!selectedOption.warnings.length && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-900">{selectedOption.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
+          {!!selectedOption.warnings.length && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-900">{selectedOption.warnings.map((warning, index) => <li key={index}><ProviderMessage message={warning} /></li>)}</ul>}
         </div>}
       </>}
-      {!!plan?.limitations.length && <details className="mt-3 text-sm text-slate-600"><summary className="cursor-pointer font-semibold">Planning limits</summary>
+      {!!plan?.limitations.length && <details className="mt-3 text-sm text-slate-600"><summary className="cursor-pointer font-semibold">{t("Planning limits")}</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">{plan.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul>
       </details>}
     </UiSection>
 
     <UiSection className="rounded-xl border border-line bg-white p-4 sm:p-5">
-      <UiH2 className="text-lg font-bold">3. Assign truck and driver</UiH2>
+      <UiH2 className="text-lg font-bold">{t("3. Assign truck and driver")}</UiH2>
       {selectedOption && plan ? <>
         <div className="mt-3 space-y-2">
           {(selectedOption.assignments?.length ? selectedOption.assignments : [selectedOption]).map(item => <div key={item.vehicle_id} className="flex flex-wrap items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm">
-            <Truck size={17} className="text-forest"/><strong>Truck {item.vehicle}</strong><span>· Driver {item.driver}</span>
+            <Truck size={17} className="text-forest"/><strong>{t("Truck ")}{item.vehicle}</strong><span>{t("· Driver ")}{item.driver}</span>
           </div>)}
         </div>
-        <UiText className="mt-3 text-sm text-slate-600">Proposal expires {dateTime(plan.expires_at)}. Availability is checked again when you confirm.</UiText>
+        <UiText className="mt-3 text-sm text-slate-600">{t("Proposal expires ")}{dateTime(plan.expires_at)}{t(". Availability is checked again when you confirm.")}</UiText>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); void confirm(); }}>
-          <label className="text-sm font-semibold">Trip number<input required className={`${field} mt-1`} value={tripNumber} onChange={event => setTripNumber(event.target.value)} placeholder="e.g. TRIP-204" maxLength={64}/></label>
-          <UiButton type="submit" disabled={busy || !tripNumber.trim()} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">{busy ? "Confirming…" : "Confirm assignment"}</UiButton>
+          <label className="text-sm font-semibold">{t("Trip number")}<input required className={`${field} mt-1`} value={tripNumber} onChange={event => setTripNumber(event.target.value)} placeholder={t("e.g. TRIP-204")} maxLength={64}/></label>
+          <UiButton type="submit" disabled={busy || !tripNumber.trim()} className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">{busy ? t("Confirming…") : t("Confirm assignment")}</UiButton>
         </form>
-      </> : <UiText className="mt-2 text-sm text-slate-600">Choose a route option to see its truck and driver.</UiText>}
+      </> : <UiText className="mt-2 text-sm text-slate-600">{t("Choose a route option to see its truck and driver.")}</UiText>}
     </UiSection>
-    <details className="space-y-4 rounded-xl border border-line bg-white p-4 sm:p-5"><summary className="cursor-pointer text-sm font-semibold">Manage driver availability</summary><UiText className="text-sm text-slate-600">Record shifts, leave, or unavailable time.</UiText>
-      <form onSubmit={addSchedule} className="grid gap-3 md:grid-cols-2 xl:grid-cols-5"><label className="text-sm">Driver<select required className={`${field} mt-1`} value={scheduleDriver} onChange={e => setScheduleDriver(e.target.value)}><option value="">Select driver</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="text-sm">Availability<select className={`${field} mt-1`} value={scheduleKind} onChange={e => setScheduleKind(e.target.value)}><option value="SHIFT">Available shift</option><option value="LEAVE">Leave</option><option value="UNAVAILABLE">Unavailable</option></select></label><label className="text-sm">Starts<input required name="starts_at" type="datetime-local" className={`${field} mt-1`} /></label><label className="text-sm">Ends<input required name="ends_at" type="datetime-local" className={`${field} mt-1`} /></label><label className="text-sm">Note<input name="note" maxLength={240} className={`${field} mt-1`} placeholder="Optional" /></label><div><UiButton type="submit" disabled={busy || !scheduleDriver}>Save availability</UiButton></div></form>
-      <div className="divide-y divide-line">{schedules.length ? schedules.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><strong>{item.driver}</strong><span className="ml-2 rounded-full bg-canvas px-2 py-1 text-xs">{item.kind}</span><div className="mt-1 text-xs text-muted">{new Date(item.starts_at).toLocaleString()} – {new Date(item.ends_at).toLocaleString()} {item.note && `· ${item.note}`}</div></div><button className="text-sm font-semibold text-red-700" disabled={busy} onClick={() => void removeSchedule(item.id)}>Remove</button></div>) : <p className="py-3 text-sm text-muted">No driver schedules recorded yet.</p>}</div>
+    <details className="space-y-4 rounded-xl border border-line bg-white p-4 sm:p-5"><summary className="cursor-pointer text-sm font-semibold">{t("Manage driver availability")}</summary><UiText className="text-sm text-slate-600">{t("Record shifts, leave, or unavailable time.")}</UiText>
+      <form onSubmit={addSchedule} className="grid gap-3 md:grid-cols-2 xl:grid-cols-5"><label className="text-sm">{t("Driver")}<select required className={`${field} mt-1`} value={scheduleDriver} onChange={e => setScheduleDriver(e.target.value)}><option value="">{t("Select driver")}</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="text-sm">{t("Availability")}<select className={`${field} mt-1`} value={scheduleKind} onChange={e => setScheduleKind(e.target.value)}><option value="SHIFT">{t("Available shift")}</option><option value="LEAVE">{t("Leave")}</option><option value="UNAVAILABLE">{t("Unavailable")}</option></select></label><label className="text-sm">{t("Starts")}<input required name="starts_at" type="datetime-local" className={`${field} mt-1`} /></label><label className="text-sm">{t("Ends")}<input required name="ends_at" type="datetime-local" className={`${field} mt-1`} /></label><label className="text-sm">{t("Note")}<input name="note" maxLength={240} className={`${field} mt-1`} placeholder={t("Optional")} /></label><div><UiButton type="submit" disabled={busy || !scheduleDriver}>{t("Save availability")}</UiButton></div></form>
+      <div className="divide-y divide-line">{schedules.length ? schedules.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><strong>{item.driver}</strong><span className="ml-2 rounded-full bg-canvas px-2 py-1 text-xs">{item.kind}</span><div className="mt-1 text-xs text-muted">{new Date(item.starts_at).toLocaleString()} – {new Date(item.ends_at).toLocaleString()} {item.note && `· ${item.note}`}</div></div><button className="text-sm font-semibold text-red-700" disabled={busy} onClick={() => void removeSchedule(item.id)}>{t("Remove")}</button></div>) : <p className="py-3 text-sm text-muted">{t("No driver schedules recorded yet.")}</p>}</div>
     </details>
   </UiMain>;
 }
