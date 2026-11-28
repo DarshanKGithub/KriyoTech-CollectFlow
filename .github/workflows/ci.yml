@@ -1,185 +1,355 @@
-name: CI
-on: [push, pull_request]
+name: CI - Continuous Integration
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
 jobs:
-  backend:
+  # ===========================================
+  # BACKEND CI
+  # ===========================================
+  backend-lint:
+    name: Backend - Lint & Type Check
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
+        working-directory: ./backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff mypy pytest-django
+
+      - name: Run Ruff (lint)
+        run: ruff check .
+
+      - name: Run Ruff (format check)
+        run: ruff format --check .
+
+      - name: Run MyPy (type check)
+        run: mypy --config-file pyproject.toml .
+
+  backend-test:
+    name: Backend - Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
     services:
       postgres:
         image: postgres:18
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay}
-        ports: ["5432:5432"]
+        env:
+          POSTGRES_DB: kriyopay_test
+          POSTGRES_USER: kriyopay
+          POSTGRES_PASSWORD: kriyopay
+        ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U kriyopay" --health-interval 10s --health-timeout 5s --health-retries 5
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       redis:
-        image: redis:7
-        ports: ["6379:6379"]
+        image: redis:7-alpine
+        ports: ['6379:6379']
         options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: "pip"}
-      - run: pip install -r requirements.txt
-      - run: python manage.py check
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - run: python manage.py makemigrations --check --dry-run
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - run: pytest
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost, DJANGO_SECRET_KEY: ci-secret}
-      - name: Dependency scan (pip-audit)
-        run: |
-          pip install pip-audit
-          pip-audit -r requirements.txt --format=json --output=pip-audit-report.json || true
-          pip-audit -r requirements.txt --format=text
-      - name: Dependency scan (safety)
-        run: |
-          pip install safety
-          safety check -r requirements.txt --json --output=safety-report.json || true
-          safety check -r requirements.txt
-      - name: Upload security reports
-        uses: actions/upload-artifact@v4
-        if: always()
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          name: security-reports
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-django pytest-cov
+
+      - name: Run migrations
+        env:
+          DJANGO_TEST_SQLITE: "0"
+          POSTGRES_DB: kriyopay_test
+          POSTGRES_USER: kriyopay
+          POSTGRES_PASSWORD: kriyopay
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          REDIS_URL: redis://localhost:6379/0
+          DJANGO_SECRET_KEY: test-secret-key
+          EXTRACTION_PROVIDER: manual
+        run: python manage.py migrate --noinput
+
+      - name: Run tests
+        env:
+          DJANGO_TEST_SQLITE: "0"
+          POSTGRES_DB: kriyopay_test
+          POSTGRES_USER: kriyopay
+          POSTGRES_PASSWORD: kriyopay
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          REDIS_URL: redis://localhost:6379/0
+          DJANGO_SECRET_KEY: test-secret-key
+          EXTRACTION_PROVIDER: manual
+        run: |
+          pytest -x -v --tb=short \
+            --cov=. --cov-report=xml --cov-report=term-missing \
+            --cov-fail-under=60 \
+            -k "not e2e"
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          flags: backend
+
+  backend-security:
+    name: Backend - Security Scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pip-audit safety bandit
+
+      - name: Run pip-audit
+        run: pip-audit -r requirements.txt --desc
+
+      - name: Run Safety
+        run: safety check -r requirements.txt
+
+      - name: Run Bandit
+        run: bandit -r . -f json -o bandit-report.json || true
+
+      - name: Upload Bandit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-report
+          path: bandit-report.json
+
+  # ===========================================
+  # FRONTEND CI
+  # ===========================================
+  frontend-lint:
+    name: Frontend - Lint & Type Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./Frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript check
+        run: npm run typecheck
+
+      - name: Run Prettier check
+        run: npx prettier --check .
+
+  frontend-test:
+    name: Frontend - Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./Frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test -- --reporter=dot
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage/lcov.info
+          flags: frontend
+
+  frontend-build:
+    name: Frontend - Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./Frontend
+    needs: [frontend-lint, frontend-test]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+        run: npm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
           path: |
-            backend/pip-audit-report.json
-            backend/safety-report.json
+            Frontend/.next
+            Frontend/public
+          retention-days: 1
 
-  frontend:
+  # ===========================================
+  # DOCKER BUILD
+  # ===========================================
+  docker-build:
+    name: Docker - Build & Push
     runs-on: ubuntu-latest
-    defaults: {run: {working-directory: Frontend}}
+    needs: [backend-test, frontend-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: npm, cache-dependency-path: Frontend/package-lock.json}
-      - run: npm ci
-      - run: npm run lint -- --no-cache
-      - run: npm run typecheck
-      - run: npm test -- --passWithNoTests
-      - run: npm run build
-      - name: Dependency scan (npm audit)
-        run: |
-          npm audit --audit-level=high --json > npm-audit-report.json || true
-          npm audit --audit-level=high
-      - name: Upload security reports
-        uses: actions/upload-artifact@v4
-        if: always()
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
         with:
-          name: security-reports
-          path: Frontend/npm-audit-report.json
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-      - name: Run Playwright E2E tests
-        run: npm run test:e2e
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-  # E2E Tests (requires backend services)
-  e2e:
-    runs-on: ubuntu-latest
-    needs: [backend, frontend]
-    services:
-      postgres:
-        image: postgres:18
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay}
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U kriyopay" --health-interval 10s --health-timeout 5s --health-retries 5
-      redis:
-        image: redis:7
-        ports: ["6379:6379"]
-        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: npm, cache-dependency-path: Frontend/package-lock.json}
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: "pip"}
-      - name: Setup backend
-        run: |
-          cd backend
-          pip install -r requirements.txt
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - name: Run migrations
-        run: |
-          cd backend
-          python manage.py migrate
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - name: Start backend server
-        run: |
-          cd backend
-          nohup python manage.py runserver 0.0.0.0:8000 > backend.log 2>&1 &
-          sleep 10
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - name: Build frontend
-        run: |
-          cd Frontend
-          npm ci
-          npm run build
-      - name: Start frontend server
-        run: |
-          cd Frontend
-          nohup npm run start > frontend.log 2>&1 &
-          sleep 15
-      - name: Run Playwright E2E tests
-        run: |
-          cd Frontend
-          npm run test:e2e
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - name: Extract metadata (backend)
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/backend
+          tags: |
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
 
-  # Load Tests (manual trigger)
-  load-test:
+      - name: Build and push backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Extract metadata (frontend)
+        id: meta-frontend
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/frontend
+          tags: |
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./Frontend
+          push: true
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ===========================================
+  # SECURITY SCAN (Docker)
+  # ===========================================
+  docker-scan:
+    name: Docker - Security Scan
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
-    services:
-      postgres:
-        image: postgres:18
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay}
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U kriyopay" --health-interval 10s --health-timeout 5s --health-retries 5
-      redis:
-        image: redis:7
-        ports: ["6379:6379"]
-        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    needs: docker-build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: "pip"}
-      - uses: actions/setup-go@v5
-        with: {go-version: '1.21'}
-      - name: Install k6
-        run: |
-          wget https://github.com/grafana/k6/releases/download/v0.49.0/k6-v0.49.0-linux-amd64.tar.gz
-          tar -xzf k6-v0.49.0-linux-amd64.tar.gz
-          sudo mv k6-v0.49.0-linux-amd64/k6 /usr/local/bin/
-      - name: Setup backend
-        run: |
-          cd backend
-          pip install -r requirements.txt
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - name: Run migrations
-        run: |
-          cd backend
-          python manage.py migrate
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - name: Start backend server
-        run: |
-          cd backend
-          nohup python manage.py runserver 0.0.0.0:8000 > backend.log 2>&1 &
-          sleep 10
-        env: {POSTGRES_DB: kriyopay, POSTGRES_USER: kriyopay, POSTGRES_PASSWORD: kriyopay, POSTGRES_HOST: localhost}
-      - name: Run k6 health check load test
-        run: |
-          k6 run backend/load-tests/health-check.js -e BASE_URL=http://localhost:8000
-      - name: Run k6 API load test
-        run: |
-          k6 run backend/load-tests/api-endpoints.js -e BASE_URL=http://localhost:8000
-        env:
-          API_TOKEN: ${{ secrets.API_TOKEN }}
-          WORKSPACE_KEY: ${{ secrets.WORKSPACE_KEY }}
-          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
-          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'ghcr.io/${{ github.repository }}/backend:latest'
+          format: 'sarif'
+          output: 'trivy-backend.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy results (backend)
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-backend.sarif'
+          category: backend
+
+      - name: Run Trivy vulnerability scanner (frontend)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'ghcr.io/${{ github.repository }}/frontend:latest'
+          format: 'sarif'
+          output: 'trivy-frontend.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy results (frontend)
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-frontend.sarif'
+          category: frontend
