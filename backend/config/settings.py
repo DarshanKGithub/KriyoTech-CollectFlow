@@ -6,6 +6,10 @@ from pathlib import Path
 from celery.schedules import crontab
 from corsheaders.defaults import default_headers
 
+# Initialize secret manager early
+from config.secrets import init_secrets
+init_secrets()
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BASE_DIR.parent / ".env"
 if ENV_FILE.exists():
@@ -23,6 +27,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "corsheaders", "rest_framework", "rest_framework_simplejwt", "rest_framework_simplejwt.token_blacklist", "django_filters",
     "drf_spectacular",
+    "storages",
     "config",
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
     "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "admin_console", "erp", "settlements",
@@ -48,6 +53,7 @@ TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIR
               "OPTIONS": {"context_processors": ["django.template.context_processors.request", "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+
 if os.getenv("DJANGO_TEST_SQLITE") == "1":
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "test.sqlite3"}}
 else:
@@ -172,11 +178,59 @@ CELERY_BEAT_SCHEDULE = {
         "task": "payments.banking_tasks.check_payout_statuses",
         "schedule": 1800.0,  # Every 30 minutes
     },
+    
+    # Backup Automation
+    "database-backup-daily": {
+        "task": "config.tasks.backup_database",
+        "schedule": crontab(hour=2, minute=30),  # Daily at 2:30 AM
+    },
 }
 STATIC_URL = "static/"
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "media/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Storage Configuration (S3-compatible or local)
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local")  # local, s3
+STORAGE_BUCKET_NAME = os.getenv("STORAGE_BUCKET_NAME", "")
+STORAGE_REGION = os.getenv("STORAGE_REGION", "us-east-1")
+STORAGE_ENDPOINT_URL = os.getenv("STORAGE_ENDPOINT_URL", "")  # For S3-compatible (MinIO, DO Spaces, etc.)
+STORAGE_ACCESS_KEY = os.getenv("STORAGE_ACCESS_KEY", "")
+STORAGE_SECRET_KEY = os.getenv("STORAGE_SECRET_KEY", "")
+STORAGE_PUBLIC_URL = os.getenv("STORAGE_PUBLIC_URL", "")  # CDN/public URL for signed URLs
+STORAGE_DEFAULT_ACL = os.getenv("STORAGE_DEFAULT_ACL", "private")
+STORAGE_QUERYSTRING_AUTH = os.getenv("STORAGE_QUERYSTRING_AUTH", "1") == "1"
+STORAGE_QUERYSTRING_EXPIRE = int(os.getenv("STORAGE_QUERYSTRING_EXPIRE", "3600"))  # 1 hour default
+STORAGE_FILE_OVERWRITE = os.getenv("STORAGE_FILE_OVERWRITE", "0") == "1"
+STORAGE_MAX_MEMORY_SIZE = int(os.getenv("STORAGE_MAX_MEMORY_SIZE", "10485760"))  # 10MB
+
+# Configure storage based on backend
+if STORAGE_BACKEND == "s3":
+    if not all([STORAGE_BUCKET_NAME, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY]):
+        raise RuntimeError("S3 storage requires STORAGE_BUCKET_NAME, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY")
+    
+    DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+    STATICFILES_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+    
+    AWS_STORAGE_BUCKET_NAME = STORAGE_BUCKET_NAME
+    AWS_S3_REGION_NAME = STORAGE_REGION
+    AWS_S3_ENDPOINT_URL = STORAGE_ENDPOINT_URL or None
+    AWS_ACCESS_KEY_ID = STORAGE_ACCESS_KEY
+    AWS_SECRET_ACCESS_KEY = STORAGE_SECRET_KEY
+    AWS_DEFAULT_ACL = STORAGE_DEFAULT_ACL
+    AWS_QUERYSTRING_AUTH = STORAGE_QUERYSTRING_AUTH
+    AWS_QUERYSTRING_EXPIRE = STORAGE_QUERYSTRING_EXPIRE
+    AWS_S3_FILE_OVERWRITE = STORAGE_FILE_OVERWRITE
+    AWS_S3_MAX_MEMORY_SIZE = STORAGE_MAX_MEMORY_SIZE
+    
+    if STORAGE_PUBLIC_URL:
+        AWS_S3_CUSTOM_DOMAIN = STORAGE_PUBLIC_URL.replace("https://", "").replace("http://", "")
+    
+    MEDIA_URL = f"https://{AWS_S3_CUSTOM_DOMAIN if STORAGE_PUBLIC_URL else f'{STORAGE_BUCKET_NAME}.s3.{STORAGE_REGION}.amazonaws.com'}/media/"
+else:
+    # Local storage (default)
+    DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
+    STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["partners.authentication.KriyoPayJWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -280,7 +334,7 @@ FAILOVER_CHECK_INTERVAL = int(os.getenv("FAILOVER_CHECK_INTERVAL", "30"))
 
 def _json_formatter():
     return {
-        "()": "pythonjsonlogger.json.JsonFormatter",
+        "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
         "fmt": "%(asctime)s %(levelname)s %(name)s %(message)s",
         "datefmt": "%Y-%m-%dT%H:%M:%S",
     }
