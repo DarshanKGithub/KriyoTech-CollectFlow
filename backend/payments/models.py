@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from tenants.models import Tenant
+from tenants.models import Tenant, default_branch_for
 from accounts.models import User
 from invoices.models import Invoice
 from procurement.models import GRN
@@ -13,6 +13,7 @@ class Payment(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="payments")
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="payments")
     vendor = models.ForeignKey("vendors.Vendor", null=True, on_delete=models.PROTECT, related_name="payments")
     amount = models.DecimalField(max_digits=18, decimal_places=2)
     reference_number = models.CharField(max_length=120, blank=True)
@@ -25,17 +26,42 @@ class Payment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="payment_amount_positive"), models.UniqueConstraint(fields=["tenant", "idempotency_key"], condition=models.Q(idempotency_key__isnull=False), name="uniq_payment_idempotency")]
-        indexes = [models.Index(fields=["tenant", "paid_at"]), models.Index(fields=["tenant", "vendor", "paid_at"])]
+        indexes = [models.Index(fields=["tenant", "paid_at"]), models.Index(fields=["tenant", "vendor", "paid_at"]), models.Index(fields=["tenant", "branch", "paid_at"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            from tenants.models import Branch
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the payment.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 class PaymentAllocation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="payment_allocations")
     payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="allocations")
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payment_allocations")
     amount = models.DecimalField(max_digits=18, decimal_places=2)
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="allocation_amount_positive")]
-        indexes = [models.Index(fields=["tenant", "invoice"])]
+        indexes = [models.Index(fields=["tenant", "invoice"]), models.Index(fields=["tenant", "branch", "invoice"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            from tenants.models import Branch
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the allocation.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class PayoutInstruction(models.Model):
@@ -49,6 +75,7 @@ class PayoutInstruction(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="payout_instructions")
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="payout_instructions")
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payout_instructions")
     vendor = models.ForeignKey("vendors.Vendor", on_delete=models.PROTECT, related_name="payout_instructions")
     amount = models.DecimalField(max_digits=18, decimal_places=2)
@@ -67,7 +94,19 @@ class PayoutInstruction(models.Model):
             models.CheckConstraint(condition=models.Q(amount__gt=0), name="payout_instruction_amount_positive"),
             models.UniqueConstraint(fields=["tenant", "idempotency_key"], name="uniq_payout_instruction_idempotency"),
         ]
-        indexes = [models.Index(fields=["tenant", "status", "created_at"])]
+        indexes = [models.Index(fields=["tenant", "status", "created_at"]), models.Index(fields=["tenant", "branch", "status"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            from tenants.models import Branch
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the payout instruction.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 class CreditDebitNote(models.Model):
     class Kind(models.TextChoices): CREDIT = "CREDIT"; DEBIT = "DEBIT"
@@ -75,6 +114,7 @@ class CreditDebitNote(models.Model):
     class Status(models.TextChoices): PENDING = "PENDING"; APPROVED = "APPROVED"; REJECTED = "REJECTED"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="credit_debit_notes")
+    branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="credit_debit_notes")
     kind = models.CharField(max_length=8, choices=Kind.choices)
     invoice = models.ForeignKey(Invoice, null=True, blank=True, on_delete=models.PROTECT, related_name="credit_debit_notes")
     grn = models.ForeignKey(GRN, null=True, blank=True, on_delete=models.PROTECT, related_name="credit_debit_notes")
@@ -89,4 +129,16 @@ class CreditDebitNote(models.Model):
     approved_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="note_amount_positive"), models.UniqueConstraint(fields=["tenant", "kind", "note_number"], name="uniq_note_number_per_tenant")]
-        indexes = [models.Index(fields=["tenant", "status"])]
+        indexes = [models.Index(fields=["tenant", "status"]), models.Index(fields=["tenant", "branch", "status"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            from tenants.models import Branch
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the credit/debit note.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)

@@ -2,7 +2,7 @@ from settlements.storage import FinancialSourceStorage
 import uuid
 from django.conf import settings
 from django.db import models
-from tenants.models import Tenant
+from tenants.models import Tenant, Branch, default_branch_for
 from invoices.models import Invoice
 from payments.models import Payment
 from accounts.models import User
@@ -13,6 +13,7 @@ class TaxReview(models.Model):
     """Human-reviewable tax data and checks; this is not a statutory determination."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="tax_reviews")
     invoice = models.ForeignKey(Invoice, related_name="tax_reviews", on_delete=models.CASCADE)
     gstin_valid_format = models.BooleanField(null=True, blank=True)
     gst_registration_status = models.CharField(max_length=24, default="NOT_CHECKED", choices=[("NOT_CHECKED", "Not checked"), ("ACTIVE_CONFIRMED", "Active confirmed by reviewer"), ("INACTIVE_CONFIRMED", "Inactive confirmed by reviewer"), ("UNKNOWN", "Unknown")])
@@ -28,6 +29,18 @@ class TaxReview(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "invoice"], name="uniq_tax_review_invoice")]
+        indexes = [models.Index(fields=["tenant", "branch", "invoice"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the tax review.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class BankStatement(models.Model):
@@ -39,12 +52,25 @@ class BankStatement(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="bank_statements")
     filename = models.CharField(max_length=255)
     content_hash = models.CharField(max_length=64)
     imported_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
     imported_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "content_hash"], name="uniq_bank_statement_hash")]
+        indexes = [models.Index(fields=["tenant", "branch", "imported_at"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the bank statement.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class BankTransaction(models.Model):
@@ -52,6 +78,7 @@ class BankTransaction(models.Model):
         UNMATCHED = "UNMATCHED"; MATCHED = "MATCHED"; RECONCILED = "RECONCILED"; DUPLICATE = "DUPLICATE"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="bank_transactions")
     statement = models.ForeignKey(BankStatement, related_name="transactions", on_delete=models.CASCADE)
     transaction_date = models.DateField()
     description = models.CharField(max_length=255)
@@ -68,12 +95,23 @@ class BankTransaction(models.Model):
     reconciliation_group = models.ForeignKey("ReconciliationGroup", null=True, blank=True, on_delete=models.PROTECT, related_name="current_bank_rows")
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
-        indexes = [models.Index(fields=["tenant", "status", "transaction_date"]), models.Index(fields=["tenant", "fingerprint"])]
+        indexes = [models.Index(fields=["tenant", "status", "transaction_date"]), models.Index(fields=["tenant", "fingerprint"]), models.Index(fields=["tenant", "branch", "status"])]
         constraints = [
             models.UniqueConstraint(fields=["payment"], condition=models.Q(payment__isnull=False), name="uniq_bank_txn_vendor_payment"),
             models.UniqueConstraint(fields=["transport_collection"], condition=models.Q(transport_collection__isnull=False), name="uniq_bank_txn_transport_collection"),
             models.UniqueConstraint(fields=["driver_salary_payment"], condition=models.Q(driver_salary_payment__isnull=False), name="uniq_bank_txn_driver_salary_payment"),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the bank transaction.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class ReconciliationRun(models.Model):
@@ -104,6 +142,7 @@ class ReconciliationCandidate(models.Model):
 class ReconciliationGroup(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="reconciliation_groups")
     source_account = models.ForeignKey("settlements.SourceAccount", on_delete=models.PROTECT)
     currency = models.CharField(max_length=3)
     status = models.CharField(max_length=12, default="MATCHED", choices=[(s, s) for s in ("MATCHED", "RECONCILED", "CLEARED")])
@@ -112,6 +151,19 @@ class ReconciliationGroup(models.Model):
     evidence = models.JSONField()
     created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        indexes = [models.Index(fields=["tenant", "branch", "status"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the reconciliation group.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class ReconciliationGroupBank(models.Model):
@@ -142,6 +194,7 @@ class ReconciliationGroupTarget(models.Model):
 class ReconciliationReview(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="reconciliation_reviews")
     transaction = models.ForeignKey(BankTransaction, null=True, on_delete=models.PROTECT, related_name="review_events")
     group = models.ForeignKey(ReconciliationGroup, null=True, on_delete=models.PROTECT, related_name="review_events")
     candidate = models.ForeignKey(ReconciliationCandidate, null=True, on_delete=models.PROTECT, related_name="reviews")
@@ -155,16 +208,26 @@ class ReconciliationReview(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "request_key"], condition=models.Q(request_key__isnull=False), name="uniq_reconciliation_review_key")]
+        indexes = [models.Index(fields=["tenant", "branch", "created_at"])]
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValueError("Reconciliation decisions are append-only.")
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the reconciliation review.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
         return super().save(*args, **kwargs)
 
 
 class VendorPortalInvite(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="vendor_portal_invites")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="vendor_portal_invites")
     vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE, related_name="portal_invites")
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
@@ -173,13 +236,25 @@ class VendorPortalInvite(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
     class Meta:
-        indexes = [models.Index(fields=["tenant", "vendor", "expires_at"])]
+        indexes = [models.Index(fields=["tenant", "vendor", "expires_at"]), models.Index(fields=["tenant", "branch", "vendor"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the vendor portal invite.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class VendorPortalMessage(models.Model):
     class Direction(models.TextChoices): INBOUND = "INBOUND"; OUTBOUND = "OUTBOUND"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="vendor_portal_messages")
     vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE)
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="portal_messages")
     direction = models.CharField(max_length=8, choices=Direction.choices)
@@ -187,13 +262,25 @@ class VendorPortalMessage(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
-        indexes = [models.Index(fields=["tenant", "invoice", "created_at"])]
+        indexes = [models.Index(fields=["tenant", "invoice", "created_at"]), models.Index(fields=["tenant", "branch", "invoice"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the vendor portal message.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class AIReviewSuggestion(models.Model):
     class Status(models.TextChoices): PENDING = "PENDING"; ACCEPTED = "ACCEPTED"; DISMISSED = "DISMISSED"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="ai_review_suggestions")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="ai_review_suggestions")
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="ai_review_suggestions")
     provider = models.CharField(max_length=40, default="openai")
     model = models.CharField(max_length=80)
@@ -207,7 +294,18 @@ class AIReviewSuggestion(models.Model):
     reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
-        indexes = [models.Index(fields=["tenant", "invoice", "status"])]
+        indexes = [models.Index(fields=["tenant", "invoice", "status"]), models.Index(fields=["tenant", "branch", "invoice"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the AI review suggestion.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class TenantAPIKey(models.Model):
@@ -266,6 +364,7 @@ class MonthEndChecklist(models.Model):
     class Status(models.TextChoices): OPEN = "OPEN"; REVIEWED = "REVIEWED"
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="month_end_checklist")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="month_end_checklist")
     period = models.CharField(max_length=7)
     item_key = models.CharField(max_length=40)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
@@ -275,7 +374,18 @@ class MonthEndChecklist(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "period", "item_key"], name="uniq_month_end_check_item")]
-        indexes = [models.Index(fields=["tenant", "period", "status"])]
+        indexes = [models.Index(fields=["tenant", "period", "status"]), models.Index(fields=["tenant", "branch", "period"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the month-end checklist item.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class GmailOAuthState(models.Model):

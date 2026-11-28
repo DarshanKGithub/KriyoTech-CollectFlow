@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/components/language-provider";
+import { Badge as UiBadge } from "@/components/ui/badge";
 import {
     UiBox,
     UiButton,
@@ -10,7 +11,6 @@ import {
     UiTabList,
     UiTab,
     UiTabPanel,
-    UiBadge,
     UiAlert,
     UiInput,
     UiLabel,
@@ -46,6 +46,7 @@ import {
     Shield,
     AlertCircle,
     CheckCircle,
+    Settings,
     XCircle,
 } from "lucide-react";
 
@@ -94,7 +95,7 @@ type RoadsideVendor = {
 
 export default function IncidentsPage() {
     const { t } = useLanguage();
-    const [activeTab, setActiveTab] = useState<"incidents" | "vendors">("incidents");
+    const [activeTab, setActiveTab] = useState("incidents");
     const [incidents, setIncidents] = useState<Incident[]>([]);
     const [vendors, setVendors] = useState<RoadsideVendor[]>([]);
     const [loading, setLoading] = useState<Record<string, boolean>>({});
@@ -196,7 +197,7 @@ export default function IncidentsPage() {
     }
 
     function getTypeBadge(type: string) {
-        const variants: Record<string, "default" | "secondary" | "destructive"> = {
+        const variants: Record<string, "default" | "secondary" | "destructive" | "warning"> = {
             ACCIDENT: "destructive",
             BREAKDOWN: "secondary",
             FLAT_TYRE: "warning",
@@ -231,7 +232,7 @@ export default function IncidentsPage() {
                         <UiTab key={tab.value} value={tab.value} className="flex items-center gap-2">
                             <tab.icon size={16} />
                             <span>{tab.label}</span>
-                            {tab.badge > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
+                            {(tab.badge ?? 0) > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
                         </UiTab>
                     ))}
                 </UiTabList>
@@ -357,16 +358,16 @@ export default function IncidentsPage() {
                                                 <UiTd className="px-4 py-3">
                                                     <UiIconButton onClick={() => console.log("View", incident.id)} aria-label={t("View")} className="text-slate-400 hover:text-forest"><Eye size={16} /></UiIconButton>
                                                     {incident.status === "REPORTED" && (
-                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "ASSIGNED")} size="sm" variant="secondary" className="ml-1">{t("Assign")}</UiButton>
+                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "ASSIGNED")} className="ml-1">{t("Assign")}</UiButton>
                                                     )}
                                                     {incident.status === "ASSIGNED" && (
-                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "EN_ROUTE")} size="sm" className="ml-1">{t("En Route")}</UiButton>
+                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "EN_ROUTE")} className="ml-1">{t("En Route")}</UiButton>
                                                     )}
                                                     {incident.status === "EN_ROUTE" && (
-                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "ON_SITE")} size="sm" className="ml-1">{t("On Site")}</UiButton>
+                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "ON_SITE")} className="ml-1">{t("On Site")}</UiButton>
                                                     )}
                                                     {(incident.status === "ON_SITE" || incident.status === "ASSIGNED") && (
-                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "RESOLVED")} size="sm" className="ml-1">{t("Resolve")}</UiButton>
+                                                        <UiButton onClick={() => updateIncidentStatus(incident.id, "RESOLVED")} className="ml-1">{t("Resolve")}</UiButton>
                                                     )}
                                                 </UiTd>
                                             </UiTableRow>
@@ -383,7 +384,7 @@ export default function IncidentsPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Roadside Assistance Vendors")}</UiH2>
-                            <UiButton onClick={() => setShowVendorForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Vendor")}
                             </UiButton>
                         </div>
@@ -401,7 +402,7 @@ export default function IncidentsPage() {
                                     {vendors.map(vendor => (
                                         <UiTableRow key={vendor.id} className="border-t border-line">
                                             <UiTd className="px-4 py-3">
-                                                <div className="font-medium">{vendor.vendor.name}</UiTd>
+                                                <div className="font-medium">{vendor.vendor.name}</div>
                                             </UiTd>
                                             <UiTd className="px-4 py-3">{vendor.vendor.phone}</UiTd>
                                             <UiTd className="px-4 py-3">{vendor.vendor.email}</UiTd>
@@ -430,7 +431,3 @@ export default function IncidentsPage() {
         </UiMain>
     );
 }
-
-import { useState } from "react";
-import { UiIconButton, UiBox } from "@/components/product-ui";
-import { CheckCircle, Settings, Wrench } from "lucide-react";

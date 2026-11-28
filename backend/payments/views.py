@@ -13,6 +13,7 @@ from invoices.models import Invoice
 from payments.models import PayoutInstruction
 from payments.services import allocated_total, invoice_net_payable, money
 from vendors.models import Vendor
+from config.branch_scope import BranchScopedAPIViewMixin, apply_branch_filter, get_branch_from_request, validate_branch_access
 
 
 FINANCE = {"OWNER", "FINANCE"}
@@ -35,9 +36,10 @@ def payout_payload(row):
     }
 
 
-class PayoutInstructionCollection(APIView):
+class PayoutInstructionCollection(BranchScopedAPIViewMixin, APIView):
     """Create/list reviewed payout instructions. No endpoint here moves money."""
     permission_classes = [HasTenantMembership]
+    branch_field = "branch"
 
     def get(self, request):
         if request.membership.role not in READERS:
@@ -45,6 +47,7 @@ class PayoutInstructionCollection(APIView):
         rows = PayoutInstruction.objects.filter(tenant=request.tenant).select_related(
             "invoice", "vendor", "requested_by", "reviewed_by"
         ).order_by("-created_at")[:200]
+        rows = self.get_branch_filtered_queryset(rows)
         return Response({"results": [payout_payload(row) for row in rows], "count": len(rows), "provider_connected": False})
 
     @transaction.atomic
@@ -70,7 +73,11 @@ class PayoutInstructionCollection(APIView):
                 return Response({"error": "This request key was already used for a different payout."}, status=409)
             return Response(payout_payload(existing), status=200)
 
-        invoice = get_object_or_404(Invoice.objects.select_for_update(of=("self",)), id=invoice_id, tenant=request.tenant)
+        # Use branch-filtered queryset for invoice lookup
+        invoice_qs = Invoice.objects.filter(tenant=request.tenant)
+        invoice_qs = self.get_branch_filtered_queryset(invoice_qs)
+        invoice = get_object_or_404(invoice_qs.select_for_update(of=("self",)), id=invoice_id)
+        
         vendor = Vendor.objects.filter(id=invoice.vendor_id, tenant=request.tenant, approved=True).first()
         if not vendor:
             raise ValidationError({"invoice_id": "The invoice must have an approved workspace supplier."})
@@ -83,10 +90,19 @@ class PayoutInstructionCollection(APIView):
         outstanding = invoice_net_payable(invoice) - allocated_total(invoice)
         if amount > outstanding:
             raise ValidationError({"amount": f"Amount cannot exceed the current outstanding balance ({outstanding:.2f} INR)."})
+        
+        # Get branch for the new payout instruction
+        branch_id = get_branch_from_request(request)
+        if branch_id:
+            branch = validate_branch_access(request, branch_id, request.tenant)
+        else:
+            from tenants.models import default_branch_for
+            branch = default_branch_for(request.tenant.id)
+        
         try:
             with transaction.atomic():
                 row = PayoutInstruction.objects.create(tenant=request.tenant, invoice=invoice, vendor=vendor,
-                    amount=amount, currency="INR", idempotency_key=key, requested_by=request.user)
+                    amount=amount, currency="INR", idempotency_key=key, requested_by=request.user, branch=branch)
                 AuditLog.objects.create(tenant=request.tenant, actor=request.user, action="PAYOUT_INSTRUCTION_REQUESTED",
                     object_type="PayoutInstruction", object_id=str(row.id), metadata={"invoice_id": str(invoice.id), "amount": str(amount), "currency": row.currency})
         except IntegrityError:
@@ -97,8 +113,9 @@ class PayoutInstructionCollection(APIView):
         return Response(payout_payload(row), status=201)
 
 
-class PayoutInstructionDecision(APIView):
+class PayoutInstructionDecision(BranchScopedAPIViewMixin, APIView):
     permission_classes = [HasTenantMembership]
+    branch_field = "branch"
 
     @transaction.atomic
     def post(self, request, instruction_id):
@@ -112,7 +129,12 @@ class PayoutInstructionDecision(APIView):
             raise ValidationError({"decision": "Choose APPROVE or REJECT."})
         if decision == "REJECT" and len(note) < 8:
             raise ValidationError({"note": "Give a rejection reason of at least 8 characters."})
-        row = get_object_or_404(PayoutInstruction.objects.select_for_update(), id=instruction_id, tenant=request.tenant)
+        
+        # Use branch-filtered queryset for payout instruction lookup
+        payout_qs = PayoutInstruction.objects.filter(tenant=request.tenant)
+        payout_qs = self.get_branch_filtered_queryset(payout_qs)
+        row = get_object_or_404(payout_qs.select_for_update(), id=instruction_id)
+        
         if row.status != PayoutInstruction.Status.AWAITING_APPROVAL:
             return Response({"error": "Only an instruction awaiting approval can be reviewed."}, status=409)
         if row.requested_by_id == request.user.id:
@@ -122,7 +144,10 @@ class PayoutInstructionDecision(APIView):
         row.review_note = note[:1000]
         audit_action = "PAYOUT_INSTRUCTION_APPROVED" if decision == "APPROVE" else "PAYOUT_INSTRUCTION_REJECTED"
         if decision == "APPROVE":
-            invoice = Invoice.objects.select_for_update(of=("self",)).filter(id=row.invoice_id, tenant=request.tenant).first()
+            # Use branch-filtered queryset for invoice lookup
+            invoice_qs = Invoice.objects.filter(tenant=request.tenant)
+            invoice_qs = self.get_branch_filtered_queryset(invoice_qs)
+            invoice = invoice_qs.select_for_update(of=("self",)).filter(id=row.invoice_id).first()
             outstanding = invoice_net_payable(invoice) - allocated_total(invoice) if invoice else Decimal("0")
             valid_state = invoice and invoice.status in {Invoice.Status.PAYMENT_READY, Invoice.Status.EXPORTED} and invoice.payment_status != "CANCELLED"
             if not valid_state or row.amount > outstanding or invoice.exceptions.filter(blocking=True).exclude(status__in=["RESOLVED", "OVERRIDDEN"]).exists():

@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/components/language-provider";
+import { Badge as UiBadge } from "@/components/ui/badge";
 import {
     UiBox,
     UiButton,
@@ -10,7 +11,6 @@ import {
     UiTabList,
     UiTab,
     UiTabPanel,
-    UiBadge,
     UiAlert,
     UiInput,
     UiLabel,
@@ -116,14 +116,14 @@ type SafetyEvent = {
 
 export default function DriverScorecardPage() {
     const { t } = useLanguage();
-    const [activeTab, setActiveTab] = useState<"scorecards" | "events" | "bonuses" | "analytics">("scorecards");
+    const [activeTab, setActiveTab] = useState("scorecards");
     const [scorecards, setScorecards] = useState<DriverScoreCard[]>([]);
     const [events, setEvents] = useState<SafetyEvent[]>([]);
     const [bonuses, setBonuses] = useState<DriverBonus[]>([]);
     const [analytics, setAnalytics] = useState<DriverAnalytics | null>(null);
     const [loading, setLoading] = useState<Record<string, boolean>>({});
     const [saving, setSaving] = useState(false);
-    const [filters, setFilters] = useState({ period: "MONTHLY", rating: "", driver: "", eventType: "", days: "30" });
+    const [filters, setFilters] = useState({ period: "MONTHLY", rating: "", status: "", driver: "", eventType: "", days: "30" });
 
     useEffect(() => {
         loadTabData(activeTab);
@@ -272,7 +272,7 @@ export default function DriverScorecardPage() {
                         <UiTab key={tab.value} value={tab.value} className="flex items-center gap-2">
                             <tab.icon size={16} />
                             <span>{tab.label}</span>
-                            {tab.badge > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
+                            {(tab.badge ?? 0) > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
                         </UiTab>
                     ))}
                 </UiTabList>
@@ -345,7 +345,7 @@ export default function DriverScorecardPage() {
                                                 <UiTd className="px-4 py-3 font-bold text-lg">{Number(scorecard.overall_score).toFixed(1)}</UiTd>
                                                 <UiTd className="px-4 py-3">{getRatingBadge(scorecard.rating)}</UiTd>
                                                 <UiTd className="px-4 py-3">
-                                                    <div className="font-bold">{Number(scorecard.safety_score).toFixed(1)}</UiBadge>
+                                                    <div className="font-bold">{Number(scorecard.safety_score).toFixed(1)}</div>
                                                     <div className="text-xs text-slate-500">{scorecard.total_safety_events} events</div>
                                                 </UiTd>
                                                 <UiTd className="px-4 py-3">
@@ -366,7 +366,7 @@ export default function DriverScorecardPage() {
                                                 </UiTd>
                                                 <UiTd className="px-4 py-3 text-sm">{formatDate(scorecard.calculated_at)}</UiTd>
                                                 <UiTd className="px-4 py-3">
-                                                    <UiButton onClick={() => calculateScorecard(scorecard.driver.id)} disabled={saving} size="sm" className="mr-1">{t("Recalculate")}</UiButton>
+                                                    <UiButton onClick={() => calculateScorecard(scorecard.driver.id)} disabled={saving} className="mr-1">{t("Recalculate")}</UiButton>
                                                 </UiTd>
                                             </UiTableRow>
                                         ))
@@ -513,12 +513,12 @@ export default function DriverScorecardPage() {
                                                 <UiTd className="px-4 py-3">
                                                     {bonus.status === "PENDING" && (
                                                         <>
-                                                            <UiButton onClick={() => approveBonus(bonus.id, "approve")} size="sm" className="mr-1">{t("Approve")}</UiButton>
-                                                            <UiButton onClick={() => approveBonus(bonus.id, "reject")} size="sm" variant="secondary" className="ml-1">{t("Reject")}</UiButton>
+                                                            <UiButton onClick={() => approveBonus(bonus.id, "approve")} className="mr-1">{t("Approve")}</UiButton>
+                                                            <UiButton onClick={() => approveBonus(bonus.id, "reject")} className="ml-1">{t("Reject")}</UiButton>
                                                         </>
                                                     )}
                                                     {bonus.status === "APPROVED" && (
-                                                        <UiButton onClick={() => approveBonus(bonus.id, "pay")} size="sm" className="mr-1">{t("Pay")}</UiButton>
+                                                        <UiButton onClick={() => approveBonus(bonus.id, "pay")} className="mr-1">{t("Pay")}</UiButton>
                                                     )}
                                                 </UiTd>
                                             </UiTableRow>
@@ -642,6 +642,3 @@ export default function DriverScorecardPage() {
         </UiMain>
     );
 }
-
-import { useState } from "react";
-import { UiIconButton, UiBox } from "@/components/product-ui";

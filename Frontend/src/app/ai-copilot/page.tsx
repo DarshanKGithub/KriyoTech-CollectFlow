@@ -1,18 +1,23 @@
 "use client";
 import { useLanguage } from "@/components/language-provider";
+import { Badge as UiBadge } from "@/components/ui/badge";
+import { Button as UiButton } from "@/components/ui/button";
+import TextField from "@mui/material/TextField";
 import {
     UiBox,
-    UiButton,
     UiH1,
     UiH2,
     UiText,
-    UiInput,
     UiLabel,
     UiMain,
     UiHeader,
     UiSection,
-    UiAlert,
-    UiBadge,
+    UiTable,
+    UiTableHead,
+    UiTableRow,
+    UiTh,
+    UiTableBody,
+    UiTd,
 } from "@/components/product-ui";
 import { showNotice } from "@/components/product-dialogs";
 import { useState, useRef, useEffect } from "react";
@@ -21,7 +26,6 @@ import {
     Bot,
     Send,
     Mic,
-    MicOff,
     Sparkles,
     TrendingUp,
     Shield,
@@ -62,10 +66,8 @@ export default function AICopilotPage() {
     const [messages, setMessages] = useState<CopilotMessage[]>([]);
     const [input, setInput] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const [isListening, setIsListening] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(true);
     const messagesEndRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLTextAreaElement>(null);
 
     const suggestedQuestions = [
         "Which trucks in Delhi haven't moved for over 48 hours?",
@@ -95,20 +97,10 @@ export default function AICopilotPage() {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
-    useEffect(() => {
-        if (isListening) {
-            startSpeechRecognition();
-        }
-    }, [isListening]);
+    async function sendMessage(question = input) {
+        const userMessage = question.trim();
+        if (!userMessage || isLoading) return;
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    async function sendMessage() {
-        if (!input.trim() || isLoading) return;
-
-        const userMessage = input.trim();
         setInput("");
         setShowSuggestions(false);
 
@@ -166,8 +158,7 @@ export default function AICopilotPage() {
     }
 
     function sendSuggestedQuestion(question: string) {
-        setInput(question);
-        sendMessage();
+        void sendMessage(question);
     }
 
     function copyToClipboard(text: string) {
@@ -230,7 +221,7 @@ export default function AICopilotPage() {
                                 <UiTableRow key={key} className="border-t border-line">
                                     <UiTd className="px-4 py-3 font-medium text-sm">{key}</UiTd>
                                     <UiTd className="px-4 py-3 text-sm">
-                                        {typeof value === "object" ? JSON.stringify(value) : value}
+                                        {typeof value === "object" ? JSON.stringify(value) : String(value ?? "")}
                                     </UiTd>
                                 </UiTableRow>
                             ))}
@@ -281,7 +272,7 @@ export default function AICopilotPage() {
                             {suggestedQuestions.map((q, i) => (
                                 <UiButton
                                     key={i}
-                                    variant="outlined"
+                                    variant="outline"
                                     className="text-left h-auto py-3 px-4 text-sm hover:bg-slate-50"
                                     onClick={() => sendSuggestedQuestion(q)}
                                 >
@@ -301,7 +292,7 @@ export default function AICopilotPage() {
                             {quickActions.map((action, i) => (
                                 <UiButton
                                     key={i}
-                                    variant="outlined"
+                                    variant="outline"
                                     className="h-auto py-3 px-4 text-sm justify-start gap-2 hover:bg-slate-50"
                                     onClick={() => sendSuggestedQuestion(action.query)}
                                 >
@@ -314,7 +305,7 @@ export default function AICopilotPage() {
                 )}
 
                 {/* Chat Messages */}
-                <div className="flex-1 overflow-y-auto space-y-4 pb-4" ref={messagesEndRef}>
+                <div className="flex-1 overflow-y-auto space-y-4 pb-4">
                     {messages.length === 0 && !showSuggestions && (
                         <div className="text-center py-12 text-slate-400">
                             <Bot size={48} className="mx-auto mb-4 text-slate-300" />
@@ -352,9 +343,9 @@ export default function AICopilotPage() {
                                         )}
                                     </div>
                                 </div>
-                            </div>
-                        )}
-                    </div>
+                            </UiBox>
+                        </div>
+                    ))}
 
                     {isLoading && (
                         <div className="flex justify-start">
@@ -378,10 +369,10 @@ export default function AICopilotPage() {
                 <UiSection className="rounded-xl border border-line bg-white p-4">
                     <div className="flex items-end gap-3">
                         <UiLabel className="flex-1 grid gap-1">
-                            <UiInput
-                                ref={inputRef}
-                                type="textarea"
-                                rows={1}
+                            <TextField
+                                multiline
+                                size="small"
+                                minRows={1}
                                 maxRows={5}
                                 value={input}
                                 onChange={e => setInput(e.target.value)}
@@ -393,20 +384,20 @@ export default function AICopilotPage() {
                             <div className="flex items-center justify-between pt-1">
                                 <div className="flex items-center gap-1">
                                     <UiButton
-                                        variant={isListening ? "default" : "ghost"}
+                                        type="button"
+                                        variant="ghost"
                                         size="icon"
-                                        onClick={() => setIsListening(!isListening)}
-                                        disabled={isLoading}
-                                        aria-label={isListening ? t("Stop listening") : t("Start voice input")}
+                                        disabled
+                                        aria-label={t("Start voice input")}
                                     >
-                                        {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+                                        <Mic size={18} />
                                     </UiButton>
                                     <UiButton variant="ghost" size="icon" onClick={() => setShowSuggestions(true)} className="text-slate-400 hover:text-forest">
                                         <Sparkles size={18} />
                                     </UiButton>
                                 </div>
                                 <UiButton
-                                    onClick={sendMessage}
+                                    onClick={() => void sendMessage()}
                                     disabled={!input.trim() || isLoading}
                                     className="ml-2 bg-forest text-white hover:bg-forest/90"
                                 >
@@ -420,6 +411,3 @@ export default function AICopilotPage() {
         </UiMain>
     );
 }
-
-import { useState, useRef, useEffect } from "react";
-import { UiIconButton, UiBox, UiTable, UiTableHead, UiTableRow, UiTh, UiTableBody, UiTd } from "@/components/product-ui";

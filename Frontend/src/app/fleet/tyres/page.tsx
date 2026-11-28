@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/components/language-provider";
+import { Badge as UiBadge } from "@/components/ui/badge";
 import {
     UiBox,
     UiButton,
@@ -10,7 +11,6 @@ import {
     UiTabList,
     UiTab,
     UiTabPanel,
-    UiBadge,
     UiAlert,
     UiInput,
     UiLabel,
@@ -66,6 +66,7 @@ type TyreBrand = {
     id: string;
     name: string;
     manufacturer: string;
+    created_at: string;
 };
 
 type TyreModel = {
@@ -76,6 +77,8 @@ type TyreModel = {
     original_tread_depth_mm: string;
     cost_new: string;
     cost_retread: string;
+    max_retreads_allowed: number;
+    created_at: string;
 };
 
 type TyreRotation = {
@@ -132,11 +135,12 @@ type TyreRotationSchedule = {
     vehicle_type: string;
     rotation_interval_km: number;
     rotation_pattern: Record<string, string>;
+    is_active: boolean;
 };
 
 export default function TyresPage() {
     const { t } = useLanguage();
-    const [activeTab, setActiveTab] = useState<"tyres" | "brands" | "models" | "rotations" | "retreads" | "schedules" | "analytics">("tyres");
+    const [activeTab, setActiveTab] = useState("tyres");
     const [tyres, setTyres] = useState<Tyre[]>([]);
     const [brands, setBrands] = useState<TyreBrand[]>([]);
     const [models, setModels] = useState<TyreModel[]>([]);
@@ -344,7 +348,7 @@ export default function TyresPage() {
                         <UiTab key={tab.value} value={tab.value} className="flex items-center gap-2">
                             <tab.icon size={16} />
                             <span>{tab.label}</span>
-                            {tab.badge > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
+                            {(tab.badge ?? 0) > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
                         </UiTab>
                     ))}
                 </UiTabList>
@@ -441,7 +445,7 @@ export default function TyresPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Tyre Brands")}</UiH2>
-                            <UiButton onClick={() => setShowBrandForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Brand")}
                             </UiButton>
                         </div>
@@ -477,7 +481,7 @@ export default function TyresPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Tyre Models")}</UiH2>
-                            <UiButton onClick={() => setShowModelForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Model")}
                             </UiButton>
                         </div>
@@ -515,7 +519,7 @@ export default function TyresPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Tyre Rotations")}</UiH2>
-                            <UiButton onClick={() => setShowRotationForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Record Rotation")}
                             </UiButton>
                         </div>
@@ -554,7 +558,7 @@ export default function TyresPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Tyre Retreads")}</UiH2>
-                            <UiButton onClick={() => setShowRetreadForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Record Retread")}
                             </UiButton>
                         </div>
@@ -597,7 +601,7 @@ export default function TyresPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Rotation Schedules")}</UiH2>
-                            <UiButton onClick={() => setShowScheduleForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Schedule")}
                             </UiButton>
                         </div>
@@ -657,6 +661,7 @@ export default function TyresPage() {
                                                     <UiTh key={x} className="px-4 py-3 font-semibold">{x}</UiTh>
                                                 ))}
                                             </UiTableRow>
+                                        </UiTableHead>
                                             <UiTableBody>
                                                 {analytics.brand_costs.map((b, i) => (
                                                     <UiTableRow key={i} className="border-t border-line">
@@ -672,8 +677,7 @@ export default function TyresPage() {
                                                     </UiTableRow>
                                                 ))}
                                             </UiTableBody>
-                                        </UiTable>
-                                    </UiBox>
+                                    </UiTable>
                                 </div>
 
                                 <UiH2 className="mt-6 text-sm font-bold">{t("Cost per km by Model")}</UiH2>
@@ -685,6 +689,7 @@ export default function TyresPage() {
                                                     <UiTh key={x} className="px-4 py-3 font-semibold">{x}</UiTh>
                                                 ))}
                                             </UiTableRow>
+                                        </UiTableHead>
                                             <UiTableBody>
                                                 {analytics.model_costs.slice(0, 20).map((m, i) => (
                                                     <UiTableRow key={i} className="border-t border-line">
@@ -697,8 +702,7 @@ export default function TyresPage() {
                                                     </UiTableRow>
                                                 ))}
                                             </UiTableBody>
-                                        </UiTable>
-                                    </UiBox>
+                                    </UiTable>
                                 </div>
 
                                 <UiH2 className="mt-6 text-sm font-bold">{t("Retread Statistics")}</UiH2>
@@ -732,6 +736,7 @@ export default function TyresPage() {
                                                             <UiTh key={x} className="px-4 py-3 font-semibold">{x}</UiTh>
                                                         ))}
                                                     </UiTableRow>
+                                                </UiTableHead>
                                                     <UiTableBody>
                                                         {analytics.rotation_due.map(r => (
                                                             <UiTableRow key={r.vehicle} className="border-t border-line">
@@ -742,10 +747,9 @@ export default function TyresPage() {
                                                         ))}
                                                     </UiTableBody>
                                             </UiTable>
-                                        </UiBox>
-                                    </div>
-                                </>
-                            }
+                                        </div>
+                                    </>
+                                )}
 
                                 {analytics.low_tread_tyres.length > 0 && (
                                     <>
@@ -762,6 +766,7 @@ export default function TyresPage() {
                                                             <UiTh key={x} className="px-4 py-3 font-semibold">{x}</UiTh>
                                                         ))}
                                                     </UiTableRow>
+                                                </UiTableHead>
                                                     <UiTableBody>
                                                         {analytics.low_tread_tyres.map(tyre => (
                                                             <UiTableRow key={tyre.id} className="border-t border-line">
@@ -774,18 +779,14 @@ export default function TyresPage() {
                                                         ))}
                                                     </UiTableBody>
                                             </UiTable>
-                                        </UiBox>
-                                    </div>
-                                </>
-                            )
-                        </>
-                    )}
+                                        </div>
+                                    </>
+                                )}
+                            </>
+                        )}
                 </UiSection>
                 </UiTabPanel>
             </UiTabs>
         </UiMain>
     );
 }
-
-import { useState } from "react";
-import { UiIconButton, UiBox } from "@/components/product-ui";

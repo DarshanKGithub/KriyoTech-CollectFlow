@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from tenants.models import Tenant
 from config.models import WhiteLabelConfig, DomainVerification
+from partners.models import Partner
 from .models import AdminAuditLog, BillingInvoice, Feature, Payment, PaymentRefund, Plan, PlanFeature, Subscription, TenantUsage
 
 
@@ -169,3 +170,34 @@ class WhiteLabelConfigSerializer(serializers.ModelSerializer):
             validated_data.pop("smtp_password", None)
 
         return super().update(instance, validated_data)
+
+
+class PartnerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Partner
+        fields = "__all__"
+        read_only_fields = ["id", "schema_name", "created_at", "provisioned_at"]
+
+
+class PartnerCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Partner
+        fields = ["name", "slug", "product_name", "primary_color", "support_email", "domain"]
+        read_only_fields = ["schema_name", "status", "created_at", "provisioned_at"]
+
+    def validate_slug(self, value):
+        if Partner.objects.filter(slug=value).exists():
+            raise serializers.ValidationError("A partner with this slug already exists.")
+        return value
+
+    def validate_domain(self, value):
+        if value:
+            if Partner.objects.filter(domain__iexact=value).exists():
+                raise serializers.ValidationError("A partner with this domain already exists.")
+        return value
+
+
+class PartnerProvisionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Partner
+        fields = ["domain"]

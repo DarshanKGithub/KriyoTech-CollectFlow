@@ -22,6 +22,12 @@ from .views_whitelabel import (
     DomainVerificationView,
     WhiteLabelDomainConfigView,
 )
+from .views_partner import (
+    PartnerListCreateView,
+    PartnerDetailView,
+    PartnerProvisionView,
+    PartnerStatusView,
+)
 
 urlpatterns = [
     path("operations/extraction-health", ExtractionHealth.as_view()),
@@ -45,6 +51,11 @@ urlpatterns = [
     path("whitelabel/<uuid:tenant_id>", WhiteLabelConfigView.as_view()),
     path("whitelabel/<uuid:tenant_id>/domain", DomainVerificationView.as_view()),
     path("whitelabel/domain-config", WhiteLabelDomainConfigView.as_view()),
+    # Partners
+    path("partners", PartnerListCreateView.as_view()),
+    path("partners/<uuid:partner_id>", PartnerDetailView.as_view()),
+    path("partners/<uuid:partner_id>/provision", PartnerProvisionView.as_view()),
+    path("partners/<uuid:partner_id>/status", PartnerStatusView.as_view()),
     path("plans", Plans.as_view()), path("plans/<uuid:plan_id>", PlanDetail.as_view()), path("plans/<uuid:plan_id>/features", PlanFeatures.as_view()),
     path("features", Features.as_view()), path("features/<slug:feature_key>/pricing", FeaturePricing.as_view()), path("subscriptions", Subscriptions.as_view()),
     path("usage", Usage.as_view()), path("payments", Payments.as_view()), path("payments/offline", OfflinePaymentRecord.as_view()), path("payments/<uuid:payment_id>/refund", PaymentRefundCreate.as_view()), path("refunds", Refunds.as_view()), path("razorpay/events", RazorpayEvents.as_view()),

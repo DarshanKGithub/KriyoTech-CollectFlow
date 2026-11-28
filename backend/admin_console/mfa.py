@@ -11,9 +11,10 @@ MFA_SESSION_SECONDS = 24 * 60 * 60
 
 
 def requires_mfa(staff):
-    return bool(staff.mfa_enabled or staff.mfa_enforced or staff.role in {
-        AdminStaff.Role.SUPER_ADMIN, AdminStaff.Role.BILLING_ADMIN,
-    })
+    """Require MFA for all admin staff roles."""
+    # Always require MFA for admin staff - mfa_enforced defaults to True for new staff
+    # Existing staff will be migrated to have mfa_enforced=True
+    return True
 
 
 def credential_fingerprint(staff):

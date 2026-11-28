@@ -212,36 +212,22 @@ def add_new_features(apps, schema_editor):
 
 def remove_new_features(apps, schema_editor):
     Feature = apps.get_model("admin_console", "Feature")
-    Feature.objects.filter(key__in=[f[0] for f in NEW_MODULE_FEATURES if f[0] not in [
+    exclude_keys = {
         "fleet_management", "fleet_fuel", "fleet_maintenance", "fleet_dispatch",
         "fleet_documents", "fleet_fastag", "fleet_reports", "invoices",
         "vendor_management", "payments", "bank_reconciliation", "approvals",
         "vendor_portal", "ai_review", "bank_reconciliation", "procurement",
         "documents", "matching", "exceptions", "approvals_rules", "exports",
         "audit", "notifications", "communications", "phase3", "erp", "settlements",
-        "whitelabel", "procurement", "documents", "matching", "exceptions",
-        "approvals_rules", "exports", "audit", "notifications", "communications",
-        "phase3", "erp", "settlements", "whitelabel", "procurement", "documents",
-        "matching", "exceptions", "approvals_rules", "exports", "audit",
-        "notifications", "communications", "phase3", "erp", "settlements",
-        "whitelabel", "procurement", "documents", "matching", "exceptions",
-        "approvals_rules", "exports", "audit", "notifications", "communications",
-        "phase3", "erp", "settlements", "whitelabel", "procurement", "documents",
-        "matching", "exceptions", "approvals_rules", "exports", "audit",
-        "notifications", "communications", "phase3", "erp", "settlements",
-        "whitelabel", "procurement", "documents", "matching", "exceptions",
-        "approvals_rules", "exports", "audit", "notifications", "communications",
-        "phase3", "erp", "settlements", "whitelabel", "procurement", "documents",
-        "matching", "exceptions", "approvals_rules", "exports", "audit",
-        "notifications", "communications", "phase3", "erp", "settlements",
-        "whitelabel"
-    ]).delete()
+        "whitelabel",
+    }
+    Feature.objects.filter(key__in=[f[0] for f in NEW_MODULE_FEATURES if f[0] not in exclude_keys]).delete()
 
 
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("admin_console", "0051_driverscorecard_driverbonus_incident_and_more"),
+        ("admin_console", "0013_retire_tally_features"),
     ]
 
     operations = [

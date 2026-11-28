@@ -39,6 +39,7 @@ from .serializers import InvoiceSerializer
 from .extraction import queue_invoice_extraction
 from .policies import ensure_invoice_editable
 from phase3.services import queue_webhook_event
+from config.branch_scope import BranchScopedViewSetMixin, apply_branch_filter
 
 def role_allowed(request, *roles):
     return getattr(getattr(request, "membership", None), "role", None) in roles
@@ -235,18 +236,18 @@ class InvoicePagination(PageNumberPagination):
     max_page_size = 50
 
 
-class InvoiceViewSet(viewsets.ModelViewSet):
+class InvoiceViewSet(BranchScopedViewSetMixin, viewsets.ModelViewSet):
     pagination_class = InvoicePagination
     serializer_class = InvoiceSerializer
     permission_classes = [HasTenantMembership]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = {"status": ["exact", "in"], "vendor_id": ["exact"], "payment_status": ["exact", "in"]}
     ordering_fields = ["invoice_date", "invoice_total", "created_at"]
+    branch_field = "branch"
+
     def get_queryset(self):
         rows = Invoice.objects.filter(tenant=self.request.tenant).select_related("vendor", "document", "branch").prefetch_related("lines", "exceptions").order_by("-created_at", "-id")
-        if self.request.membership.branch_scope_enabled:
-            assigned = self.request.membership.branch_assignments.filter(is_active=True, branch__active=True).values_list("branch_id", flat=True)
-            rows = rows.filter(branch_id__in=assigned)
+        rows = apply_branch_filter(rows, self.request, self.branch_field)
         if self.action == "list" and self.request.query_params.get("payment_queue") == "1":
             from payments.services import with_invoice_balances
             rows = with_invoice_balances(rows).filter(outstanding_balance__gt=0)
@@ -262,30 +263,11 @@ class InvoiceViewSet(viewsets.ModelViewSet):
         if search:
             rows = rows.filter(Q(invoice_number__icontains=search) | Q(supplier_name__icontains=search) | Q(vendor__name__icontains=search) | Q(po_number__icontains=search))
         return rows
-    def perform_create(self, serializer):
-        branch = self._branch_for_write(serializer.validated_data.get("branch"))
-        invoice = serializer.save(branch=branch)
-        queue_invoice_extraction(invoice, self.request.user)
-        queue_webhook_event(invoice.tenant, "invoice.created", {"invoice_id": str(invoice.id), "invoice_number": invoice.invoice_number, "invoice_total": str(invoice.invoice_total)})
 
-    def _branch_for_write(self, requested=None):
-        assigned = self.request.membership.branch_assignments.filter(is_active=True, branch__active=True).select_related("branch")
-        if self.request.membership.branch_scope_enabled:
-            allowed_ids = set(assigned.values_list("branch_id", flat=True))
-            if requested and requested.pk not in allowed_ids:
-                raise ValidationError({"branch": "You are not assigned to this branch."})
-            if requested:
-                return requested
-            first = assigned.first()
-            if not first:
-                raise ValidationError({"branch": "Assign your account to an active branch before creating invoices."})
-            return first.branch
-        if requested:
-            if requested.tenant_id != self.request.tenant.id or not requested.active:
-                raise ValidationError({"branch": "Choose an active branch in this workspace."})
-            return requested
-        from tenants.models import default_branch_for
-        return default_branch_for(self.request.tenant.id)
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        queue_invoice_extraction(serializer.instance, self.request.user)
+        queue_webhook_event(serializer.instance.tenant, "invoice.created", {"invoice_id": str(serializer.instance.id), "invoice_number": serializer.instance.invoice_number, "invoice_total": str(serializer.instance.invoice_total)})
     @action(detail=True, methods=["post"], url_path="resume-automation")
     def resume_automation(self, request, pk=None):
         if not role_allowed(request, "OWNER", "FINANCE"):

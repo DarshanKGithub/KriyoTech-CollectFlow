@@ -46,6 +46,7 @@ from .models import TaxReview, BankStatement, BankTransaction, VendorPortalInvit
 from .authentication import TenantAPIKeyAuthentication
 from .services import SUPPORTED_WEBHOOK_EVENTS, encrypt_signing_secret, validate_public_webhook_url, queue_webhook_event
 from .google_gmail import authorization_url as gmail_authorization_url, exchange_code as exchange_gmail_code, google_profile as get_google_profile, GMAIL_READONLY_SCOPE, signin_authorization_url, exchange_signin_code, refresh_access_token as refresh_gmail_access_token, gmail_api, decode_message_data
+from config.branch_scope import BranchScopedAPIViewMixin, apply_branch_filter
 
 logger = logging.getLogger(__name__)
 
@@ -76,12 +77,17 @@ def invoice_tax_issues(invoice):
     return issues
 
 
-class TaxCompliance(APIView):
+class TaxCompliance(BranchScopedAPIViewMixin, APIView):
     permission_classes = [HasTenantMembership]
+    branch_field = "branch"
+
     def get(self, request):
         reviews = {str(r.invoice_id): r for r in TaxReview.objects.filter(tenant=request.tenant)}
+        reviews = apply_branch_filter(reviews, request, "branch") if hasattr(reviews, 'filter') else reviews
+        invoice_qs = Invoice.objects.filter(tenant=request.tenant).prefetch_related("lines")
+        invoice_qs = self.get_branch_filtered_queryset(invoice_qs)
         out = []
-        for inv in Invoice.objects.filter(tenant=request.tenant).prefetch_related("lines").order_by("-created_at")[:200]:
+        for inv in invoice_qs.order_by("-created_at")[:200]:
             review = reviews.get(str(inv.id))
             gstin = (inv.supplier_gstin or "").upper()
             issues = invoice_tax_issues(inv)
@@ -90,7 +96,9 @@ class TaxCompliance(APIView):
 
     def patch(self, request):
         if not can_review(request): return Response({"error": "Finance role required"}, status=403)
-        invoice = Invoice.objects.filter(tenant=request.tenant, id=request.data.get("invoice_id")).first()
+        invoice_qs = Invoice.objects.filter(tenant=request.tenant)
+        invoice_qs = self.get_branch_filtered_queryset(invoice_qs)
+        invoice = invoice_qs.filter(id=request.data.get("invoice_id")).first()
         if not invoice: return Response({"error": "Invoice not found"}, status=404)
         allowed = {"gstin_valid_format", "gst_registration_status", "itc_eligible", "itc_block_reason", "einvoice_irn", "tds_section", "tds_rate", "tds_certificate_reference", "review_note"}
         if set(request.data) - allowed - {"invoice_id"}: return Response({"error": "Unsupported tax review fields"}, status=400)

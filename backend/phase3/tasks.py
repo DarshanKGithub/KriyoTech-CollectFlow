@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from celery import shared_task
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
+from datetime import timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -171,3 +173,14 @@ def send_daily_operations_digest():
                     "counts": visible_counts})
             created += 1
     return {"digests_created": created, "date": today.isoformat()}
+
+
+@shared_task
+def deliver_webhooks(limit=100):
+    """Deliver due KriyoPay webhook events with bounded retries."""
+    from .services import deliver_due_webhooks
+    from .models import WebhookDelivery
+    from accounts.workspace_access import workspace_is_operational
+    
+    count = deliver_due_webhooks(limit=limit)
+    return {"delivered": count}

@@ -200,12 +200,12 @@ const workspaceSelectStyle = {
 function NavItemComponent({ item, pathname, t, nested, collapsed, openItems, setOpenItems, onNavigate, router, navigationId, summary, access, setSearch }: {
   item: NavItem;
   pathname: string;
-  t: (s: string) => string;
+  t: ReturnType<typeof useLanguage>["t"];
   nested: boolean;
   collapsed: boolean;
   openItems: Set<string>;
   setOpenItems: (items: Set<string>) => void;
-  onNavigate: () => void;
+  onNavigate?: () => void;
   router: ReturnType<typeof useRouter>;
   navigationId: string;
   summary: Summary | null;
@@ -782,9 +782,9 @@ export function WorkspaceShell({ children }: {
         {accessError || (profile && !canShowNavigation(pathname, profile)) ? (
           <UiBox role="status" sx={{ m: 3, p: 4, border: "1px solid", borderColor: "divider", borderRadius: 3, bgcolor: "background.paper" }}>
             <ShieldCheck size={28} />
-            <h1 className="mt-4 text-xl font-semibold" sx={{ fontFamily: 'var(--font-display)' }}>{t("Access unavailable")}</h1>
-            <p className="mt-2 text-sm text-slate-500" sx={{ fontFamily: 'var(--font-sans)' }}>{translateLabel(accessError, t) || t("Your company's feature access or your role has changed. This page is no longer available to your account. Contact your company administrator if you need access.")}</p>
-            <p className="mt-2 text-xs text-slate-500" sx={{ fontFamily: 'var(--font-sans)' }}>{t("Access refreshes automatically. If it is enabled again, this page will reopen.")}</p>
+            <h1 className="mt-4 text-xl font-semibold" style={{ fontFamily: 'var(--font-display)' }}>{t("Access unavailable")}</h1>
+            <p className="mt-2 text-sm text-slate-500" style={{ fontFamily: 'var(--font-sans)' }}>{translateLabel(accessError, t) || t("Your company's feature access or your role has changed. This page is no longer available to your account. Contact your company administrator if you need access.")}</p>
+            <p className="mt-2 text-xs text-slate-500" style={{ fontFamily: 'var(--font-sans)' }}>{t("Access refreshes automatically. If it is enabled again, this page will reopen.")}</p>
           </UiBox>
         ) : children}
       </UiBox>

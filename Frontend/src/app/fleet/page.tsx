@@ -24,6 +24,7 @@ import { usePathname } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { canShowNavigation, type NavigationAccess } from "@/lib/navigation-access";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { useBranchFilter } from "@/hooks/use-branch-filter";
 type TrackingTrip = FleetMapVehicle & { trip_number: string; driver: string; origin: string; destination: string; age_seconds: number | null };
 type TransportOrder = {
     id: string;
@@ -166,6 +167,10 @@ export default function FleetPage() {
     const featureSections: Record<string, string> = { trucks: "fleet-setup", "create-trip": "trip-create", "trip-reports": "trip-reports", "driver-salaries": "driver-salaries", trips: "trips" };
     // Fleet subpages should fetch only the data shown on that page. The root is a compact overview.
     const focusSection = featureSections[pathname.split("/")[2]] || "overview";
+    
+    // Branch filtering
+    const { branches, selectedBranchId, loading: branchesLoading, selectBranch, buildUrlWithBranch } = useBranchFilter();
+    
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [drivers, setDrivers] = useState<Driver[]>([]);
     const [assetForm, setAssetForm] = useState<AssetView | null>(null);
@@ -196,8 +201,13 @@ export default function FleetPage() {
     const [podTripId, setPodTripId] = useState<string | null>(null);
     const [moneyTripId, setMoneyTripId] = useState<string | null>(null);
     const idempotencyKeys = useRef(new WeakMap<HTMLFormElement, string>());
+    
     const refresh = useCallback(async () => {
         const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+        // Add branch filter to params
+        if (selectedBranchId) {
+            params.append("branch_id", selectedBranchId);
+        }
         const overview = focusSection === "overview";
         const needVehicles = ["fleet-setup", "trip-create", "trip-reports", "trips"].includes(focusSection);
         const needDrivers = needVehicles;
@@ -209,14 +219,14 @@ export default function FleetPage() {
         const needOrders = focusSection === "trip-create";
         const needAccess = overview;
         const [v, d, t, membersResponse, summary, salariesResponse, alertsResponse, ordersResponse, accessResponse] = await Promise.all([
-            needVehicles ? apiFetch("/fleet/vehicles") : Promise.resolve(null),
-            needDrivers ? apiFetch("/fleet/drivers") : Promise.resolve(null),
-            needTrips ? apiFetch(`/fleet/trips${params.size ? `?${params}` : ""}`) : Promise.resolve(null),
+            needVehicles ? apiFetch(buildUrlWithBranch("/fleet/vehicles")) : Promise.resolve(null),
+            needDrivers ? apiFetch(buildUrlWithBranch("/fleet/drivers")) : Promise.resolve(null),
+            needTrips ? apiFetch(buildUrlWithBranch(`/fleet/trips${params.size ? `?${params}` : ""}`)) : Promise.resolve(null),
             needMembers ? apiFetch("/users") : Promise.resolve(null),
-            needDashboard ? apiFetch("/fleet/dashboard") : Promise.resolve(null),
-            needSalaries ? apiFetch("/fleet/driver-salaries") : Promise.resolve(null),
-            needAlerts ? apiFetch("/fleet/alerts") : Promise.resolve(null),
-            needOrders ? apiFetch("/fleet/orders?status=OPEN") : Promise.resolve(null),
+            needDashboard ? apiFetch(buildUrlWithBranch("/fleet/dashboard")) : Promise.resolve(null),
+            needSalaries ? apiFetch(buildUrlWithBranch("/fleet/driver-salaries")) : Promise.resolve(null),
+            needAlerts ? apiFetch(buildUrlWithBranch("/fleet/alerts")) : Promise.resolve(null),
+            needOrders ? apiFetch(buildUrlWithBranch("/fleet/orders?status=OPEN")) : Promise.resolve(null),
             needAccess ? apiFetch("/auth/me") : Promise.resolve(null),
         ]);
         if (v?.ok)
@@ -628,7 +638,7 @@ export default function FleetPage() {
             {tripPage.controls}
         </TripRegisterWorkspace>;
     }
-    if (initialLoading) return <PageSkeleton variant="cards" label={t("Loading fleet operations")} />;
+if (initialLoading) return <PageSkeleton variant="cards" label={t("Loading fleet operations")} />;
     if (focusSection === "overview") {
         return <FleetControlCenter
             dashboard={dashboard} access={navigationAccess} alerts={alerts} alertLabels={alertTypeLabel}
@@ -645,6 +655,22 @@ export default function FleetPage() {
           <UiText className="mt-1 max-w-2xl text-sm text-slate-500">{t(currentPage.description)}</UiText>
         </UiBox>
         <UiBox className="flex flex-wrap items-center gap-2">
+          {/* Branch Selector */}
+          {branches.length > 1 && (
+            <UiSelect
+              aria-label={t("Filter by branch")}
+              value={selectedBranchId || ""}
+              onChange={(event) => selectBranch(event.target.value)}
+              className="min-w-[180px] rounded-lg border border-line px-3 py-2 text-sm"
+            >
+              <option value="">{t("All branches")}</option>
+              {branches.filter(b => b.active).map(branch => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name} ({branch.code}){branch.is_default && " (Default)"}
+                </option>
+              ))}
+            </UiSelect>
+          )}
 
           <UiButton type="button" onClick={() => void refresh()} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"><RefreshCw size={14}/>{busy ? t("Refreshing") : t("Refresh data")}</UiButton>
         </UiBox>

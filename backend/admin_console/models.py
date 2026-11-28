@@ -17,7 +17,7 @@ class AdminStaff(models.Model):
     is_active = models.BooleanField(default=True)
     mfa_enabled = models.BooleanField(default=False)
     mfa_secret = models.CharField(max_length=255, blank=True, null=True, help_text="Encrypted TOTP secret")
-    mfa_enforced = models.BooleanField(default=False)
+    mfa_enforced = models.BooleanField(default=True)  # Enforce MFA by default for all admin staff
     mfa_last_verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

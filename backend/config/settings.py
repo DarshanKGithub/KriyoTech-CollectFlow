@@ -26,6 +26,8 @@ INSTALLED_APPS = [
     "config",
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
     "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "admin_console", "erp", "settlements",
+    "ledger",
+    "inventory",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -108,6 +110,12 @@ CELERY_BEAT_SCHEDULE = {
     "fleet-google-route-monitor": {"task": "fleet.tasks.refresh_fleet_routes", "schedule": 300.0},
     "fleet-customer-notices": {"task": "fleet.tasks.maintain_customer_notices", "schedule": 60.0},
     "fleet-location-history-retention": {"task": "fleet.tasks.prune_fleet_location_history", "schedule": crontab(minute=35, hour=2)},
+
+    # Webhook Delivery
+    "webhook-delivery": {
+        "task": "phase3.tasks.deliver_webhooks",
+        "schedule": 60.0,
+    },
 
     # Compliance Automation Tasks
     "compliance-eway-bill-expiry-alerts": {

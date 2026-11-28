@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/components/language-provider";
+import { Badge as UiBadge } from "@/components/ui/badge";
 import {
     UiBox,
     UiButton,
@@ -10,7 +11,6 @@ import {
     UiTabList,
     UiTab,
     UiTabPanel,
-    UiBadge,
     UiAlert,
     UiInput,
     UiLabel,
@@ -44,6 +44,8 @@ import {
     Truck,
     Wrench,
     Package2,
+    CheckCircle,
+    RotateCcw,
 } from "lucide-react";
 
 type SparePart = {
@@ -68,6 +70,7 @@ type PartCategory = {
     id: string;
     name: string;
     parent: { id: string; name: string } | null;
+    created_at: string;
 };
 
 type Workshop = {
@@ -86,8 +89,11 @@ type Workshop = {
 
 type WorkshopStock = {
     id: string;
-    workshop: { id: string; name: string };
-    part: { id: string; part_number: string; name: string; category: { name: string }; uom: string; standard_cost: string; min_stock_level: string; reorder_level: string };
+    workshop_name: string;
+    part_number: string;
+    part_name: string;
+    part_category: string;
+    part_uom: string;
     quantity_on_hand: string;
     quantity_reserved: string;
     quantity_on_order: string;
@@ -129,7 +135,7 @@ type StockAlert = {
 
 export default function WorkshopPage() {
     const { t } = useLanguage();
-    const [activeTab, setActiveTab] = useState<"stock" | "parts" | "categories" | "workshops" | "movements" | "alerts">("stock");
+    const [activeTab, setActiveTab] = useState("stock");
     const [stock, setStock] = useState<WorkshopStock[]>([]);
     const [parts, setParts] = useState<SparePart[]>([]);
     const [categories, setCategories] = useState<PartCategory[]>([]);
@@ -269,7 +275,7 @@ export default function WorkshopPage() {
                         <UiTab key={tab.value} value={tab.value} className="flex items-center gap-2">
                             <tab.icon size={16} />
                             <span>{tab.label}</span>
-                            {tab.badge > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
+                            {(tab.badge ?? 0) > 0 && <UiBadge variant="destructive" className="ml-1">{tab.badge}</UiBadge>}
                         </UiTab>
                     ))}
                 </UiTabList>
@@ -332,11 +338,11 @@ export default function WorkshopPage() {
                                     ) : (
                                         stock.map(item => (
                                             <UiTableRow key={item.id} className="border-t border-line">
-                                                <UiTd className="px-4 py-3 font-medium">{item.workshop.name}</UiTd>
-                                                <UiTd className="px-4 py-3 font-mono text-xs">{item.part.part_number}</UiTd>
-                                                <UiTd className="px-4 py-3">{item.part.name}</UiTd>
-                                                <UiTd className="px-4 py-3 text-xs">{item.part.category}</UiTd>
-                                                <UiTd className="px-4 py-3 text-sm">{item.part.uom}</UiTd>
+                                                <UiTd className="px-4 py-3 font-medium">{item.workshop_name}</UiTd>
+                                                <UiTd className="px-4 py-3 font-mono text-xs">{item.part_number}</UiTd>
+                                                <UiTd className="px-4 py-3">{item.part_name}</UiTd>
+                                                <UiTd className="px-4 py-3 text-xs">{item.part_category}</UiTd>
+                                                <UiTd className="px-4 py-3 text-sm">{item.part_uom}</UiTd>
                                                 <UiTd className="px-4 py-3 text-sm">{Number(item.quantity_on_hand).toLocaleString()}</UiTd>
                                                 <UiTd className="px-4 py-3 text-sm">{Number(item.quantity_reserved).toLocaleString()}</UiTd>
                                                 <UiTd className="px-4 py-3 font-semibold">{Number(item.available_quantity).toLocaleString()}</UiTd>
@@ -366,7 +372,7 @@ export default function WorkshopPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Spare Parts Master")}</UiH2>
-                            <UiButton onClick={() => setShowPartForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Part")}
                             </UiButton>
                         </div>
@@ -414,7 +420,7 @@ export default function WorkshopPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Part Categories")}</UiH2>
-                            <UiButton onClick={() => setShowCategoryForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Category")}
                             </UiButton>
                         </div>
@@ -450,7 +456,7 @@ export default function WorkshopPage() {
                     <UiSection className="rounded-xl border border-line bg-white p-5">
                         <div className="flex items-center justify-between">
                             <UiH2 className="text-sm font-bold">{t("Workshops")}</UiH2>
-                            <UiButton onClick={() => setShowWorkshopForm(true)} className="text-xs">
+                            <UiButton type="button" disabled className="text-xs">
                                 <Plus size={14} className="mr-1" /> {t("Add Workshop")}
                             </UiButton>
                         </div>
@@ -544,7 +550,7 @@ export default function WorkshopPage() {
                                                     <div className="font-mono text-xs">{m.part.part_number}</div>
                                                     <div className="text-xs text-slate-500">{m.part.name}</div>
                                                 </UiTd>
-                                                <UiTd className="px-4 py-3"><getStatusBadge(m.movement_type) /></UiTd>
+                                                <UiTd className="px-4 py-3">{getStatusBadge(m.movement_type)}</UiTd>
                                                 <UiTd className="px-4 py-3"><UiBadge variant="secondary" className="text-xs">{m.source_type}</UiBadge></UiTd>
                                                 <UiTd className="px-4 py-3 font-mono text-xs">{m.source_reference || "-"}</UiTd>
                                                 <UiTd className="px-4 py-3 text-sm">{m.movement_type.startsWith("ADJUSTMENT") || m.movement_type === "ISSUE" ? "-" : "+"}{Number(m.quantity).toLocaleString()}</UiTd>
@@ -624,7 +630,7 @@ export default function WorkshopPage() {
                                                     <div className="font-mono text-xs">{alert.part.part_number}</div>
                                                     <div className="text-xs text-slate-500">{alert.part.name}</div>
                                                 </UiTd>
-                                                <UiTd className="px-4 py-3"><getStatusBadge(alert.alert_type) /></UiTd>
+                                                <UiTd className="px-4 py-3">{getStatusBadge(alert.alert_type)}</UiTd>
                                                 <UiTd className="px-4 py-3">{getStatusBadge(alert.status)}</UiTd>
                                                 <UiTd className="px-4 py-3 font-semibold">{Number(alert.current_quantity).toLocaleString()}</UiTd>
                                                 <UiTd className="px-4 py-3 text-sm">{Number(alert.threshold_quantity).toLocaleString()}</UiTd>
@@ -633,8 +639,8 @@ export default function WorkshopPage() {
                                                 <UiTd className="px-4 py-3">
                                                     {alert.status === "OPEN" && (
                                                         <>
-                                                            <UiButton onClick={() => handleAlertAction(alert.id, "acknowledge")} size="sm" className="mr-1">{t("Acknowledge")}</UiButton>
-                                                            <UiButton onClick={() => handleAlertAction(alert.id, "resolve")} size="sm" variant="secondary">{t("Resolve")}</UiButton>
+                                                            <UiButton onClick={() => handleAlertAction(alert.id, "acknowledge")} className="mr-1">{t("Acknowledge")}</UiButton>
+                                                            <UiButton onClick={() => handleAlertAction(alert.id, "resolve")}>{t("Resolve")}</UiButton>
                                                         </>
                                                     )}
                                                 </UiTd>
@@ -649,12 +655,4 @@ export default function WorkshopPage() {
             </UiTabs>
         </UiMain>
     );
-}
-
-import { useState } from "react";
-import { UiIconButton, UiBox } from "@/components/product-ui";
-import { CheckCircle, RotateCcw } from "lucide-react";
-
-function formatAmount(amount: string | number, currency = "INR") {
-    return new Intl.NumberFormat("en-IN", { style: "currency", currency, minimumFractionDigits: 2 }).format(Number(amount));
 }

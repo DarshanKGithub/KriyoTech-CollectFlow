@@ -3,7 +3,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 
-from tenants.models import Tenant
+from tenants.models import Tenant, Branch, default_branch_for
 
 
 class WhatsAppEndpoint(models.Model):
@@ -11,10 +11,22 @@ class WhatsAppEndpoint(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="whatsapp_endpoints")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="whatsapp_endpoints")
     phone_number_id = models.CharField(max_length=80, unique=True)
     display_phone_number = models.CharField(max_length=40, blank=True)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the WhatsApp endpoint.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class WhatsAppMessage(models.Model):
@@ -23,6 +35,7 @@ class WhatsAppMessage(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="whatsapp_messages")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="whatsapp_messages")
     endpoint = models.ForeignKey(WhatsAppEndpoint, on_delete=models.PROTECT, related_name="messages")
     external_id = models.CharField(max_length=255)
     contact_phone = models.CharField(max_length=24, db_index=True)
@@ -40,7 +53,18 @@ class WhatsAppMessage(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "external_id"], name="uniq_whatsapp_message_id")]
-        indexes = [models.Index(fields=["tenant", "contact_phone", "created_at"])]
+        indexes = [models.Index(fields=["tenant", "contact_phone", "created_at"]), models.Index(fields=["tenant", "branch", "contact_phone"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the WhatsApp message.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
 
 
 class WhatsAppMessageDraft(models.Model):
@@ -49,6 +73,7 @@ class WhatsAppMessageDraft(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="whatsapp_message_drafts")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="whatsapp_message_drafts")
     invoice = models.ForeignKey("invoices.Invoice", on_delete=models.CASCADE, related_name="whatsapp_drafts")
     endpoint = models.ForeignKey(WhatsAppEndpoint, on_delete=models.PROTECT)
     recipient_phone = models.CharField(max_length=24)
@@ -64,6 +89,17 @@ class WhatsAppMessageDraft(models.Model):
     send_started_at = models.DateTimeField(null=True, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
 
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the WhatsApp message draft.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
+
 
 class WhatsAppConsent(models.Model):
     class Status(models.TextChoices): OPTED_IN = "OPTED_IN"; OPTED_OUT = "OPTED_OUT"
@@ -71,6 +107,7 @@ class WhatsAppConsent(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="whatsapp_consents")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="whatsapp_consents")
     vendor = models.ForeignKey("vendors.Vendor", null=True, blank=True, on_delete=models.SET_NULL, related_name="whatsapp_consents")
     phone = models.CharField(max_length=24)
     status = models.CharField(max_length=10, choices=Status.choices, db_index=True)
@@ -82,4 +119,15 @@ class WhatsAppConsent(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "phone"], name="uniq_tenant_whatsapp_consent_phone")]
-        indexes = [models.Index(fields=["tenant", "status", "updated_at"])]
+        indexes = [models.Index(fields=["tenant", "status", "updated_at"]), models.Index(fields=["tenant", "branch", "phone"])]
+
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the WhatsApp consent.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)
