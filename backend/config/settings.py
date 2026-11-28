@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "corsheaders", "rest_framework", "rest_framework_simplejwt", "rest_framework_simplejwt.token_blacklist", "django_filters",
     "drf_spectacular",
+    "channels",
     "config",
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
     "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "admin_console", "erp", "settlements",
@@ -48,6 +49,19 @@ TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIR
               "OPTIONS": {"context_processors": ["django.template.context_processors.request", "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+
+# Django Channels Configuration
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [os.getenv("REDIS_URL", "redis://localhost:6379/0")],
+            "capacity": 1500,
+            "expiry": 10,
+        },
+    },
+}
+
 if os.getenv("DJANGO_TEST_SQLITE") == "1":
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "test.sqlite3"}}
 else:
