@@ -1,0 +1,179 @@
+{
+  "family": "kriyopay-backend-production",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "2048",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/ecs-task-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "backend",
+      "image": "${ECR_REGISTRY}/kriyopay/backend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "DJANGO_SETTINGS_MODULE", "value": "config.settings" },
+        { "name": "DJANGO_DEBUG", "value": "0" },
+        { "name": "ALLOWED_HOSTS", "value": "kriyopay.example.com,api.kriyopay.example.com" },
+        { "name": "CSRF_TRUSTED_ORIGINS", "value": "https://kriyopay.example.com,https://api.kriyopay.example.com" },
+        { "name": "EXTRACTION_PROVIDER", "value": "gemini" },
+        { "name": "GEMINI_MODEL", "value": "gemini-3.5-flash-lite" },
+        { "name": "CELERY_BROKER_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "CELERY_RESULT_BACKEND", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "POSTGRES_HOST", "value": "${DB_HOST}" },
+        { "name": "POSTGRES_PORT", "value": "5432" },
+        { "name": "POSTGRES_DB", "value": "kriyopay" },
+        { "name": "POSTGRES_USER", "value": "kriyopay" },
+        { "name": "REDIS_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "FLEET_CACHE_URL", "value": "redis://${REDIS_ENDPOINT}:6379/1" },
+        { "name": "DJANGO_LOG_LEVEL", "value": "INFO" },
+        { "name": "DJANGO_LOG_FORMAT", "value": "json" },
+        { "name": "SENTRY_DSN", "value": "${SENTRY_DSN}" },
+        { "name": "SENTRY_ENVIRONMENT", "value": "production" },
+        { "name": "SENTRY_TRACES_SAMPLE_RATE", "value": "0.1" },
+        { "name": "SENTRY_PROFILES_SAMPLE_RATE", "value": "0.1" },
+        { "name": "NEXT_PUBLIC_API_URL", "value": "https://api.kriyopay.example.com/api/v1/" }
+      ],
+      "secrets": [
+        { "name": "SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/django_secret_key" },
+        { "name": "POSTGRES_PASSWORD", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/postgres_password" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/gemini_api_key" },
+        { "name": "OPENAI_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/openai_api_key" },
+        { "name": "FIELD_ENCRYPTION_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/field_encryption_key" },
+        { "name": "WEBHOOK_FERNET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/webhook_fernet_key" },
+        { "name": "RAZORPAY_KEY_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/razorpay_key_secret" },
+        { "name": "RAZORPAY_WEBHOOK_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/razorpay_webhook_secret" },
+        { "name": "WHATSAPP_APP_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_app_secret" },
+        { "name": "WHATSAPP_ACCESS_TOKEN", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_access_token" },
+        { "name": "WHATSAPP_VERIFY_TOKEN", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_verify_token" },
+        { "name": "GOOGLE_GMAIL_CLIENT_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/gmail_client_secret" },
+        { "name": "GOOGLE_SIGNIN_CLIENT_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/google_signin_client_secret" },
+        { "name": "FIELD_ENCRYPTION_KEY_V2", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/field_encryption_key_v2" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/kriyopay-backend-production",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "backend"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health/live || exit 1"],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "ulimits": [
+        { "name": "nofile", "softLimit": 65536, "hardLimit": 65536 }
+      ]
+    ],
+    {
+      "name": "celery-worker",
+      "image": "${ECR_REGISTRY}/kriyopay/backend:latest",
+      "essential": true,
+      "command": ["celery", "-A", "config", "worker", "-P", "solo", "-l", "info", "-Q", "default,extraction,webhook,email,reconciliation,fleet"],
+      "environment": [
+        { "name": "DJANGO_SETTINGS_MODULE", "value": "config.settings" },
+        { "name": "DJANGO_DEBUG", "value": "0" },
+        { "name": "EXTRACTION_PROVIDER", "value": "gemini" },
+        { "name": "GEMINI_MODEL", "value": "gemini-3.5-flash-lite" },
+        { "name": "CELERY_BROKER_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "CELERY_RESULT_BACKEND", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "POSTGRES_HOST", "value": "${DB_HOST}" },
+        { "name": "POSTGRES_PORT", "value": "5432" },
+        { "name": "POSTGRES_DB", "value": "kriyopay" },
+        { "name": "POSTGRES_USER", "value": "kriyopay" },
+        { "name": "REDIS_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "FLEET_CACHE_URL", "value": "redis://${REDIS_ENDPOINT}:6379/1" },
+        { "name": "DJANGO_LOG_LEVEL", "value": "INFO" },
+        { "name": "DJANGO_LOG_FORMAT", "value": "json" },
+        { "name": "SENTRY_DSN", "value": "${SENTRY_DSN}" },
+        { "name": "SENTRY_ENVIRONMENT", "value": "production" }
+      ],
+      "secrets": [
+        { "name": "SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/django_secret_key" },
+        { "name": "POSTGRES_PASSWORD", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/postgres_password" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/gemini_api_key" },
+        { "name": "OPENAI_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/openai_api_key" },
+        { "name": "FIELD_ENCRYPTION_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/field_encryption_key" },
+        { "name": "WEBHOOK_FERNET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/webhook_fernet_key" },
+        { "name": "RAZORPAY_KEY_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/razorpay_key_secret" },
+        { "name": "RAZORPAY_WEBHOOK_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/razorpay_webhook_secret" },
+        { "name": "WHATSAPP_APP_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_app_secret" },
+        { "name": "WHATSAPP_ACCESS_TOKEN", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_access_token" },
+        { "name": "WHATSAPP_VERIFY_TOKEN", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_verify_token" },
+        { "name": "GOOGLE_GMAIL_CLIENT_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/gmail_client_secret" },
+        { "name": "GOOGLE_SIGNIN_CLIENT_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/google_signin_client_secret" },
+        { "name": "FIELD_ENCRYPTION_KEY_V2", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/field_encryption_key_v2" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/kriyopay-celery-worker-production",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "celery-worker"
+        }
+      }
+    },
+    {
+      "name": "celery-beat",
+      "image": "${ECR_REGISTRY}/kriyopay/backend:latest",
+      "essential": true,
+      "command": ["celery", "-A", "config", "beat", "-l", "info", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"],
+      "environment": [
+        { "name": "DJANGO_SETTINGS_MODULE", "value": "config.settings" },
+        { "name": "DJANGO_DEBUG", "value": "0" },
+        { "name": "CELERY_BROKER_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "CELERY_RESULT_BACKEND", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "POSTGRES_HOST", "value": "${DB_HOST}" },
+        { "name": "POSTGRES_PORT", "value": "5432" },
+        { "name": "POSTGRES_DB", "value": "kriyopay" },
+        { "name": "POSTGRES_USER", "value": "kriyopay" },
+        { "name": "REDIS_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "DJANGO_LOG_LEVEL", "value": "INFO" },
+        { "name": "DJANGO_LOG_FORMAT", "value": "json" },
+        { "name": "SENTRY_DSN", "value": "${SENTRY_DSN}" },
+        { "name": "SENTRY_ENVIRONMENT", "value": "production" }
+      ],
+      "secrets": [
+        { "name": "SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/django_secret_key" },
+        { "name": "POSTGRES_PASSWORD", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/postgres_password" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/gemini_api_key" },
+        { "name": "OPENAI_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/openai_api_key" },
+        { "name": "FIELD_ENCRYPTION_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/field_encryption_key" },
+        { "name": "WEBHOOK_FERNET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/webhook_fernet_key" },
+        { "name": "RAZORPAY_KEY_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/razorpay_key_secret" },
+        { "name": "RAZORPAY_WEBHOOK_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/razorpay_webhook_secret" },
+        { "name": "WHATSAPP_APP_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_app_secret" },
+        { "name": "WHATSAPP_ACCESS_TOKEN", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_access_token" },
+        { "name": "WHATSAPP_VERIFY_TOKEN", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/whatsapp_verify_token" },
+        { "name": "GOOGLE_GMAIL_CLIENT_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/gmail_client_secret" },
+        { "name": "GOOGLE_SIGNIN_CLIENT_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/google_signin_client_secret" },
+        { "name": "FIELD_ENCRYPTION_KEY_V2", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/field_encryption_key_v2" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/kriyopay-celery-beat-production",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "celery-beat"
+        }
+      }
+    }
+  ],
+  "volumes": [],
+  "placementConstraints": [],
+  "tags": [
+    { "key": "Environment", "value": "production" },
+    { "key": "Project", "value": "kriyopay" },
+    { "key": "ManagedBy", "value": "github-actions" }
+  ]
+}

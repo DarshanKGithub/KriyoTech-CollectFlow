@@ -1,0 +1,63 @@
+{
+  "family": "kriyopay-frontend-production",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/ecs-task-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "frontend",
+      "image": "${ECR_REGISTRY}/kriyopay/frontend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "NEXT_PUBLIC_API_URL", "value": "https://api.kriyopay.example.com/api/v1/" },
+        { "name": "NEXT_PUBLIC_MAP_TILE_URL_TEMPLATE", "value": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
+        { "name": "NEXT_PUBLIC_MAP_TILE_ATTRIBUTION", "value": "© OpenStreetMap contributors" },
+        { "name": "NEXT_PUBLIC_MAP_TILE_ATTRIBUTION_URL", "value": "https://www.openstreetmap.org/copyright" },
+        { "name": "GOOGLE_MAPS_ROUTES_API_KEY", "value": "${GOOGLE_MAPS_ROUTES_API_KEY}" },
+        { "name": "GOOGLE_ROUTES_DAILY_REQUEST_BUDGET", "value": "1000" },
+        { "name": "FLEET_GPS_WEBHOOK_SECRET", "value": "${FLEET_GPS_WEBHOOK_SECRET}" },
+        { "name": "FLEET_TRACCAR_FORWARD_SECRET", "value": "${FLEET_TRACCAR_FORWARD_SECRET}" },
+        { "name": "FLEET_GPS_HISTORY_RETENTION_DAYS", "value": "90" },
+        { "name": "FRONTEND_BASE_URL", "value": "https://kriyopay.example.com" },
+        { "name": "CORS_ALLOWED_ORIGINS", "value": "https://kriyopay.example.com" }
+      ],
+      "secrets": [
+        { "name": "NEXTAUTH_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/nextauth_secret" },
+        { "name": "GOOGLE_MAPS_ROUTES_API_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/google_maps_routes_api_key" },
+        { "name": "FLEET_GPS_WEBHOOK_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/fleet_gps_webhook_secret" },
+        { "name": "FLEET_TRACCAR_FORWARD_SECRET", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/fleet_traccar_forward_secret" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/kriyopay-frontend-production",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "frontend"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:3000/api/v1/health/live || exit 1"],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 30
+      }
+    }
+  ],
+  "volumes": [],
+  "tags": [
+    { "key": "Environment", "value": "production" },
+    { "key": "Project", "value": "kriyopay" },
+    { "key": "ManagedBy", "value": "github-actions" }
+  ]
+}
