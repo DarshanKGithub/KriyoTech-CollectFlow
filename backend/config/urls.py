@@ -41,6 +41,8 @@ urlpatterns = [
     path("api/v1/health/live", liveness_check, name="liveness_check"),
     path("api/v1/health/ready", readiness_check, name="readiness_check"),
     path("api/v1/health/full", health_check, name="health_check"),
+    # Prometheus metrics
+    path("metrics/", include("django_prometheus.urls")),
     # OpenAPI Schema & Docs
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/v1/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),

@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "storages",
     "channels",
+    "django_prometheus",
     "config",
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
     "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "admin_console", "erp", "settlements",
@@ -36,6 +37,7 @@ INSTALLED_APPS = [
     "inventory",
 ]
 MIDDLEWARE = [
+    "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "config.middleware.SecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -48,6 +50,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_prometheus.middleware.PrometheusAfterMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [], "APP_DIRS": True,
