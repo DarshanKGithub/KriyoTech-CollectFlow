@@ -99,3 +99,48 @@ The proposed expansion covers tracking history/geofences, multi-stop dispatch, f
 - [Transport platform architecture](docs/transport-platform-architecture.md)
 - [Phased build plan, backlog and acceptance gates](docs/transport-platform-build-plan.md)
 - [Repository analysis and prerequisite fixes](docs/code-analysis-2026-10-31.md)
+
+---
+
+## Domain Structure & Team Branches
+
+The backend is split into independent domain apps. Each team works on their own feature branch:
+
+| Domain | App | Branch | Team |
+|--------|-----|--------|------|
+| Trips & Dispatch | `fleet_trips` | `feature/extract-trips-domain` | Dispatch |
+| Vehicles & Maintenance | `fleet_vehicles` | `feature/extract-vehicles-domain` | Fleet Ops |
+| Drivers & Payroll | `fleet_drivers` | `feature/extract-drivers-domain` | HR/Payroll |
+| GPS & Tracking | `fleet_tracking` | `feature/extract-tracking-domain` | IoT/Tracking |
+| Compliance & Documents | `fleet_compliance` | `feature/extract-compliance-domain` | Compliance |
+| Billing & AR | `fleet_billing` | `feature/extract-billing-domain` | Finance/AR |
+| Fuel & Expenses | `fleet_fuel` | `feature/extract-fuel-domain` | Finance/Ops |
+| Marketplace | `fleet_marketplace` | `feature/extract-marketplace-domain` | Business Dev |
+| EV Fleet | `fleet_ev` | `feature/extract-ev-domain` | Sustainability |
+| Cold Chain | `fleet_cold_chain` | `feature/extract-cold-chain-domain` | Specialized |
+| Insurance | `fleet_insurance` | `feature/extract-insurance-domain` | Risk |
+| Predictive | `fleet_predictive` | `feature/extract-predictive-domain` | Data Science |
+| Carbon/ESG | `fleet_carbon` | `feature/extract-carbon-domain` | Sustainability |
+| Market Truck | `fleet_market_truck` | `feature/extract-market-truck-domain` | Owner-Ops |
+
+### Team Workflow
+
+```bash
+# Each team works on their own branch - zero conflicts
+git checkout feature/extract-vehicles-domain   # Fleet Ops
+git checkout feature/extract-drivers-domain    # HR/Payroll
+git checkout feature/extract-billing-domain    # Finance/AR
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+```
+
+### Keep Branches in Sync
+
+```bash
+git checkout feature/extract-vehicles-domain
+git fetch origin
+git rebase origin/main
+git push --force-with-lease
+```
+
+See [backend/README.md](backend/README.md) for detailed project structure and development setup.
