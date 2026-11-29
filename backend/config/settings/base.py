@@ -110,6 +110,7 @@ LOCAL_APPS = [
     "fleet_vehicles",
     "fleet_drivers",
     "fleet_tracking",
+    "fleet_compliance",
     "admin_console",
     "erp",
     "settlements",
