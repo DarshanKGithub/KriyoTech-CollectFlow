@@ -1,0 +1,76 @@
+# Terraform Variables for KriyoPay Deployment
+# Copy this file to terraform.tfvars and fill in your values
+
+# ===========================================
+# AWS Configuration
+# ===========================================
+aws_region = "ap-south-1"
+environment = "staging"  # or "production"
+account_id = "123456789012"
+
+# ===========================================
+# Network Configuration
+# ===========================================
+vpc_cidr = "10.0.0.0/16"
+public_subnet_cidrs = [
+  "10.0.1.0/24",
+  "10.0.2.0/24",
+  "10.0.3.0/24"
+]
+private_subnet_cidrs = [
+  "10.0.11.0/24",
+  "10.0.12.0/24",
+  "10.0.13.0/24"
+]
+
+# ===========================================
+# Database Configuration
+# ===========================================
+rds_instance_class = "db.r6g.xlarge"
+rds_allocated_storage = 500
+rds_max_allocated_storage = 1000
+rds_iops = 3000
+db_password = "your-secure-postgres-password-here"  # Store in secrets manager in production
+
+# ===========================================
+# Redis Configuration
+# ===========================================
+redis_node_type = "cache.r6g.xlarge"
+redis_auth_token = "your-redis-auth-token-here"
+
+# ===========================================
+# ECS Service Configuration
+# ===========================================
+backend_cpu = "2048"
+backend_memory = "4096"
+backend_desired_count = 2
+
+frontend_cpu = "1024"
+frontend_memory = "2048"
+frontend_desired_count = 2
+
+# ===========================================
+# SSL Certificate
+# ===========================================
+acm_certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+# ===========================================
+# Monitoring & Alerts
+# ===========================================
+alert_email = "alerts@yourcompany.com"
+
+# ===========================================
+# External Services (Store in Secrets Manager in Production)
+# ===========================================
+sentry_dsn = "https://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@o123456.ingest.sentry.io/1234567"
+google_maps_routes_api_key = "your-google-maps-api-key"
+fleet_gps_webhook_secret = "your-fleet-gps-webhook-secret"
+fleet_traccar_forward_secret = "your-fleet-traccar-forward-secret"
+
+# ===========================================
+# Domain Configuration (Update for your domain)
+# ===========================================
+# staging.kriyopay.example.com
+# api.staging.kriyopay.example.com
+# kriyopay.example.com
+# api.kriyopay.example.com

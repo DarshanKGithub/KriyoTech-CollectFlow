@@ -40,7 +40,7 @@ def build_bank_reconciliation_suggestions(statement_id=None):
                 # Recheck the row and target while writing; keep reconciliation
                 # separate so a human still confirms bank settlement.
                 with transaction.atomic():
-                    locked = BankTransaction.objects.select_for_update().select_related("statement__source_account").get(pk=row.pk)
+                    locked = BankTransaction.objects.select_for_update(of=("self",)).select_related("statement").get(pk=row.pk)
                     if locked.status != BankTransaction.Status.UNMATCHED or locked.reconciliation_group_id:
                         skipped += 1
                         continue

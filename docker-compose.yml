@@ -140,7 +140,7 @@ services:
       redis:
         condition: service_healthy
     command: >
-      sh -c "celery -A config worker -P solo -l info -Q default,extraction,webhook,email,reconciliation,fleet"
+      sh -c "celery -A config worker -P solo -l info -Q celery,default,extraction,webhook,email,reconciliation,fleet"
     restart: unless-stopped
     networks:
       - kriyopay-network
