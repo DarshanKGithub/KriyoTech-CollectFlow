@@ -25,7 +25,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "config",
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
-    "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "admin_console", "erp", "settlements",
+    "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "fleet_trips", "fleet_vehicles", "admin_console", "erp", "settlements",
     "ledger",
     "inventory",
 ]
@@ -280,7 +280,7 @@ FAILOVER_CHECK_INTERVAL = int(os.getenv("FAILOVER_CHECK_INTERVAL", "30"))
 
 def _json_formatter():
     return {
-        "()": "pythonjsonlogger.json.JsonFormatter",
+        "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
         "fmt": "%(asctime)s %(levelname)s %(name)s %(message)s",
         "datefmt": "%Y-%m-%dT%H:%M:%S",
     }
