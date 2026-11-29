@@ -32,7 +32,7 @@ INSTALLED_APPS = [
     "django_prometheus",
     "config",
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
-    "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "admin_console", "erp", "settlements",
+    "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "fleet_trips", "admin_console", "erp", "settlements",
     "ledger",
     "inventory",
 ]
