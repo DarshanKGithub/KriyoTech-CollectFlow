@@ -1,0 +1,277 @@
+name: CD - Continuous Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      image_tag:
+        description: 'Docker image tag to deploy'
+        required: false
+        type: string
+        default: 'latest'
+      run_migrations:
+        description: 'Run database migrations'
+        required: false
+        type: boolean
+        default: true
+
+  push:
+    branches: [main]
+    # Only trigger on version tags for production
+    # tags: ['v*']
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com
+  ECR_REPOSITORY_BACKEND: kriyopay/backend
+  ECR_REPOSITORY_FRONTEND: kriyopay/frontend
+
+jobs:
+  # ===========================================
+  # DEPLOY TO STAGING
+  # ===========================================
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    if: github.event.inputs.environment == 'staging' || (github.ref == 'refs/heads/main' && github.event_name == 'push')
+    environment: staging
+    needs: [ci]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Pull and tag images for staging
+        run: |
+          # Pull from GHCR
+          docker pull ghcr.io/${{ github.repository }}/backend:${{ github.event.inputs.image_tag || 'latest' }}
+          docker pull ghcr.io/${{ github.repository }}/frontend:${{ github.event.inputs.image_tag || 'latest' }}
+
+          # Tag for ECR
+          docker tag ghcr.io/${{ github.repository }}/backend:${{ github.event.inputs.image_tag || 'latest' }} ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_BACKEND }}:staging
+          docker tag ghcr.io/${{ github.repository }}/frontend:${{ github.event.inputs.image_tag || 'latest' }} ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_FRONTEND }}:staging
+
+          # Push to ECR
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_BACKEND }}:staging
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_FRONTEND }}:staging
+
+      - name: Deploy to ECS Staging
+        run: |
+          aws ecs update-service \
+            --cluster kriyopay-staging \
+            --service kriyopay-backend-staging \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+          aws ecs update-service \
+            --cluster kriyopay-staging \
+            --service kriyopay-frontend-staging \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Wait for deployment
+        run: |
+          aws ecs wait services-stable \
+            --cluster kriyopay-staging \
+            --services kriyopay-backend-staging kriyopay-frontend-staging \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Run migrations (staging)
+        if: ${{ github.event.inputs.run_migrations != 'false' }}
+        run: |
+          aws ecs run-task \
+            --cluster kriyopay-staging \
+            --task-definition kriyopay-migrate-staging \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ secrets.STAGING_SUBNETS }}],securityGroups=[${{ secrets.STAGING_SG }}],assignPublicIp=ENABLED}" \
+            --overrides '{"containerOverrides":[{"name":"migrate","command":["python","manage.py","migrate","--noinput"]}]}' \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Health check
+        run: |
+          sleep 30
+          curl -f https://staging.kriyopay.example.com/api/v1/health/ready || exit 1
+
+  # ===========================================
+  # DEPLOY TO PRODUCTION
+  # ===========================================
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    if: github.event.inputs.environment == 'production'
+    environment: production
+    needs: [ci]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Pull and tag images for production
+        run: |
+          IMAGE_TAG="${{ github.event.inputs.image_tag || 'latest' }}"
+          
+          # Pull from GHCR
+          docker pull ghcr.io/${{ github.repository }}/backend:${IMAGE_TAG}
+          docker pull ghcr.io/${{ github.repository }}/frontend:${IMAGE_TAG}
+
+          # Tag for ECR with version tag
+          docker tag ghcr.io/${{ github.repository }}/backend:${IMAGE_TAG} ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_BACKEND }}:${IMAGE_TAG}
+          docker tag ghcr.io/${{ github.repository }}/frontend:${IMAGE_TAG} ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_FRONTEND }}:${IMAGE_TAG}
+
+          # Also tag as latest
+          docker tag ghcr.io/${{ github.repository }}/backend:${IMAGE_TAG} ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_BACKEND }}:latest
+          docker tag ghcr.io/${{ github.repository }}/frontend:${IMAGE_TAG} ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_FRONTEND }}:latest
+
+          # Push to ECR
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_BACKEND }}:${IMAGE_TAG}
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_FRONTEND }}:${IMAGE_TAG}
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_BACKEND }}:latest
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY_FRONTEND }}:latest
+
+      - name: Create deployment task definition
+        run: |
+          # Update task definitions with new image tags
+          aws ecs register-task-definition \
+            --cli-input-json file://aws/ecs/task-definitions/backend-production.json \
+            --region ${{ env.AWS_REGION }}
+
+          aws ecs register-task-definition \
+            --cli-input-json file://aws/ecs/task-definitions/frontend-production.json \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Blue-Green Deploy to Production
+        run: |
+          # Update services with new task definitions
+          aws ecs update-service \
+            --cluster kriyopay-production \
+            --service kriyopay-backend-production \
+            --task-definition kriyopay-backend-production \
+            --deployment-configuration "maximumPercent=200,minimumHealthyPercent=100" \
+            --deployment-controller type=ECS \
+            --region ${{ env.AWS_REGION }}
+
+          aws ecs update-service \
+            --cluster kriyopay-production \
+            --service kriyopay-frontend-production \
+            --task-definition kriyopay-frontend-production \
+            --deployment-configuration "maximumPercent=200,minimumHealthyPercent=100" \
+            --deployment-controller type=ECS \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Wait for production deployment
+        run: |
+          aws ecs wait services-stable \
+            --cluster kriyopay-production \
+            --services kriyopay-backend-production kriyopay-frontend-production \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Run migrations (production)
+        if: ${{ github.event.inputs.run_migrations != 'false' }}
+        run: |
+          aws ecs run-task \
+            --cluster kriyopay-production \
+            --task-definition kriyopay-migrate-production \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ secrets.PRODUCTION_SUBNETS }}],securityGroups=[${{ secrets.PRODUCTION_SG }}],assignPublicIp=ENABLED}" \
+            --overrides '{"containerOverrides":[{"name":"migrate","command":["python","manage.py","migrate","--noinput"]}]}' \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Production health check
+        run: |
+          sleep 60
+          curl -f https://kriyopay.example.com/api/v1/health/ready || exit 1
+
+      - name: Notify deployment
+        run: |
+          curl -X POST ${{ secrets.SLACK_WEBHOOK_URL }} \
+            -H 'Content-Type: application/json' \
+            -d '{"text":"🚀 Production deployment completed successfully!\nVersion: ${{ github.event.inputs.image_tag || "latest" }}\nCommit: ${{ github.sha }}"}}'
+        if: always()
+
+  # ===========================================
+  # ROLLBACK
+  # ===========================================
+  rollback:
+    name: Rollback Deployment
+    runs-on: ubuntu-latest
+    if: github.event.inputs.environment == 'production' && github.event_name == 'workflow_dispatch'
+    environment: production
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Rollback backend
+        run: |
+          # Get previous task definition
+          PREVIOUS_TD=$(aws ecs list-task-definitions \
+            --family-prefix kriyopay-backend-production \
+            --status ACTIVE \
+            --sort DESC \
+            --region ${{ env.AWS_REGION }} \
+            --query 'taskDefinitionArns[1]' \
+            --output text)
+
+          aws ecs update-service \
+            --cluster kriyopay-production \
+            --service kriyopay-backend-production \
+            --task-definition $PREVIOUS_TD \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Rollback frontend
+        run: |
+          PREVIOUS_TD=$(aws ecs list-task-definitions \
+            --family-prefix kriyopay-frontend-production \
+            --status ACTIVE \
+            --sort DESC \
+            --region ${{ env.AWS_REGION }} \
+            --query 'taskDefinitionArns[1]' \
+            --output text)
+
+          aws ecs update-service \
+            --cluster kriyopay-production \
+            --service kriyopay-frontend-production \
+            --task-definition $PREVIOUS_TD \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Wait for rollback
+        run: |
+          aws ecs wait services-stable \
+            --cluster kriyopay-production \
+            --services kriyopay-backend-production kriyopay-frontend-production \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Notify rollback
+        run: |
+          curl -X POST ${{ secrets.SLACK_WEBHOOK_URL }} \
+            -H 'Content-Type: application/json' \
+            -d '{"text":"⚠️ Production rollback completed!\nPrevious version restored."}'
