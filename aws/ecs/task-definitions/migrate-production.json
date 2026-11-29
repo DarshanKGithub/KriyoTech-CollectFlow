@@ -1,0 +1,47 @@
+{
+  "family": "kriyopay-migrate-production",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/ecs-task-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "migrate",
+      "image": "${ECR_REGISTRY}/kriyopay/backend:latest",
+      "essential": true,
+      "command": ["python", "manage.py", "migrate", "--noinput"],
+      "environment": [
+        { "name": "DJANGO_SETTINGS_MODULE", "value": "config.settings" },
+        { "name": "DJANGO_DEBUG", "value": "0" },
+        { "name": "EXTRACTION_PROVIDER", "value": "manual" },
+        { "name": "POSTGRES_HOST", "value": "${DB_HOST}" },
+        { "name": "POSTGRES_PORT", "value": "5432" },
+        { "name": "POSTGRES_DB", "value": "kriyopay" },
+        { "name": "POSTGRES_USER", "value": "kriyopay" },
+        { "name": "REDIS_URL", "value": "redis://${REDIS_ENDPOINT}:6379/0" },
+        { "name": "DJANGO_LOG_LEVEL", "value": "INFO" },
+        { "name": "DJANGO_LOG_FORMAT", "value": "json" }
+      ],
+      "secrets": [
+        { "name": "SECRET_KEY", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/django_secret_key" },
+        { "name": "POSTGRES_PASSWORD", "valueFrom": "arn:aws:secretsmanager:${AWS_REGION}:${ACCOUNT_ID}:secret:kriyopay/production/postgres_password" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/kriyopay-migrate-production",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "migrate"
+        }
+      }
+    }
+  ],
+  "volumes": [],
+  "tags": [
+    { "key": "Environment", "value": "production" },
+    { "key": "Project", "value": "kriyopay" },
+    { "key": "Purpose", "value": "migration" }
+  ]
+}
