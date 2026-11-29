@@ -116,6 +116,7 @@ LOCAL_APPS = [
     "fleet_marketplace",
     "fleet_ev",
     "fleet_cold_chain",
+    "fleet_insurance",
     "admin_console",
     "erp",
     "settlements",
