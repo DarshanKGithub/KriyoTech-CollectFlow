@@ -1,0 +1,141 @@
+name: Terraform Infrastructure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'aws/terraform/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'aws/terraform/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      action:
+        description: 'Terraform action'
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./aws/terraform
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.0
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Terraform Init
+        id: init
+        run: terraform init
+
+      - name: Terraform Format
+        id: fmt
+        run: terraform fmt -check
+
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        id: plan
+        if: github.event.inputs.action != 'destroy'
+        run: |
+          terraform plan \
+            -var="environment=${{ github.event.inputs.environment || 'staging' }}" \
+            -var="account_id=${{ secrets.AWS_ACCOUNT_ID }}" \
+            -var="db_password=${{ secrets.DB_PASSWORD }}" \
+            -var="redis_auth_token=${{ secrets.REDIS_AUTH_TOKEN }}" \
+            -var="acm_certificate_arn=${{ secrets.ACM_CERTIFICATE_ARN }}" \
+            -var="alert_email=${{ secrets.ALERT_EMAIL }}" \
+            -var="sentry_dsn=${{ secrets.SENTRY_DSN }}" \
+            -var="google_maps_routes_api_key=${{ secrets.GOOGLE_MAPS_ROUTES_API_KEY }}" \
+            -var="fleet_gps_webhook_secret=${{ secrets.FLEET_GPS_WEBHOOK_SECRET }}" \
+            -var="fleet_traccar_forward_secret=${{ secrets.FLEET_TRACCAR_FORWARD_SECRET }}" \
+            -out=tfplan
+
+      - name: Terraform Apply
+        id: apply
+        if: github.event.inputs.action == 'apply' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.inputs.action != 'destroy')
+        run: |
+          terraform apply -auto-approve tfplan
+
+      - name: Terraform Destroy
+        id: destroy
+        if: github.event.inputs.action == 'destroy'
+        run: |
+          terraform destroy -auto-approve \
+            -var="environment=${{ github.event.inputs.environment }}" \
+            -var="account_id=${{ secrets.AWS_ACCOUNT_ID }}" \
+            -var="db_password=${{ secrets.DB_PASSWORD }}" \
+            -var="redis_auth_token=${{ secrets.REDIS_AUTH_TOKEN }}" \
+            -var="acm_certificate_arn=${{ secrets.ACM_CERTIFICATE_ARN }}" \
+            -var="alert_email=${{ secrets.ALERT_EMAIL }}" \
+            -var="sentry_dsn=${{ secrets.SENTRY_DSN }}" \
+            -var="google_maps_routes_api_key=${{ secrets.GOOGLE_MAPS_ROUTES_API_KEY }}" \
+            -var="fleet_gps_webhook_secret=${{ secrets.FLEET_GPS_WEBHOOK_SECRET }}" \
+            -var="fleet_traccar_forward_secret=${{ secrets.FLEET_TRACCAR_FORWARD_SECRET }}"
+
+      - name: Upload Terraform Plan
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terraform-plan
+          path: tfplan
+          retention-days: 7
+
+  notify:
+    name: Notify
+    needs: terraform
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack notification
+        if: ${{ secrets.SLACK_WEBHOOK_URL != '' }}
+        run: |
+          STATUS="${{ needs.terraform.result }}"
+          ENV="${{ github.event.inputs.environment || 'staging' }}"
+          ACTION="${{ github.event.inputs.action || 'plan' }}"
+
+          if [ "$STATUS" = "success" ]; then
+            COLOR="good"
+            ICON="✅"
+          else
+            COLOR="danger"
+            ICON="❌"
+          fi
+
+          curl -X POST ${{ secrets.SLACK_WEBHOOK_URL }} \
+            -H 'Content-Type: application/json' \
+            -d "{\"attachments\":[{\"color\":\"$COLOR\",\"title\":\"$ICON Terraform $ACTION for $ENV\",\"text\":\"Status: $STATUS\",\"footer\":\"GitHub Actions\",\"ts\":$(date +%s)}]}"

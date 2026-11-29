@@ -1,0 +1,1 @@
+# einvoice.permissions.py

@@ -41,6 +41,20 @@ def payment(s,amount="100.00",reference="UTR-1234",**kwargs):
 def patch(s,**data): return s["client"].patch(URL,data,format="json")
 
 
+def test_background_reconciliation_links_an_exact_match(env):
+    from .tasks import build_bank_reconciliation_suggestions
+
+    row = bank(env)
+    target = payment(env)
+
+    result = build_bank_reconciliation_suggestions(str(row.statement_id))
+
+    row.refresh_from_db()
+    assert result["auto_linked"] == 1
+    assert row.status == BankTransaction.Status.MATCHED
+    assert row.payment_id == target.pk
+
+
 def group_payload(banks,items,**kwargs):
     return {"action":"group_match","request_key":str(uuid.uuid4()),"reason":"Verified exact shared UTR on original evidence",
         "bank_ids":[str(item.pk) for item in banks],"targets":[{"target_type":"VENDOR_PAYMENT","target_id":str(item.pk)} for item in items],

@@ -12,3 +12,4 @@ class TenantsConfig(AppConfig):
         def ensure_default_branch(sender, instance, created, **kwargs):
             if created:
                 default_branch_for(instance.id)
+

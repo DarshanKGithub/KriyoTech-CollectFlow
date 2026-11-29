@@ -24,7 +24,7 @@ from rest_framework import status
 from django.db.models import Q
 from accounts.models import Membership, Invitation, User, BranchMembership
 from accounts.permissions import HasTenantMembership
-from tenants.models import Tenant, Branch
+from tenants.models import Tenant, Branch, default_branch_for
 from documents.models import Document
 from audit.models import AuditLog
 from matching.services import run_matching
@@ -39,7 +39,7 @@ from .serializers import InvoiceSerializer
 from .extraction import queue_invoice_extraction
 from .policies import ensure_invoice_editable
 from phase3.services import queue_webhook_event
-from config.branch_scope import BranchScopedViewSetMixin, apply_branch_filter
+from config.branch_scope import BranchScopedViewSetMixin, apply_branch_filter, get_branch_from_request, get_user_assigned_branches
 
 def role_allowed(request, *roles):
     return getattr(getattr(request, "membership", None), "role", None) in roles
@@ -264,8 +264,31 @@ class InvoiceViewSet(BranchScopedViewSetMixin, viewsets.ModelViewSet):
             rows = rows.filter(Q(invoice_number__icontains=search) | Q(supplier_name__icontains=search) | Q(vendor__name__icontains=search) | Q(po_number__icontains=search))
         return rows
 
+    def _branch_for_write(self, requested_branch):
+        request = self.request
+        branches = Branch.objects.filter(tenant=request.tenant, active=True)
+        assigned_ids = get_user_assigned_branches(request)
+        if assigned_ids is not None:
+            branches = branches.filter(pk__in=assigned_ids)
+        branch_id = requested_branch or get_branch_from_request(request)
+        if branch_id:
+            try:
+                branch = branches.filter(pk=uuid.UUID(str(branch_id))).first()
+            except ValueError:
+                branch = None
+            if branch is None:
+                raise ValidationError({"branch": "Choose an active branch you can access in this workspace."})
+            return branch
+        if assigned_ids is None:
+            return default_branch_for(request.tenant.id)
+        assigned = list(branches[:2])
+        if len(assigned) == 1:
+            return assigned[0]
+        raise ValidationError({"branch": "Choose an assigned branch for this invoice."})
+
     def perform_create(self, serializer):
-        super().perform_create(serializer)
+        branch = serializer.validated_data.get("branch")
+        serializer.save(branch=self._branch_for_write(branch.pk if branch else None))
         queue_invoice_extraction(serializer.instance, self.request.user)
         queue_webhook_event(serializer.instance.tenant, "invoice.created", {"invoice_id": str(serializer.instance.id), "invoice_number": serializer.instance.invoice_number, "invoice_total": str(serializer.instance.invoice_total)})
     @action(detail=True, methods=["post"], url_path="resume-automation")
@@ -351,10 +374,7 @@ class InvoiceViewSet(BranchScopedViewSetMixin, viewsets.ModelViewSet):
                 candidate_document = Document.objects.filter(tenant=request.tenant, checksum_sha256=digest).exclude(checksum_sha256="").order_by("created_at").first()
                 candidate = Invoice.objects.filter(tenant=request.tenant, document=candidate_document).first() if candidate_document else None
                 duplicate = candidate is not None
-                requested_branch = Branch.objects.filter(tenant=request.tenant, active=True, pk=request.data.get("branch")).first() if request.data.get("branch") else None
-                if request.data.get("branch") and not requested_branch:
-                    return Response({"error": {"message": "Choose an active branch in this workspace."}}, status=400)
-                branch = self._branch_for_write(requested_branch)
+                branch = self._branch_for_write(request.data.get("branch"))
                 doc = Document.objects.create(tenant=request.tenant, filename=file.name, media_type=file.content_type, checksum_sha256=digest, size_bytes=file.size, uploaded_by=request.user, file=file)
                 invoice = Invoice.objects.create(tenant=request.tenant, branch=branch, document=doc, uploaded_by=request.user, status=Invoice.Status.REVIEW_REQUIRED)
                 queue_webhook_event(request.tenant, "invoice.created", {"invoice_id": str(invoice.id), "invoice_number": invoice.invoice_number, "invoice_total": str(invoice.invoice_total)})
