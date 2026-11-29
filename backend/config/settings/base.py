@@ -108,6 +108,7 @@ LOCAL_APPS = [
     "fleet",
     "fleet_trips",
     "fleet_vehicles",
+    "fleet_drivers",
     "admin_console",
     "erp",
     "settlements",

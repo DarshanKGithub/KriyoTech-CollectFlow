@@ -132,6 +132,7 @@ urlpatterns = [
     path("api/v1/fleet/", include("fleet.urls")),
     path("api/v1/fleet/trips/", include("fleet_trips.urls")),
     path("api/v1/fleet/vehicles/", include("fleet_vehicles.urls")),
+    path("api/v1/fleet/drivers/", include("fleet_drivers.urls")),
     
     # Legacy API v1
     path("api/v1/admin/", include("admin_console.urls")),
