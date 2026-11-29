@@ -10,6 +10,14 @@ from .permissions import IsAdminStaff, IsSuperAdmin, IsBillingAdmin
 from .tasks import verify_domain_dns
 
 
+class WhiteLabelCompanyListView(APIView):
+    permission_classes = [IsAdminStaff, IsSuperAdmin | IsBillingAdmin]
+
+    def get(self, request):
+        companies = Tenant.objects.filter(is_deleted=False).order_by("name", "id")
+        return Response({"results": list(companies.values("id", "name"))})
+
+
 class WhiteLabelConfigView(APIView):
     """
     Admin API for managing white label configuration per tenant.
@@ -50,7 +58,7 @@ class WhiteLabelConfigView(APIView):
 
     def _get_tenant(self, tenant_id):
         try:
-            return Tenant.objects.get(id=tenant_id)
+            return Tenant.objects.get(id=tenant_id, is_deleted=False)
         except Tenant.DoesNotExist:
             from rest_framework.exceptions import NotFound
             raise NotFound("Tenant not found")
@@ -134,7 +142,7 @@ class DomainVerificationView(APIView):
 
     def _get_tenant(self, tenant_id):
         try:
-            return Tenant.objects.get(id=tenant_id)
+            return Tenant.objects.get(id=tenant_id, is_deleted=False)
         except Tenant.DoesNotExist:
             from rest_framework.exceptions import NotFound
             raise NotFound("Tenant not found")
@@ -164,4 +172,9 @@ class WhiteLabelDomainConfigView(APIView):
             return Response({"error": "Domain not found or not verified"}, status=404)
 
         serializer = WhiteLabelConfigSerializer(wl, context={"request": request})
-        return Response(serializer.data)
+        public_fields = (
+            "company_name", "primary_color", "secondary_color", "custom_domain",
+            "logo_light_url", "logo_dark_url", "favicon_url", "login_background_url",
+            "terms_url", "privacy_url", "support_email", "support_phone",
+        )
+        return Response({field: serializer.data[field] for field in public_fields})

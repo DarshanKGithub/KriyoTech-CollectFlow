@@ -43,7 +43,7 @@ class FleetGeofenceAdmin(admin.ModelAdmin):
 @admin.register(FleetGeofenceVersion)
 class FleetGeofenceVersionAdmin(admin.ModelAdmin):
     list_display = ["geofence", "version", "shape", "reason", "created_by", "created_at"]
-    list_filter = ["shape", "tenant"]
+    list_filter = ["shape", "geofence__tenant"]
     search_fields = ["geofence__name", "reason"]
     raw_id_fields = ["geofence", "created_by"]
 

@@ -9,8 +9,9 @@ from .models import (
     DriverPayPolicy, DriverTripEarning, DriverSafetyEvent, DriverScoreCard,
     DriverBonus, FleetDriverViolation, FleetDriverAttendance,
     FleetDispatchChecklist, FleetDispatchChecklistTemplate, FleetDispatchChecklistItem,
-    FleetTripReschedule, FleetDispatchException,
+    FleetDispatchException,
 )
+from fleet_trips.models import FleetTripReschedule
 
 from django.apps import apps
 
@@ -18,9 +19,9 @@ Document = apps.get_model("documents", "Document")
 User = apps.get_model("accounts", "User")
 Tenant = apps.get_model("tenants", "Tenant")
 Branch = apps.get_model("tenants", "Branch")
-FleetVehicle = apps.get_model("fleet", "FleetVehicle")
+FleetVehicle = apps.get_model("fleet_vehicles", "FleetVehicle")
 FleetTrip = apps.get_model("fleet_trips", "FleetTrip")
-TripExpenseLine = apps.get_model("fleet", "TripExpenseLine")
+TripExpenseLine = apps.get_model("fleet_billing", "TripExpenseLine")
 DriverPayPolicy = apps.get_model("fleet_drivers", "DriverPayPolicy")
 DriverSalaryRecord = apps.get_model("fleet_drivers", "DriverSalaryRecord")
 DriverAdvance = apps.get_model("fleet_drivers", "DriverAdvance")
@@ -410,6 +411,8 @@ class FleetDispatchChecklistTemplateSerializer(serializers.ModelSerializer):
 
 class FleetDispatchChecklistItemSerializer(serializers.ModelSerializer):
     checklist_id = serializers.UUIDField(write_only=True)
+    text = serializers.CharField(source="description", max_length=200)
+    completed = serializers.BooleanField(source="is_completed", required=False)
 
     class Meta:
         model = FleetDispatchChecklistItem

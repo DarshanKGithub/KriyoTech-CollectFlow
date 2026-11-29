@@ -524,7 +524,7 @@ export function WorkspaceShell({ children }: {
   const profileMenuId = useId();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const hidden = pathname === "/login" || pathname === "/admin-login" || pathname === "/signup" || pathname === "/forgot-password" || pathname === "/reset-password" || pathname === "/integrations/gmail/callback" || pathname.startsWith("/portal/") || pathname.startsWith("/invite/") || pathname.startsWith("/admin-console");
+  const hidden = pathname === "/login" || pathname === "/admin-login" || pathname === "/admin-mfa" || pathname === "/signup" || pathname === "/forgot-password" || pathname === "/reset-password" || pathname === "/integrations/gmail/callback" || pathname.startsWith("/portal/") || pathname.startsWith("/invite/") || pathname.startsWith("/admin-console");
 
   useEffect(() => {
     setSavedWorkspaceKey(workspaceKey());

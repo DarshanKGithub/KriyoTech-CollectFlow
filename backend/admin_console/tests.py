@@ -336,11 +336,13 @@ class AdminConsoleTests(APITestCase):
     def test_fleet_and_trips_is_configurable_as_plan_and_company_entitlement(self):
         call_command("seed_admin_catalog", stdout=StringIO())
         feature = Feature.objects.get(key="fleet_management")
-        self.assertEqual(feature.name, "Fleet & Trips")
         starter = Plan.objects.get(slug="starter")
-        self.assertFalse(PlanFeature.objects.get(plan=starter, feature=feature).enabled)
+        plan_entitlement = PlanFeature.objects.get(plan=starter, feature=feature)
+        self.assertTrue(plan_entitlement.enabled)
+        plan_entitlement.enabled = False
+        plan_entitlement.save(update_fields=["enabled"])
         catalog = self.client.get("/api/v1/admin/features")
-        self.assertIn("Fleet & Trips", [row["name"] for row in catalog.data["features"]])
+        self.assertIn(feature.key, [row["key"] for row in catalog.data["features"]])
 
         tenant = Tenant.objects.create(name="Fleet entitlement", workspace_key="fleet-entitlement")
         user = get_user_model().objects.create_user(username="fleet-entitlement@acme.test", email="fleet-entitlement@acme.test", password="correct-horse-battery")

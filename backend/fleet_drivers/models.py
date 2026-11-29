@@ -7,6 +7,7 @@ from django.utils import timezone
 from tenants.models import Tenant, Branch, default_branch_for
 from documents.models import Document
 from accounts.models import User
+from fleet_vehicles.models import IncidentSeverity
 
 
 # =============================================================================
@@ -68,7 +69,7 @@ class FleetDriver(models.Model):
     
     # Current assignment
     assigned_vehicle = models.ForeignKey(
-        "fleet.FleetVehicle", null=True, blank=True, on_delete=models.SET_NULL,
+        "fleet_vehicles.FleetVehicle", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="assigned_driver"
     )
     assigned_branch = models.ForeignKey(
@@ -342,7 +343,7 @@ class DriverExpenseSettlement(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_driver_expense_settlements")
     salary_record = models.ForeignKey(DriverSalaryRecord, on_delete=models.PROTECT, related_name="expense_settlements")
-    expense = models.OneToOneField("fleet.TripExpenseLine", on_delete=models.PROTECT, related_name="driver_settlement")
+    expense = models.OneToOneField("fleet_billing.TripExpenseLine", on_delete=models.PROTECT, related_name="driver_settlement")
     amount = models.DecimalField(max_digits=18, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -361,9 +362,13 @@ class DriverExpenseSettlement(models.Model):
 
 
 class DriverSalaryPayment(models.Model):
+    source_account = models.ForeignKey("settlements.SourceAccount", null=True, blank=True, on_delete=models.PROTECT)
+    currency = models.CharField(max_length=3, blank=True, default="")
+    provenance_note = models.CharField(max_length=500, blank=True)
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_driver_salary_payments")
-    salary_record = models.ForeignKey(DriverSalaryRecord, on_delete=models.CASCADE, related_name="payments")
+    salary_record = models.ForeignKey("fleet_drivers.DriverSalaryRecord", on_delete=models.CASCADE, related_name="payments")
     amount = models.DecimalField(max_digits=18, decimal_places=2)
     payment_date = models.DateField(default=timezone.localdate)
     payment_reference = models.CharField(max_length=120, blank=True)
@@ -373,8 +378,7 @@ class DriverSalaryPayment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'fleet_driversalarypayment'
-        app_label = 'fleet_drivers'
+        db_table = "fleet_driversalarypayment"
         constraints = [models.UniqueConstraint(fields=["tenant", "idempotency_key"], condition=models.Q(idempotency_key__isnull=False), name="uniq_fleet_salary_payment_idempotency")]
         indexes = [models.Index(fields=["tenant", "payment_date"])]
 
@@ -500,8 +504,7 @@ class DriverTripEarning(models.Model):
     class Meta:
         db_table = 'fleet_drivertripearning'
         app_label = 'fleet_drivers'
-        constraints = [models.UniqueConstraint(fields=["trip"], name="uniq_driver_trip_earning")]
-        indexes = [models.Index(fields=["tenant", "driver", "-trip_date"]), models.Index(fields=["tenant", "salary_record"])]
+        indexes = [models.Index(fields=["tenant", "driver", "trip_date"])]
 
 
 # =============================================================================
@@ -525,9 +528,9 @@ class DriverSafetyEvent(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="driver_safety_events")
     driver = models.ForeignKey(FleetDriver, on_delete=models.PROTECT, related_name="safety_events")
     trip = models.ForeignKey("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.SET_NULL, related_name="safety_events")
-    vehicle = models.ForeignKey("fleet.FleetVehicle", on_delete=models.PROTECT, related_name="safety_events")
+    vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", on_delete=models.PROTECT, related_name="safety_events")
     event_type = models.CharField(max_length=30, choices=DriverSafetyEventType.choices)
-    severity = models.CharField(max_length=10, choices="fleet.IncidentSeverity.choices", default="MEDIUM")
+    severity = models.CharField(max_length=10, choices=IncidentSeverity.choices, default=IncidentSeverity.MEDIUM)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     speed_kmph = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
@@ -690,7 +693,7 @@ class FleetDriverViolation(models.Model):
     fine_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
 
     # Vehicle context
-    vehicle = models.ForeignKey("fleet.FleetVehicle", null=True, blank=True, on_delete=models.SET_NULL)
+    vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", null=True, blank=True, on_delete=models.SET_NULL)
     trip = models.ForeignKey("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.SET_NULL)
 
     # Evidence
@@ -844,104 +847,41 @@ class FleetDispatchChecklist(models.Model):
 
 
 class FleetDispatchChecklistTemplate(models.Model):
+    """Templates for dispatch checklists."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_dispatch_checklist_templates")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_dispatch_checklist_templates")
+    
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
-    items = models.JSONField(default=list)  # [{"id": "1", "text": "Check tyre pressure", "required": true}]
+    
+    # Checklist items as JSON
+    items = models.JSONField(default=list)  # [{"id": "...", "text": "...", "required": true, "category": "..."}]
+    
+    vehicle_types = models.JSONField(default=list, blank=True)  # Applicable vehicle types
+    cargo_types = models.JSONField(default=list, blank=True)    # Applicable cargo types
+    
     is_active = models.BooleanField(default=True)
-    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    is_default = models.BooleanField(default=False)
+    
+    created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="created_dispatch_templates")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = 'fleet_fleetdispatchchecklisttemplate'
-        app_label = 'fleet_drivers'
-
-    def __str__(self):
-        return self.name
-
-
-class FleetDispatchChecklistItem(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_dispatch_checklist_items")
-    checklist = models.ForeignKey(FleetDispatchChecklist, on_delete=models.CASCADE, related_name="items")
-    template_item_id = models.CharField(max_length=50)
-    text = models.CharField(max_length=240)
-    required = models.BooleanField(default=True)
-    completed = models.BooleanField(default=False)
-    completed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
-    completed_at = models.DateTimeField(null=True, blank=True)
-    notes = models.CharField(max_length=240, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'fleet_fleetdispatchchecklistitem'
-        app_label = 'fleet_drivers'
-        indexes = [models.Index(fields=["checklist", "template_item_id"])]
-
-
-# =============================================================================
-# TRIP RESCHEDULE & DISPATCH EXCEPTIONS
-# =============================================================================
-
-class FleetTripReschedule(models.Model):
-    class Reason(models.TextChoices):
-        VEHICLE_BREAKDOWN = "VEHICLE_BREAKDOWN", "Vehicle Breakdown"
-        DRIVER_UNAVAILABLE = "DRIVER_UNAVAILABLE", "Driver Unavailable"
-        CUSTOMER_REQUEST = "CUSTOMER_REQUEST", "Customer Request"
-        WEATHER = "WEATHER", "Weather Conditions"
-        TRAFFIC = "TRAFFIC", "Traffic/Delay"
-        LOADING_DELAY = "LOADING_DELAY", "Loading Delay"
-        DOCUMENT_ISSUE = "DOCUMENT_ISSUE", "Document Issue"
-        OTHER = "OTHER", "Other"
-    
-    class Status(models.TextChoices):
-        REQUESTED = "REQUESTED", "Requested"
-        APPROVED = "APPROVED", "Approved"
-        REJECTED = "REJECTED", "Rejected"
-        CANCELLED = "CANCELLED", "Cancelled"
-    
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_trip_reschedules")
-    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_trip_reschedules")
-    trip = models.ForeignKey("fleet_trips.FleetTrip", on_delete=models.CASCADE, related_name="reschedules")
-    
-    reason = models.CharField(max_length=24, choices=Reason.choices)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.REQUESTED)
-    
-    original_start = models.DateTimeField()
-    original_end = models.DateTimeField(null=True, blank=True)
-    new_start = models.DateTimeField()
-    new_end = models.DateTimeField(null=True, blank=True)
-    
-    delay_hours = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0.00"))
-    cost_impact = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    
-    requested_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="requested_trip_reschedules")
-    requested_at = models.DateTimeField(auto_now_add=True)
-    approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="approved_trip_reschedules")
-    approved_at = models.DateTimeField(null=True, blank=True)
-    rejection_reason = models.TextField(blank=True)
-    
-    customer_notified = models.BooleanField(default=False)
-    customer_notified_at = models.DateTimeField(null=True, blank=True)
-    
-    notes = models.TextField(blank=True)
     
     class Meta:
-        db_table = 'fleet_fleettripreschedule'
-        app_label = 'fleet_drivers'
+        db_table = "fleet_fleetdispatchchecklisttemplate"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "branch"], condition=models.Q(is_default=True), name="uniq_default_dispatch_template"),
+        ]
         indexes = [
-            models.Index(fields=["tenant", "branch", "trip", "status"]),
-            models.Index(fields=["tenant", "branch", "requested_at"]),
+            models.Index(fields=["tenant", "branch", "is_active"]),
         ]
     
     def save(self, *args, **kwargs):
         if self.branch_id and self.tenant_id:
             branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
             if branch_tenant_id != self.tenant_id:
-                raise ValueError("Branch must belong to the same tenant as the reschedule.")
+                raise ValueError("Branch must belong to the same tenant as the template.")
         elif not self.branch_id and self.tenant_id:
             self.branch = default_branch_for(self.tenant_id)
             if kwargs.get("update_fields") is not None:
@@ -949,7 +889,65 @@ class FleetTripReschedule(models.Model):
         super().save(*args, **kwargs)
 
 
+class FleetDispatchChecklistItem(models.Model):
+    """Individual items in a dispatch checklist."""
+    class Category(models.TextChoices):
+        VEHICLE = "VEHICLE", "Vehicle Checks"
+        DRIVER = "DRIVER", "Driver Checks"
+        LOADING = "LOADING", "Loading Checks"
+        DOCUMENTS = "DOCUMENTS", "Document Checks"
+        SAFETY = "SAFETY", "Safety Checks"
+        CUSTOMER = "CUSTOMER", "Customer Checks"
+        OTHER = "OTHER", "Other"
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_dispatch_checklist_items")
+    checklist = models.ForeignKey("fleet_drivers.FleetDispatchChecklist", on_delete=models.CASCADE, related_name="items")
+    
+    sequence = models.PositiveIntegerField()
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.VEHICLE)
+    description = models.CharField(max_length=200)
+    template_item_id = models.CharField(max_length=50, blank=True)
+    required = models.BooleanField(default=True)
+    
+    # Verification
+    is_completed = models.BooleanField(default=False)
+    completed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    
+    # Evidence
+    photo = models.ForeignKey(Document, null=True, blank=True, on_delete=models.SET_NULL)
+    notes = models.TextField(blank=True)
+    
+    # Numeric checks
+    expected_value = models.CharField(max_length=100, blank=True)
+    actual_value = models.CharField(max_length=100, blank=True)
+    unit = models.CharField(max_length=20, blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = "fleet_fleetdispatchchecklistitem"
+        constraints = [
+            models.UniqueConstraint(fields=["checklist", "sequence"], name="uniq_checklist_item_sequence"),
+        ]
+        ordering = ["checklist", "sequence"]
+    
+    def save(self, *args, **kwargs):
+        if not self.tenant_id and self.checklist_id:
+            self.tenant_id = self.checklist.tenant_id
+        if not self.branch_id and self.checklist_id:
+            self.branch_id = self.checklist.branch_id
+        super().save(*args, **kwargs)
+
+
+# =============================================================================
+# TRIP RESCHEDULE & DISPATCH EXCEPTIONS
+# =============================================================================
+
 class FleetDispatchException(models.Model):
+    """Dispatch exceptions and incident management."""
     class ExceptionType(models.TextChoices):
         VEHICLE_BREAKDOWN = "VEHICLE_BREAKDOWN", "Vehicle Breakdown"
         DRIVER_ISSUE = "DRIVER_ISSUE", "Driver Issue"
@@ -973,41 +971,71 @@ class FleetDispatchException(models.Model):
         IN_PROGRESS = "IN_PROGRESS", "In Progress"
         RESOLVED = "RESOLVED", "Resolved"
         ESCALATED = "ESCALATED", "Escalated"
-
+        CLOSED = "CLOSED", "Closed"
+    
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_dispatch_exceptions")
     branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_dispatch_exceptions")
-    trip = models.ForeignKey("fleet_trips.FleetTrip", on_delete=models.CASCADE, related_name="dispatch_exceptions")
-    driver = models.ForeignKey(FleetDriver, null=True, blank=True, on_delete=models.SET_NULL, related_name="dispatch_exceptions")
-    vehicle = models.ForeignKey("fleet.FleetVehicle", null=True, blank=True, on_delete=models.SET_NULL, related_name="dispatch_exceptions")
+    
+    # Context
+    dispatch_plan = models.ForeignKey("fleet_trips.FleetDispatchPlan", null=True, blank=True, on_delete=models.SET_NULL)
+    trip = models.ForeignKey("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.SET_NULL)
+    vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", null=True, blank=True, on_delete=models.SET_NULL)
+    driver = models.ForeignKey("fleet_drivers.FleetDriver", null=True, blank=True, on_delete=models.SET_NULL)
+    customer = models.ForeignKey("fleet.FleetCustomer", null=True, blank=True, on_delete=models.SET_NULL)
+    order = models.ForeignKey("fleet_billing.TransportOrder", null=True, blank=True, on_delete=models.SET_NULL)
     
     exception_type = models.CharField(max_length=24, choices=ExceptionType.choices)
-    severity = models.CharField(max_length=10, choices=Severity.choices, default=Severity.MEDIUM)
+    severity = models.CharField(max_length=12, choices=Severity.choices, default=Severity.MEDIUM)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
     
-    occurred_at = models.DateTimeField(auto_now_add=True)
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    
+    occurred_at = models.DateTimeField()
+    detected_at = models.DateTimeField(auto_now_add=True)
+    
+    # Location
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    location_name = models.CharField(max_length=200, blank=True)
+    
+    # Assignment
+    assigned_to = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_dispatch_exceptions")
     acknowledged_at = models.DateTimeField(null=True, blank=True)
     acknowledged_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="acknowledged_dispatch_exceptions")
+    
+    # Resolution
     resolved_at = models.DateTimeField(null=True, blank=True)
     resolved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="resolved_dispatch_exceptions")
-    
-    description = models.TextField()
     resolution_notes = models.TextField(blank=True)
+    root_cause = models.TextField(blank=True)
+    corrective_action = models.TextField(blank=True)
     
     # Impact
     delay_minutes = models.PositiveIntegerField(default=0)
     cost_impact = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    customer_impact = models.BooleanField(default=False)
+    
+    # Escalation
+    escalated = models.BooleanField(default=False)
+    escalated_at = models.DateTimeField(null=True, blank=True)
+    escalated_to = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="escalated_dispatch_exceptions")
+    
+    # Evidence
+    photos = models.JSONField(default=list, blank=True)
+    documents = models.JSONField(default=list, blank=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+    
     class Meta:
-        db_table = 'fleet_fleetdispatchexception'
-        app_label = 'fleet_drivers'
+        db_table = "fleet_fleetdispatchexception"
         indexes = [
+            models.Index(fields=["tenant", "branch", "status", "occurred_at"]),
             models.Index(fields=["tenant", "branch", "trip", "status"]),
-            models.Index(fields=["tenant", "branch", "driver", "status"]),
-            models.Index(fields=["tenant", "branch", "exception_type"]),
+            models.Index(fields=["tenant", "branch", "exception_type", "severity"]),
+            models.Index(fields=["tenant", "branch", "assigned_to", "status"]),
         ]
     
     def save(self, *args, **kwargs):

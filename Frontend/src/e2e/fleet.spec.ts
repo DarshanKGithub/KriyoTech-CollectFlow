@@ -1,101 +1,48 @@
-import { test, expect } from '@playwright/test';
+import { expect, expectNoPageOverflow, signIn, test } from './fixtures';
 
-test.describe('Fleet Dashboard', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/fleet');
-  });
-
-  test('should display fleet dashboard', async ({ page }) => {
-    await expect(page.locator('text=Fleet')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Dashboard')).toBeVisible();
-  });
-
-  test('should show fleet summary cards', async ({ page }) => {
-    await page.goto('/fleet');
-    
-    // Check for summary metrics
-    await expect(page.locator('text=Active Vehicles')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Active Drivers')).toBeVisible();
-    await expect(page.locator('text=Trips in Progress')).toBeVisible();
-    await expect(page.locator('text=Trips Awaiting Review')).toBeVisible();
-  });
-
-  test('should navigate to vehicles page', async ({ page }) => {
-    await page.goto('/fleet');
-    await page.click('text=Fleet Assets');
-    await page.click('text=Vehicles');
-    
-    await expect(page).toHaveURL(/.*fleet\/vehicles/);
-    await expect(page.locator('text=Vehicles')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should navigate to drivers page', async ({ page }) => {
-    await page.goto('/fleet');
-    await page.click('text=Fleet Assets');
-    await page.click('text=Drivers');
-    
-    await expect(page).toHaveURL(/.*fleet\/drivers/);
-    await expect(page.locator('text=Drivers')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should navigate to trips page', async ({ page }) => {
-    await page.goto('/fleet');
-    await page.click('text=Dispatch & Trips');
-    await page.click('text=Trip Register');
-    
-    await expect(page).toHaveURL(/.*fleet\/trips/);
-    await expect(page.locator('text=Trip Register')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should show fleet alerts', async ({ page }) => {
-    await page.goto('/fleet');
-    
-    // Check for alerts section
-    await expect(page.locator('text=Alerts')).toBeVisible({ timeout: 10000 });
-  });
+test('opens Fleet from the signed-in dashboard and switches between vehicle and driver registers', async ({ page, isMobile }) => {
+  await signIn(page);
+  await expectNoPageOverflow(page);
+  if (isMobile) await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Fleet & Trips', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fleet control center' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Fleet performance snapshot' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Fleet alerts' })).toBeVisible();
+  await expectNoPageOverflow(page);
+  await page.getByRole('navigation', { name: 'Fleet workspace modules' }).getByRole('link', { name: 'Fleet assets' }).click();
+  await expect(page).toHaveURL(/\/fleet\/trucks$/);
+  await expect(page.getByRole('heading', { name: 'Vehicle register' })).toBeVisible();
+  await expect(page.getByText('KA01AB1234', { exact: true })).toBeVisible();
+  await page.getByRole('group', { name: 'Fleet directory view' }).getByRole('button', { name: 'Drivers' }).click();
+  await expect(page.getByRole('heading', { name: 'Driver register' })).toBeVisible();
+  await expect(page.getByText('Example Driver', { exact: true })).toBeVisible();
+  await expectNoPageOverflow(page);
 });
 
-test.describe('Vehicle Management', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/fleet/truck-documents');
-  });
+test('shows fleet trip filters and the receipt and vehicle document workflows', async ({ page, api }) => {
+  api.reply('/fleet/vehicle-documents', []);
+  await signIn(page);
+  await page.goto('/fleet/trips');
+  await expect(page.getByRole('heading', { name: 'Trip register', exact: true, level: 1 })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Find a trip' }).fill('missing-trip');
+  await expect(page.getByText('No matching trips')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByText('No trips yet')).toBeVisible();
 
-  test('should display vehicle documents page', async ({ page }) => {
-    await expect(page.locator('text=Vehicle Documents')).toBeVisible({ timeout: 10000 });
-  });
+  await page.goto('/fleet/truck-documents');
+  await expect(page.getByRole('heading', { name: 'Vehicle Documents' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'KA01AB1234' })).toBeVisible();
 
-  test('should show add document button', async ({ page }) => {
-    await expect(page.locator('button:has-text("Add Document")')).toBeVisible({ timeout: 10000 });
-  });
+  await page.goto('/fleet/lrs');
+  await expect(page.getByRole('heading', { name: 'LR management' })).toBeVisible();
+  await page.getByRole('button', { name: 'Issue lorry receipt' }).click();
+  await expect(page.getByRole('dialog', { name: 'Issue lorry receipt' })).toBeVisible();
+  await expectNoPageOverflow(page);
 });
 
-test.describe('Trip Management', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/fleet/trips');
-  });
-
-  test('should display trip register', async ({ page }) => {
-    await expect(page.locator('text=Trip Register')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should show trip filters', async ({ page }) => {
-    await expect(page.locator('text=Search')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Status')).toBeVisible();
-    await expect(page.locator('text=Vehicle')).toBeVisible();
-    await expect(page.locator('text=Driver')).toBeVisible();
-  });
-});
-
-test.describe('LR Management', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/fleet/lrs');
-  });
-
-  test('should display LR management page', async ({ page }) => {
-    await expect(page.locator('text=LR Management')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should show create LR button', async ({ page }) => {
-    await expect(page.locator('button:has-text("Create LR")')).toBeVisible({ timeout: 10000 });
-  });
+test('opens live operations without a page-wide horizontal scroll', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/fleet/live-tracking');
+  await expect(page.getByRole('heading', { name: 'Live operations', level: 1 })).toBeVisible();
+  await expectNoPageOverflow(page);
 });

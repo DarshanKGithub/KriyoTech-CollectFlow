@@ -6,8 +6,9 @@ from .models import (
     DriverPayPolicy, DriverTripEarning, DriverSafetyEvent, DriverScoreCard,
     DriverBonus, FleetDriverViolation, FleetDriverAttendance,
     FleetDispatchChecklist, FleetDispatchChecklistTemplate, FleetDispatchChecklistItem,
-    FleetTripReschedule, FleetDispatchException,
+    FleetDispatchException,
 )
+from fleet_trips.models import FleetTripReschedule
 
 
 @admin.register(FleetDriver)
@@ -163,17 +164,9 @@ class FleetDispatchChecklistTemplateAdmin(admin.ModelAdmin):
 
 @admin.register(FleetDispatchChecklistItem)
 class FleetDispatchChecklistItemAdmin(admin.ModelAdmin):
-    list_display = ["checklist", "template_item_id", "text", "required", "completed"]
-    list_filter = ["completed", "tenant"]
+    list_display = ["checklist", "template_item_id", "description", "required", "is_completed"]
+    list_filter = ["is_completed", "tenant"]
     raw_id_fields = ["tenant", "checklist", "completed_by"]
-
-
-@admin.register(FleetTripReschedule)
-class FleetTripRescheduleAdmin(admin.ModelAdmin):
-    list_display = ["trip", "reason", "status", "original_start", "new_start", "requested_by"]
-    list_filter = ["reason", "status", "tenant", "branch"]
-    search_fields = ["trip__trip_number"]
-    raw_id_fields = ["tenant", "branch", "trip", "requested_by", "approved_by"]
 
 
 @admin.register(FleetDispatchException)

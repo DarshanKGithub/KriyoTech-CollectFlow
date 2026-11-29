@@ -318,7 +318,7 @@ class MarketTruckTripSettlement(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'fleet_markettripsettlement'
+        db_table = 'fleet_markettrucktripsettlement'
         app_label = 'fleet_market_truck'
         constraints = [models.UniqueConstraint(fields=["tenant", "settlement_number"], name="uniq_market_truck_settlement_number")]
         indexes = [
@@ -374,6 +374,7 @@ class MarketTruckPayment(models.Model):
     ], default="BANK")
     payment_reference = models.CharField(max_length=120, blank=True)
     utr_number = models.CharField(max_length=64, blank=True)
+    idempotency_key = models.UUIDField(null=True, blank=True, unique=True)
     
     paid_at = models.DateTimeField(null=True, blank=True)
     paid_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="market_payments_made")

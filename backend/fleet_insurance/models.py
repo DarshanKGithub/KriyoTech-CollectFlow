@@ -119,6 +119,7 @@ class InsurancePolicy(models.Model):
 
 
 class InsuranceClaim(models.Model):
+    """Insurance claim for accidents, damage, theft, cargo loss, etc."""
     class ClaimType(models.TextChoices):
         ACCIDENT = "ACCIDENT", "Vehicle Accident"
         THEFT = "THEFT", "Vehicle Theft"
@@ -154,44 +155,37 @@ class InsuranceClaim(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="insurance_claims")
     claim_number = models.CharField(max_length=32)
-    insurer_claim_number = models.CharField(max_length=64, blank=True)
+    insurer_claim_number = models.CharField(max_length=64, blank=True)  # Number given by insurer
     
-    policy = models.ForeignKey("InsurancePolicy", on_delete=models.PROTECT, related_name="claims")
+    # Policy linkage
+    policy = models.ForeignKey("fleet_insurance.InsurancePolicy", on_delete=models.PROTECT, related_name="claims")
     
-    claim_type = models.CharField(max_length=20, choices=[
-        ("ACCIDENT", "Vehicle Accident"),
-        ("THEFT", "Vehicle Theft"),
-        ("CARGO_DAMAGE", "Cargo Damage"),
-        ("CARGO_LOSS", "Cargo Loss/Theft"),
-        ("FIRE", "Fire Damage"),
-        ("NATURAL_CALAMITY", "Natural Calamity (Flood, Storm, etc.)"),
-        ("THIRD_PARTY", "Third Party Liability"),
-        ("PERSONAL_INJURY", "Personal Injury / Driver Injury"),
-        ("TYRE_BURST", "Tyre Burst"),
-        ("WINDSHIELD", "Windshield/Glass Breakage"),
-        ("ENGINE_DAMAGE", "Engine Damage (Hydrostatic Lock, etc.)"),
-        ("OTHER", "Other"),
-    ])
+    # Incident details
+    claim_type = models.CharField(max_length=20, choices=ClaimType.choices)
     incident_date = models.DateTimeField()
     incident_location = models.CharField(max_length=240)
     incident_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     incident_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     
+    # Vehicle/Trip context
     vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", on_delete=models.PROTECT, related_name="insurance_claims")
     driver = models.ForeignKey("fleet_drivers.FleetDriver", null=True, blank=True, on_delete=models.SET_NULL, related_name="insurance_claims")
     trip = models.ForeignKey("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.SET_NULL, related_name="insurance_claims")
     
+    # Description
     description = models.TextField()
     cause_of_loss = models.TextField(blank=True)
     
+    # Damage/Loss assessment
     estimated_loss = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
     assessed_loss = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     salvage_value = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
     deductible_applied = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    claim_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    claim_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))  # Net claim = assessed - deductible - salvage
     approved_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     settled_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
     
+    # Third party (if applicable)
     third_party_involved = models.BooleanField(default=False)
     third_party_name = models.CharField(max_length=180, blank=True)
     third_party_contact = models.CharField(max_length=160, blank=True)
@@ -201,38 +195,36 @@ class InsuranceClaim(models.Model):
     fir_date = models.DateField(null=True, blank=True)
     police_station = models.CharField(max_length=180, blank=True)
     
+    # Injuries
     injuries = models.BooleanField(default=False)
     injury_details = models.TextField(blank=True)
     fatalities = models.PositiveIntegerField(default=0)
     hospitalized = models.PositiveIntegerField(default=0)
     
+    # Survey
     surveyor_name = models.CharField(max_length=160, blank=True)
     surveyor_contact = models.CharField(max_length=32, blank=True)
     surveyor_appointment_date = models.DateTimeField(null=True, blank=True)
     survey_report = models.ForeignKey("documents.Document", null=True, blank=True, on_delete=models.SET_NULL, related_name="claim_survey_reports")
     survey_remarks = models.TextField(blank=True)
     
-    documents = models.JSONField(default=list, blank=True)
+    # Documents
+    documents = models.JSONField(default=list, blank=True)  # Photos, estimates, invoices, etc.
     
-    status = models.CharField(max_length=20, choices=[
-        ("INTIMATED", "Intimated to Insurer"),
-        ("REGISTERED", "Claim Registered (Claim Number Generated)"),
-        ("DOCUMENTS_PENDING", "Documents Pending"),
-        ("UNDER_SURVEY", "Under Survey/Assessment"),
-        ("SURVEY_COMPLETED", "Survey Completed"),
-        ("APPROVED", "Approved"),
-        ("REJECTED", "Rejected"),
-        ("SETTLED", "Settled/Paid"),
-        ("CLOSED", "Closed"),
-        ("REOPENED", "Reopened"),
-    ], default="INTIMATED")
-    priority = models.CharField(max_length=12, choices=[
-        ("LOW", "Low"),
-        ("MEDIUM", "Medium"),
-        ("HIGH", "High"),
-        ("CRITICAL", "Critical (Injury/Fatality)"),
-    ], default="MEDIUM")
+    # Status tracking
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.INTIMATED)
+    priority = models.CharField(max_length=12, choices=Priority.choices, default=Priority.MEDIUM)
     
+    # Timeline
+    intimated_at = models.DateTimeField(auto_now_add=True)
+    registered_at = models.DateTimeField(null=True, blank=True)
+    documents_submitted_at = models.DateTimeField(null=True, blank=True)
+    survey_completed_at = models.DateTimeField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    settled_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    
+    # Settlement
     settlement_mode = models.CharField(max_length=24, choices=[
         ("CASHLESS", "Cashless (Network Garage)"),
         ("REIMBURSEMENT", "Reimbursement"),
@@ -240,18 +232,21 @@ class InsuranceClaim(models.Model):
         ("CONSTRUCTIVE_TOTAL_LOSS", "Constructive Total Loss"),
     ], blank=True)
     garage_name = models.CharField(max_length=180, blank=True)
-    garage_contact = models.CharField(max_length=32, blank=True)
+    garage_contact = models.CharField(max_length=32, blank=True)  # CharField for phone
     repair_started_at = models.DateTimeField(null=True, blank=True)
     repair_completed_at = models.DateTimeField(null=True, blank=True)
     
+    # Dispute
     is_disputed = models.BooleanField(default=False)
     dispute_reason = models.TextField(blank=True)
     dispute_resolved_at = models.DateTimeField(null=True, blank=True)
     dispute_resolved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="claim_disputes_resolved")
     
+    # Subrogation
     subrogation_potential = models.BooleanField(default=False)
     subrogation_notes = models.TextField(blank=True)
     
+    # TPA (Third Party Administrator)
     tpa_name = models.CharField(max_length=180, blank=True)
     tpa_claim_number = models.CharField(max_length=64, blank=True)
     
@@ -261,8 +256,7 @@ class InsuranceClaim(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'fleet_insuranceclaim'
-        app_label = 'fleet_insurance'
+        db_table = "fleet_insuranceclaim"
         constraints = [
             models.UniqueConstraint(fields=["tenant", "claim_number"], name="uniq_insurance_claim_number"),
         ]

@@ -93,46 +93,6 @@ class FleetVehicle(models.Model):
         return self.registration_number
 
 
-class FleetVehicleDocument(models.Model):
-    class Kind(models.TextChoices):
-        PUC = "PUC", "PUC certificate"
-        INSURANCE = "INSURANCE", "Insurance"
-        REGISTRATION = "REGISTRATION", "Registration certificate"
-        PERMIT = "PERMIT", "Permit"
-        FITNESS = "FITNESS", "Fitness certificate"
-        TAX = "TAX", "Road tax"
-        OTHER = "OTHER", "Other"
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_vehicle_documents")
-    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_vehicle_documents")
-    vehicle = models.ForeignKey(FleetVehicle, on_delete=models.CASCADE, related_name="documents")
-    document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name="fleet_vehicle_records")
-    kind = models.CharField(max_length=20, choices=Kind.choices)
-    document_number = models.CharField(max_length=100, blank=True)
-    issued_on = models.DateField(null=True, blank=True)
-    expires_on = models.DateField(null=True, blank=True)
-    notes = models.TextField(blank=True)
-    uploaded_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="uploaded_vehicle_documents")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'fleet_fleetvehicledocument'
-        app_label = 'fleet_vehicles'
-        indexes = [models.Index(fields=["tenant", "vehicle", "kind"]), models.Index(fields=["tenant", "expires_on"]), models.Index(fields=["tenant", "branch", "vehicle"])]
-
-    def save(self, *args, **kwargs):
-        if self.branch_id and self.tenant_id:
-            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
-            if branch_tenant_id != self.tenant_id:
-                raise ValueError("Branch must belong to the same tenant as the vehicle document.")
-        elif not self.branch_id and self.tenant_id:
-            self.branch = default_branch_for(self.tenant_id)
-            if kwargs.get("update_fields") is not None:
-                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
-        super().save(*args, **kwargs)
-
-
 class FleetMaintenanceRecord(models.Model):
     class Category(models.TextChoices):
         SERVICE = "SERVICE", "Routine service"
@@ -213,7 +173,16 @@ class FleetMaintenanceWorkOrder(models.Model):
         app_label = 'fleet_vehicles'
         indexes = [models.Index(fields=["tenant", "vehicle", "status", "starts_at", "ends_at"], name="fleet_work_order_booking_idx"), models.Index(fields=["tenant", "branch", "vehicle"])]
         constraints = [
-            models.CheckConstraint(condition=~Q(status="APPROVED") | (Q(starts_at__isnull=False, ends_at__isnull=False) & Q(ends_at__gt=models.F("starts_at"))), name="approved_wo_requires_schedule"),
+            models.CheckConstraint(
+                condition=~Q(status="APPROVED") | (
+                    Q(starts_at__isnull=False, ends_at__isnull=False) & Q(ends_at__gt=models.F("starts_at"))
+                ),
+                name="fleet_work_order_valid_booking",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="COMPLETED") | Q(completed_service__isnull=False),
+                name="fleet_work_order_completed_service",
+            ),
         ]
 
 
@@ -622,7 +591,7 @@ class Incident(models.Model):
     status = models.CharField(max_length=16, choices=IncidentStatus.choices, default=IncidentStatus.REPORTED)
     vehicle = models.ForeignKey(FleetVehicle, on_delete=models.PROTECT, related_name="incidents")
     trip = models.ForeignKey("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.SET_NULL, related_name="incidents")
-    driver = models.ForeignKey("fleet.FleetDriver", null=True, blank=True, on_delete=models.SET_NULL, related_name="incidents")
+    driver = models.ForeignKey("fleet_drivers.FleetDriver", null=True, blank=True, on_delete=models.SET_NULL, related_name="incidents")
     reported_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="reported_incidents")
     reported_at = models.DateTimeField(auto_now_add=True)
     occurred_at = models.DateTimeField()
@@ -803,55 +772,90 @@ class FleetVehicleRegistration(models.Model):
 
 
 class FleetVehiclePerformance(models.Model):
+    """Vehicle performance metrics and tracking."""
     class Period(models.TextChoices):
         DAILY = "DAILY", "Daily"
         WEEKLY = "WEEKLY", "Weekly"
         MONTHLY = "MONTHLY", "Monthly"
         QUARTERLY = "QUARTERLY", "Quarterly"
         YEARLY = "YEARLY", "Yearly"
-
+    
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_vehicle_performance")
     branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_vehicle_performance")
-    vehicle = models.ForeignKey(FleetVehicle, on_delete=models.CASCADE, related_name="performance_records")
-
+    vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", on_delete=models.CASCADE, related_name="performance_records")
+    
     period = models.CharField(max_length=12, choices=Period.choices, default=Period.MONTHLY)
     period_start = models.DateField()
     period_end = models.DateField()
-
+    
+    # Utilization
     total_days = models.PositiveIntegerField(default=0)
     active_days = models.PositiveIntegerField(default=0)
     utilization_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
-
+    
+    # Distance & Time
     total_km = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     total_trips = models.PositiveIntegerField(default=0)
     total_hours = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
     loaded_km = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     empty_km = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
-
+    
+    # Fuel
     fuel_consumed_ltr = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     fuel_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
     avg_km_per_ltr = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
-
+    
+    # Revenue & Cost
     total_revenue = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
     total_cost = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
-    profit = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
-
-    avg_revenue_per_km = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    avg_cost_per_km = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-
-    maintenance_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    fuel_cost_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
     toll_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    maintenance_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    driver_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    other_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    
+    # Profitability
+    gross_profit = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
     tyre_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-
-    breakdown_count = models.PositiveIntegerField(default=0)
+    profit_margin_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    revenue_per_km = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    cost_per_km = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    
+    # Maintenance
+    breakdowns = models.PositiveIntegerField(default=0)
     breakdown_hours = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("0.00"))
-
+    maintenance_events = models.PositiveIntegerField(default=0)
+    
+    # Compliance
+    challans = models.PositiveIntegerField(default=0)
+    challan_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    
+    # Status
+    is_finalized = models.BooleanField(default=False)
+    finalized_at = models.DateTimeField(null=True, blank=True)
+    finalized_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+    
     class Meta:
-        db_table = 'fleet_fleetvehicleperformance'
-        app_label = 'fleet_vehicles'
-        constraints = [models.UniqueConstraint(fields=["vehicle", "period", "period_start"], name="uniq_vehicle_performance_period")]
-        indexes = [models.Index(fields=["tenant", "branch", "vehicle", "-period_start"]), models.Index(fields=["tenant", "branch", "period", "-period_start"])]
+        db_table = "fleet_fleetvehicleperformance"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "branch", "vehicle", "period", "period_start"], name="uniq_vehicle_performance"),
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "branch", "vehicle", "period_start"]),
+            models.Index(fields=["tenant", "branch", "period", "period_start"]),
+        ]
+    
+    def save(self, *args, **kwargs):
+        if self.branch_id and self.tenant_id:
+            branch_tenant_id = Branch.objects.filter(pk=self.branch_id).values_list("tenant_id", flat=True).first()
+            if branch_tenant_id != self.tenant_id:
+                raise ValueError("Branch must belong to the same tenant as the performance record.")
+        elif not self.branch_id and self.tenant_id:
+            self.branch = default_branch_for(self.tenant_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"branch"}
+        super().save(*args, **kwargs)

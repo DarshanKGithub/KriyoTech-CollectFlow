@@ -113,10 +113,11 @@ class WhiteLabelConfigSerializer(serializers.ModelSerializer):
     favicon_url = serializers.SerializerMethodField()
     login_background_url = serializers.SerializerMethodField()
     domain_verifications = DomainVerificationSerializer(source="verifications", many=True, read_only=True)
+    smtp_password = serializers.CharField(write_only=True, required=False, allow_blank=True, trim_whitespace=False)
 
     class Meta:
         model = WhiteLabelConfig
-        fields = "__all__"
+        exclude = ("smtp_password_encrypted",)
         read_only_fields = ["id", "tenant", "created_at", "updated_at", "domain_verified", "domain_verified_at"]
 
     def get_logo_light_url(self, obj):
@@ -164,10 +165,14 @@ class WhiteLabelConfigSerializer(serializers.ModelSerializer):
                 setattr(instance, field, self.initial_data[field])
 
         # Handle SMTP password encryption
-        if "smtp_password" in self.initial_data:
+        if "smtp_password" in validated_data:
             from config.encryption import field_encryption
-            instance.smtp_password_encrypted = field_encryption.encrypt(self.initial_data["smtp_password"])
-            validated_data.pop("smtp_password", None)
+            password = validated_data.pop("smtp_password")
+            validated_data["smtp_password_encrypted"] = field_encryption.encrypt(password) if password else None
+
+        if "custom_domain" in validated_data and validated_data["custom_domain"] != instance.custom_domain:
+            validated_data["domain_verified"] = False
+            validated_data["domain_verified_at"] = None
 
         return super().update(instance, validated_data)
 

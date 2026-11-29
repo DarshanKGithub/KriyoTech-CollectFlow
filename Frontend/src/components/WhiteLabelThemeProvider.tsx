@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, Suspense, useCallback, useContext, useEffect, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { API_URL } from "@/lib/api";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { API_URL, workspaceKey } from "@/lib/api";
 
 interface ThemeConfig {
   primaryColor: string;
@@ -38,49 +38,44 @@ const ThemeContext = createContext<ThemeContextType>({
   refreshTheme: async () => {},
 });
 
-function RefreshThemeOnNavigation({ refresh }: { refresh: () => Promise<void> }) {
-  const pathname = usePathname();
-  const search = useSearchParams()?.toString();
-
-  useEffect(() => {
-    if (localStorage.getItem("kriyopay_workspace")) void refresh();
-  }, [pathname, search, refresh]);
-
-  return null;
-}
-
 export function WhiteLabelThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeConfig>(defaultTheme);
   const [loading, setLoading] = useState(true);
+  const pathname = usePathname();
+  const requestedWorkspace = useRef<string | null>(null);
+  const sequence = useRef(0);
 
   const fetchTheme = useCallback(async () => {
+    const key = workspaceKey();
+    requestedWorkspace.current = key;
+    const request = ++sequence.current;
     try {
-      const workspaceKey = localStorage.getItem("kriyopay_workspace");
       const res = await fetch(`${API_URL}/whitelabel/theme`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(workspaceKey && { "X-Workspace": workspaceKey }),
-        },
+        headers: key ? { "X-Workspace": key } : undefined,
       });
       
       if (res.ok) {
         const data = await res.json();
-        setTheme({ ...defaultTheme, ...data });
+        if (request === sequence.current) setTheme({ ...defaultTheme, ...data });
+      } else if (request === sequence.current) {
+        setTheme(defaultTheme);
       }
     } catch (error) {
+      if (request === sequence.current) setTheme(defaultTheme);
       console.warn("Failed to fetch theme:", error);
     } finally {
-      setLoading(false);
+      if (request === sequence.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchTheme();
+    if (requestedWorkspace.current !== workspaceKey()) void fetchTheme();
+  }, [pathname, fetchTheme]);
 
-    // Listen for workspace changes
+  useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === "kriyopay_workspace") {
-        fetchTheme();
+      if (event.key === "kriyopay_workspace" && requestedWorkspace.current !== workspaceKey()) {
+        void fetchTheme();
       }
     };
 
@@ -113,9 +108,6 @@ export function WhiteLabelThemeProvider({ children }: { children: React.ReactNod
 
   return (
     <>
-      <Suspense fallback={null}>
-        <RefreshThemeOnNavigation refresh={fetchTheme} />
-      </Suspense>
       {loading ? (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

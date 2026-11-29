@@ -26,7 +26,7 @@ class FleetTripLocation(models.Model):
     client_event_id = models.UUIDField()
 
     class Meta:
-        db_table = 'fleet_fleettiplocation'
+        db_table = 'fleet_fleettriplocation'
         app_label = 'fleet_tracking'
         constraints = [
             models.UniqueConstraint(fields=["tenant", "client_event_id"], name="uniq_fleet_location_event"),
@@ -53,7 +53,7 @@ class FleetTripLocationSample(models.Model):
     client_event_id = models.UUIDField()
 
     class Meta:
-        db_table = 'fleet_fleettiplocationsample'
+        db_table = 'fleet_fleettriplocationsample'
         app_label = 'fleet_tracking'
         constraints = [
             models.UniqueConstraint(fields=["tenant", "client_event_id"], name="uniq_fleet_location_sample_event"),
@@ -338,7 +338,14 @@ class FleetRouteDeviationEpisode(models.Model):
     class Meta:
         db_table = 'fleet_fleetroutedeviationepisode'
         app_label = 'fleet_tracking'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "trip"],
+                condition=Q(status__in=["CANDIDATE", "ACTIVE"]),
+                name="uniq_open_fleet_route_deviation",
+            ),
+        ]
         indexes = [
             models.Index(fields=["tenant", "trip", "status"]),
-            models.Index(fields=["tenant", "started_at"]),
+            models.Index(fields=["tenant", "candidate_since"]),
         ]

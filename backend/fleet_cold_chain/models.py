@@ -109,7 +109,7 @@ class ColdChainShipment(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="cold_chain_shipments")
     shipment_number = models.CharField(max_length=32)
     
-    trip = models.ForeignKey("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.PROTECT, related_name="cold_chain_shipment")
+    trip = models.OneToOneField("fleet_trips.FleetTrip", null=True, blank=True, on_delete=models.PROTECT, related_name="cold_chain_shipment")
     
     commodity_category = models.CharField(max_length=20, choices=CommodityCategory.choices)
     commodity_name = models.CharField(max_length=180)

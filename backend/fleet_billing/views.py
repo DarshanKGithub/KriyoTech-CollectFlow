@@ -11,6 +11,7 @@ from decimal import Decimal
 from accounts.models import Membership
 from tenants.models import Branch
 from documents.models import Document
+from fleet_trips.models import FleetTrip
 
 from .models import (
     TransportOrder, LorryReceiptSequence, LorryReceipt, LorryReceiptTemplate,
@@ -130,7 +131,7 @@ class LorryReceiptCollection(APIView):
         
         serializer = LorryReceiptSerializer(data=request.data, context={"tenant": request.tenant})
         serializer.is_valid(raise_exception=True)
-        serializer.save(tenant=request.tenant)
+        serializer.save(tenant=request.tenant, created_by=request.user)
         return Response(serializer.data, status=201)
 
 
@@ -614,7 +615,7 @@ class TripDeliveryProofView(APIView):
     permission_classes = [HasTenantMembership]
 
     def get(self, request):
-        proofs = TripDeliveryProof.objects.filter(tenant=request.tenant).select_related("trip", "document", "created_by").order_by("-created_at")
+        proofs = TripDeliveryProof.objects.filter(trip__tenant=request.tenant).order_by("-captured_at")
         
         trip_id = request.query_params.get("trip_id")
         if trip_id:
@@ -629,7 +630,23 @@ class TripDeliveryProofView(APIView):
         
         serializer = TripDeliveryProofSerializer(data=request.data, context={"tenant": request.tenant})
         serializer.is_valid(raise_exception=True)
-        serializer.save(tenant=request.tenant, created_by=request.user)
+        trip = get_object_or_404(
+            FleetTrip.objects.select_for_update(), tenant=request.tenant, pk=serializer.validated_data["trip_id"]
+        )
+        document = get_object_or_404(Document, tenant=request.tenant, pk=serializer.validated_data["document_id"])
+        if TripDeliveryProof.objects.filter(trip=trip).exists():
+            return Response({"error": "A proof of delivery already exists for this trip."}, status=409)
+
+        from fleet.pod import render_pdf_no_signature
+
+        proof = serializer.validated_data
+        pdf = render_pdf_no_signature(
+            trip, proof.get("receiver_name", ""), proof.get("shortage", ""), proof.get("damage", ""), []
+        )
+        serializer.save(
+            trip_id=trip.pk, document_id=document.pk, captured_by=request.user,
+            pdf=pdf, delivery_method=TripDeliveryProof.DeliveryMethod.MANUAL,
+        )
         return Response(serializer.data, status=201)
 
 

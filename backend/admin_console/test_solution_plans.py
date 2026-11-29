@@ -14,10 +14,14 @@ def test_solution_package_prices_and_access_are_explicit_and_replay_safe():
         assert (plan.monthly_price, plan.quarterly_price, plan.annual_price) == PLAN_PRICES[slug]
         assert plan.user_limit == 5 and plan.invoice_limit == 0
     enabled = lambda slug: set(PlanFeature.objects.filter(plan__slug=slug, enabled=True).values_list("feature__key", flat=True))
-    assert enabled("reconcile") == {"payment_tracking"}
-    assert enabled("settleview") == {"payment_tracking", "settlement_review"}
+    assert enabled("reconcile") == {"payment_tracking", "bank_reconciliation", "payments", "settlements"}
+    assert enabled("settleview") == {"payment_tracking", "settlement_review", "bank_reconciliation"}
     assert "fleet_fuel" in enabled("transport") and "fleet_driver_finance" not in enabled("transport")
-    assert enabled("driverfinance") == {"fleet_management", "fleet_driver_finance", "fleet_customer_billing", "fleet_freight_reconciliation"}
+    assert enabled("driverfinance") == {
+        "fleet_management", "fleet_driver_finance", "fleet_customer_billing", "fleet_freight_reconciliation",
+        "driver_scorecards", "driver_safety_events", "driver_bonuses", "driver_analytics",
+        "bank_payouts", "upi_virtual_accounts", "settlements",
+    }
     assert AdminAuditLog.objects.filter(action="SOLUTION_PLAN_CREATED").count() == 4
     plan = Plan.objects.get(slug="transport")
     plan.monthly_price = 123400; plan.save(update_fields=["monthly_price"])

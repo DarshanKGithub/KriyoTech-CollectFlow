@@ -1,138 +1,38 @@
-import { test, expect } from '@playwright/test';
+import { expect, expectNoPageOverflow, signIn, test } from './fixtures';
 
-test.describe('Settings Page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/settings');
-  });
-
-  test('should display settings page', async ({ page }) => {
-    await expect(page.locator('text=Settings')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should show matching tolerances', async ({ page }) => {
-    await expect(page.locator('text=Matching Tolerances')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Rate Tolerance')).toBeVisible();
-    await expect(page.locator('text=Quantity Tolerance')).toBeVisible();
-    await expect(page.locator('text=Tax Tolerance')).toBeVisible();
-  });
-
-  test('should show extraction provider settings', async ({ page }) => {
-    await expect(page.locator('text=AI Extraction')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Provider')).toBeVisible();
-  });
-
-  test('should show automatic workflow toggle', async ({ page }) => {
-    await expect(page.locator('text=Automatic Invoice Workflow')).toBeVisible({ timeout: 10000 });
-  });
+test('loads workspace matching controls and member management', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Matching controls' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save matching controls' })).toBeVisible();
+  await expectNoPageOverflow(page);
+  await page.goto('/users');
+  await expect(page.getByRole('heading', { name: 'Users and roles' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Invite user' })).toBeVisible();
 });
 
-test.describe('Branch Management', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/branches');
-  });
-
-  test('should display branches page', async ({ page }) => {
-    await expect(page.locator('text=Branches')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Branch Access')).toBeVisible();
-  });
-
-  test('should show create branch form', async ({ page }) => {
-    await expect(page.locator('text=Branch name')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Code')).toBeVisible();
-    await expect(page.locator('button:has-text("Add branch")')).toBeVisible();
-  });
-
-  test('should create a new branch', async ({ page }) => {
-    await page.fill('input[placeholder*="Pune"]', 'Test Branch');
-    await page.fill('input[placeholder*="pune-office"]', 'test-branch');
-    await page.click('button:has-text("Add branch")');
-    
-    // Should show the new branch in the list
-    await expect(page.locator('text=Test Branch')).toBeVisible({ timeout: 5000 });
-  });
-
-  test('should show branch list', async ({ page }) => {
-    await expect(page.locator('text=Main branch')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should show branch assignments', async ({ page }) => {
-    await expect(page.locator('text=Assigned members')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should assign member to branch', async ({ page }) => {
-    // This would require existing members
-    // For now, just verify the assign dropdown exists
-    await expect(page.locator('text=Assign a member')).toBeVisible({ timeout: 10000 });
-  });
+test('adds a branch through the directory and switches the active branch', async ({ page, api }) => {
+  await signIn(page);
+  await page.goto('/branches');
+  await expect(page.getByRole('heading', { name: 'Branches and access' })).toBeVisible();
+  await expect(page.getByText(/Main branch.*Default branch/)).toBeVisible();
+  const newBranch = { id: 'west', name: 'West depot', code: 'west', active: true, is_default: false };
+  api.reply('/branches', newBranch, { method: 'POST', status: 201 });
+  api.reply('/branches', { branches: [newBranch] });
+  await page.getByLabel('Branch name').fill(newBranch.name);
+  await page.getByLabel('Code', { exact: true }).fill(newBranch.code);
+  await page.getByRole('button', { name: 'Add branch' }).click();
+  await expect(page.getByRole('heading', { name: newBranch.name })).toBeVisible();
+  await expectNoPageOverflow(page);
 });
 
-test.describe('Users & Roles', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/users');
-  });
-
-  test('should display users page', async ({ page }) => {
-    await expect(page.locator('text=Users')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Roles')).toBeVisible();
-  });
-
-  test('should show user list', async ({ page }) => {
-    await expect(page.locator('text=Email')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('text=Role')).toBeVisible();
-    await expect(page.locator('text=Status')).toBeVisible();
-  });
-
-  test('should show invite user button', async ({ page }) => {
-    await expect(page.locator('button:has-text("Invite User")')).toBeVisible({ timeout: 10000 });
-  });
-});
-
-test.describe('Branch Switcher', () => {
-  test('should show branch switcher in navbar', async ({ page }) => {
-    await page.goto('/invoices');
-    
-    // Wait for branch switcher to load
-    await page.waitForTimeout(2000);
-    
-    // Check for branch selector
-    await expect(page.locator('[aria-label*="branch" i]')).toBeVisible({ timeout: 10000 });
-  });
-
-  test('should switch branches', async ({ page }) => {
-    await page.goto('/invoices');
-    await page.waitForTimeout(2000);
-    
-    // Click branch selector
-    await page.click('[aria-label*="branch" i]');
-    
-    // Check for branch options
-    await expect(page.locator('text=All branches')).toBeVisible({ timeout: 5000 });
-  });
-});
-
-test.describe('Navigation', () => {
-  test('should navigate to all main sections', async ({ page }) => {
-    await page.goto('/');
-    
-    // Test sidebar navigation
-    const sections = [
-      { label: 'Overview', url: '/' },
-      { label: 'Invoices', url: '/invoices' },
-      { label: 'Exceptions', url: '/exceptions' },
-      { label: 'Approvals', url: '/approvals' },
-      { label: 'Payments', url: '/payments' },
-      { label: 'Vendors', url: '/vendors' },
-      { label: 'Procurement', url: '/purchase-orders' },
-      { label: 'Reports', url: '/reports' },
-      { label: 'Audit Log', url: '/audit' },
-      { label: 'Tax Review', url: '/compliance' },
-      { label: 'Bank Reconciliation', url: '/bank-reconciliation' },
-      { label: 'Fleet', url: '/fleet' },
-    ];
-
-    for (const section of sections) {
-      await page.goto(section.url);
-      await expect(page.locator(`text=${section.label}`).first()).toBeVisible({ timeout: 5000 });
-    }
-  });
+test('scopes invoice requests to the branch selected in the workspace header', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/invoices');
+  await page.getByRole('button', { name: 'Switch branch' }).click();
+  const south = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/invoices/') && request.headers()['x-branch'] === 'south');
+  await page.getByRole('menuitem', { name: /South depot/ }).click();
+  await south;
+  await expect(page.getByRole('button', { name: 'Switch branch' })).toContainText('South depot');
+  await expectNoPageOverflow(page);
 });

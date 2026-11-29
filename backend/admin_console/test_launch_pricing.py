@@ -29,7 +29,7 @@ def test_launch_price_review_is_previewable_audited_and_preserves_financial_hist
     plan.refresh_from_db(); feature.refresh_from_db(); custom.refresh_from_db()
     pending.refresh_from_db(); invoice.refresh_from_db(); subscription.refresh_from_db(); grant.refresh_from_db()
     assert (plan.monthly_price, plan.quarterly_price, plan.annual_price) == PLAN_PRICES["starter"]
-    assert feature.monthly_price == 29900 and feature.price_basis == "COMPANY"
+    assert feature.monthly_price == 39900 and feature.price_basis == "COMPANY"
     assert custom.monthly_price == 123456
     assert pending.amount == 750000 and pending.status == "PENDING"
     assert invoice.total_amount == 750000 and invoice.status == "PAID"

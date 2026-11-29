@@ -4,23 +4,25 @@ from django.db.models import Sum, Q, Exists, OuterRef
 
 from .models import (
     FleetTrip, FleetTripManifestItem, FleetTripStop,
-    FleetDriverSchedule, FleetResourceReservation,
+    FleetResourceReservation,
     FleetDispatchPlan, FleetDispatchRouteAttempt,
     ReturnLoadOffer, ShipmentAccessLink, ShipmentNotice,
-    FleetTripLocation, FleetTripLocationSample, FleetTripReschedule,
+    FleetTripReschedule,
 )
+from fleet_tracking.models import FleetTripLocation, FleetTripLocationSample
+from fleet_drivers.models import FleetDriverSchedule
 
 # Import related models using string references to avoid circular imports
 # These will be resolved at runtime
-FleetVehicle = "fleet.FleetVehicle"
-FleetDriver = "fleet.FleetDriver"
-TransportOrder = "fleet.TransportOrder"
+FleetVehicle = "fleet_vehicles.FleetVehicle"
+FleetDriver = "fleet_drivers.FleetDriver"
+TransportOrder = "fleet_billing.TransportOrder"
 Document = "documents.Document"
 User = "accounts.User"
-TripRevenueLine = "fleet.TripRevenueLine"
-TripExpenseLine = "fleet.TripExpenseLine"
-DriverTripEarning = "fleet.DriverTripEarning"
-TripDeliveryProof = "fleet.TripDeliveryProof"
+TripRevenueLine = "fleet_billing.TripRevenueLine"
+TripExpenseLine = "fleet_billing.TripExpenseLine"
+DriverTripEarning = "fleet_drivers.DriverTripEarning"
+TripDeliveryProof = "fleet_billing.TripDeliveryProof"
 
 
 class FleetTripStopSerializer(serializers.ModelSerializer):

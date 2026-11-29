@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const externalUrl = process.env.PLAYWRIGHT_BASE_URL;
+const baseURL = externalUrl || 'http://127.0.0.1:3100';
+
 export default defineConfig({
   testDir: './src/e2e',
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+    baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -35,9 +38,9 @@ export default defineConfig({
       use: { ...devices['iPhone 12'] },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+  webServer: externalUrl ? undefined : {
+    command: 'npm run dev -- --port 3100',
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
   },

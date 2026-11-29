@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import ReadyToBillPage from "@/app/fleet/ready-to-bill/page";
+import ReadyToBillPage from "@/app/(dashboard)/fleet/ready-to-bill/page";
 import { apiFetch } from "@/lib/api";
 
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));

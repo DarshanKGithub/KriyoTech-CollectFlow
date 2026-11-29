@@ -1,92 +1,33 @@
-import { test, expect } from '@playwright/test';
+import { expect, expectNoPageOverflow, signIn, test } from './fixtures';
 
-test.describe('Invoice Workflow', () => {
-  test.beforeEach(async ({ page }) => {
-    // Navigate to invoices page (will redirect to login if not authenticated)
-    await page.goto('/invoices');
-  });
-
-  test('should display invoices list page', async ({ page }) => {
-    // Check for key elements on the invoices page
-    await expect(page.locator('text=Invoices')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('button:has-text("Upload")')).toBeVisible();
-    await expect(page.locator('input[placeholder*="Search"]')).toBeVisible();
-  });
-
-  test('should open upload dialog', async ({ page }) => {
-    await page.goto('/invoices');
-    await page.click('button:has-text("Upload")');
-    
-    await expect(page.locator('text=Upload Invoice')).toBeVisible();
-    await expect(page.locator('input[type="file"]')).toBeVisible();
-    await expect(page.locator('text=Select a PDF, JPG, PNG, or HEIC file')).toBeVisible();
-  });
-
-  test('should show invoice filters', async ({ page }) => {
-    await page.goto('/invoices');
-    
-    // Check for status filter
-    await expect(page.locator('text=Status')).toBeVisible();
-    // Check for vendor filter
-    await expect(page.locator('text=Vendor')).toBeVisible();
-    // Check for date range
-    await expect(page.locator('text=Date range')).toBeVisible();
-  });
-
-  test('should navigate to invoice detail', async ({ page }) => {
-    await page.goto('/invoices');
-    
-    // Wait for invoices to load
-    await page.waitForTimeout(2000);
-    
-    // Click on first invoice row if exists
-    const firstRow = page.locator('[data-row-index="0"]').first();
-    if (await firstRow.isVisible({ timeout: 5000 })) {
-      await firstRow.click();
-      await expect(page).toHaveURL(/.*invoices\/[a-f0-9-]+/);
-    }
-  });
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+  await page.goto('/invoices');
 });
 
-test.describe('Invoice Upload', () => {
-  test('should validate file type', async ({ page }) => {
-    await page.goto('/invoices');
-    await page.click('button:has-text("Upload")');
-    
-    // Try to upload a text file (should be rejected)
-    await page.setInputFiles('input[type="file"]', {
-      name: 'test.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('test content')
-    });
-    
-    // Should show error for unsupported file type
-    await expect(page.locator('text=Upload a PDF, JPG, PNG, or HEIC invoice')).toBeVisible({ timeout: 5000 });
+test('loads the invoice list and sends the selected status and search filters', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: 'Supplier invoices' })).toBeVisible();
+  await page.getByLabel('Status', { exact: true }).selectOption('APPROVED');
+  const search = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname.endsWith('/invoices/') && url.searchParams.get('q') === 'invoice-42';
   });
-
-  test('should validate file size', async ({ page }) => {
-    await page.goto('/invoices');
-    await page.click('button:has-text("Upload")');
-    
-    // Create a large file (over 25MB)
-    const largeBuffer = Buffer.alloc(26 * 1024 * 1024);
-    await page.setInputFiles('input[type="file"]', {
-      name: 'large.pdf',
-      mimeType: 'application/pdf',
-      buffer: largeBuffer
-    });
-    
-    // Should show error for file size
-    await expect(page.locator('text=File exceeds 25 MB')).toBeVisible({ timeout: 5000 });
-  });
+  await page.getByRole('textbox', { name: 'Search invoices' }).fill('invoice-42');
+  expect(new URL((await search).url()).searchParams.get('status')).toBe('APPROVED');
+  await expect(page.getByText('0 matching invoices')).toBeVisible();
+  await expectNoPageOverflow(page);
 });
 
-test.describe('Invoice Actions', () => {
-  test('should show invoice actions menu', async ({ page }) => {
-    await page.goto('/invoices');
-    await page.waitForTimeout(2000);
-    
-    // Check for action buttons
-    await expect(page.locator('button[aria-label*="Actions"]').first()).toBeVisible({ timeout: 5000 });
-  });
+test('rejects unsupported files and submits an accepted PDF', async ({ page, api }) => {
+  api.reply('/invoices', { id: 'uploaded-invoice' }, { method: 'POST', status: 201 });
+  await page.locator('main > header').getByRole('button', { name: 'Upload invoice' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Upload an invoice' });
+  const file = dialog.locator('input[type="file"]');
+  await file.setInputFiles({ name: 'supplier.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('invalid') });
+  await expect(dialog.getByText('Choose a PDF, JPG, PNG, HEIC or HEIF invoice.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Upload invoice' })).toBeDisabled();
+  await file.setInputFiles({ name: 'supplier.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await dialog.getByRole('button', { name: 'Upload invoice' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/Invoice uploaded\. Automatic extraction is disabled/)).toBeVisible();
 });

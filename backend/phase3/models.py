@@ -86,8 +86,8 @@ class BankTransaction(models.Model):
     amount = models.DecimalField(max_digits=18, decimal_places=2)
     fingerprint = models.CharField(max_length=64)
     payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.PROTECT)
-    transport_collection = models.ForeignKey("fleet.TransportCollection", null=True, blank=True, on_delete=models.PROTECT, related_name="bank_transactions")
-    driver_salary_payment = models.ForeignKey("fleet.DriverSalaryPayment", null=True, blank=True, on_delete=models.PROTECT, related_name="bank_transactions")
+    transport_collection = models.ForeignKey("fleet_billing.TransportCollection", null=True, blank=True, on_delete=models.PROTECT, related_name="bank_transactions")
+    driver_salary_payment = models.ForeignKey("fleet_drivers.DriverSalaryPayment", null=True, blank=True, on_delete=models.PROTECT, related_name="bank_transactions")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.UNMATCHED, db_index=True)
     reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
     reconciled_at = models.DateTimeField(null=True, blank=True)
@@ -177,8 +177,8 @@ class ReconciliationGroupTarget(models.Model):
     group = models.ForeignKey(ReconciliationGroup, on_delete=models.PROTECT, related_name="targets")
     active = models.BooleanField(default=True)
     payment = models.ForeignKey(Payment, null=True, on_delete=models.PROTECT)
-    transport_collection = models.ForeignKey("fleet.TransportCollection", null=True, on_delete=models.PROTECT)
-    driver_salary_payment = models.ForeignKey("fleet.DriverSalaryPayment", null=True, on_delete=models.PROTECT)
+    transport_collection = models.ForeignKey("fleet_billing.TransportCollection", null=True, on_delete=models.PROTECT)
+    driver_salary_payment = models.ForeignKey("fleet_drivers.DriverSalaryPayment", null=True, on_delete=models.PROTECT)
     snapshot = models.JSONField()
     class Meta:
         constraints = [

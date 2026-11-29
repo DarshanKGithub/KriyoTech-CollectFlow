@@ -26,9 +26,9 @@ class FleetTrip(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_trips")
     branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="trips")
     trip_number = models.CharField(max_length=64)
-    vehicle = models.ForeignKey("fleet.FleetVehicle", on_delete=models.PROTECT, related_name="trips")
-    driver = models.ForeignKey("fleet.FleetDriver", on_delete=models.PROTECT, related_name="trips")
-    transport_order = models.OneToOneField("fleet.TransportOrder", null=True, blank=True, on_delete=models.PROTECT, related_name="trip")
+    vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", on_delete=models.PROTECT, related_name="trips")
+    driver = models.ForeignKey("fleet_drivers.FleetDriver", on_delete=models.PROTECT, related_name="trips")
+    transport_order = models.OneToOneField("fleet_billing.TransportOrder", null=True, blank=True, on_delete=models.PROTECT, related_name="trip")
     load_state = models.CharField(max_length=10, choices=LoadState.choices, default=LoadState.UNKNOWN)
     customer_reference = models.CharField(max_length=160, blank=True)
     origin = models.CharField(max_length=180, blank=True)
@@ -87,7 +87,7 @@ class FleetTripManifestItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_trip_manifest_items")
     trip = models.ForeignKey(FleetTrip, on_delete=models.CASCADE, related_name="manifest_items")
-    order = models.ForeignKey("fleet.TransportOrder", on_delete=models.PROTECT, related_name="manifest_items")
+    order = models.ForeignKey("fleet_billing.TransportOrder", on_delete=models.PROTECT, related_name="manifest_items")
     quantity = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
     load_unit = models.CharField(max_length=32, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ASSIGNED)
@@ -117,7 +117,7 @@ class FleetTripStop(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_trip_stops")
     trip = models.ForeignKey(FleetTrip, on_delete=models.CASCADE, related_name="stops")
-    order = models.ForeignKey("fleet.TransportOrder", on_delete=models.PROTECT, related_name="trip_stops")
+    order = models.ForeignKey("fleet_billing.TransportOrder", on_delete=models.PROTECT, related_name="trip_stops")
     sequence = models.PositiveSmallIntegerField()
     kind = models.CharField(max_length=10, choices=Kind.choices)
     address = models.CharField(max_length=240)
@@ -143,36 +143,12 @@ class FleetTripStop(models.Model):
         ordering = ['sequence']
 
 
-class FleetDriverSchedule(models.Model):
-    class Kind(models.TextChoices):
-        SHIFT = "SHIFT", "Available shift"
-        LEAVE = "LEAVE", "Leave"
-        UNAVAILABLE = "UNAVAILABLE", "Unavailable"
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_driver_schedules")
-    driver = models.ForeignKey("fleet.FleetDriver", on_delete=models.CASCADE, related_name="schedule_entries")
-    kind = models.CharField(max_length=12, choices=Kind.choices)
-    starts_at = models.DateTimeField()
-    ends_at = models.DateTimeField()
-    note = models.CharField(max_length=240, blank=True)
-    active = models.BooleanField(default=True)
-    created_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL, related_name="fleet_driver_schedules_created")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'fleet_fleetdriverschedule'
-        app_label = 'fleet_trips'
-        constraints = [models.CheckConstraint(condition=Q(ends_at__gt=models.F("starts_at")), name="driver_schedule_end_after_start")]
-        indexes = [models.Index(fields=["tenant", "driver", "kind", "starts_at", "ends_at"])]
-
-
 class FleetResourceReservation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_resource_reservations")
     trip = models.OneToOneField(FleetTrip, on_delete=models.CASCADE, related_name="dispatch_reservation")
-    vehicle = models.ForeignKey("fleet.FleetVehicle", on_delete=models.PROTECT, related_name="dispatch_reservations")
-    driver = models.ForeignKey("fleet.FleetDriver", on_delete=models.PROTECT, related_name="dispatch_reservations")
+    vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", on_delete=models.PROTECT, related_name="dispatch_reservations")
+    driver = models.ForeignKey("fleet_drivers.FleetDriver", on_delete=models.PROTECT, related_name="dispatch_reservations")
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     released_at = models.DateTimeField(null=True, blank=True)
@@ -250,7 +226,7 @@ class ReturnLoadOffer(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="return_load_offers")
     source_trip = models.ForeignKey(FleetTrip, on_delete=models.PROTECT, related_name="return_load_offers")
-    order = models.ForeignKey("fleet.TransportOrder", on_delete=models.PROTECT, related_name="return_load_offers")
+    order = models.ForeignKey("fleet_billing.TransportOrder", on_delete=models.PROTECT, related_name="return_load_offers")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OFFERED, db_index=True)
     proposed_amount = models.DecimalField(max_digits=18, decimal_places=2)
     accepted_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
@@ -306,60 +282,6 @@ class ShipmentNotice(models.Model):
         db_table = 'fleet_shipmentnotice'
         app_label = 'fleet_trips'
         constraints = [models.UniqueConstraint(fields=["link", "event_key", "channel"], name="uniq_shipment_notice_event")]
-
-
-class FleetTripLocation(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_trip_locations")
-    trip = models.OneToOneField(FleetTrip, on_delete=models.CASCADE, related_name="latest_phone_location")
-    reported_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_trip_locations_reported")
-    source_provider = models.CharField(max_length=32, default="PHONE")
-    latitude = models.DecimalField(max_digits=9, decimal_places=6)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6)
-    accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    speed_kmh = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
-    heading_degrees = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    ignition_on = models.BooleanField(null=True, blank=True)
-    captured_at = models.DateTimeField()
-    received_at = models.DateTimeField(auto_now=True)
-    client_event_id = models.UUIDField()
-
-    class Meta:
-        db_table = 'fleet_fleettiplocation'
-        app_label = 'fleet_trips'
-        constraints = [
-            models.UniqueConstraint(fields=["tenant", "client_event_id"], name="uniq_fleet_location_event"),
-            models.CheckConstraint(condition=models.Q(latitude__gte=-90, latitude__lte=90), name="fleet_location_latitude_range"),
-            models.CheckConstraint(condition=models.Q(longitude__gte=-180, longitude__lte=180), name="fleet_location_longitude_range"),
-        ]
-        indexes = [models.Index(fields=["tenant", "captured_at"])]
-
-
-class FleetTripLocationSample(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="fleet_trip_location_samples")
-    trip = models.ForeignKey(FleetTrip, on_delete=models.CASCADE, related_name="location_samples")
-    reported_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="fleet_trip_location_samples")
-    source_provider = models.CharField(max_length=32, default="PHONE")
-    latitude = models.DecimalField(max_digits=9, decimal_places=6)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6)
-    accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    speed_kmh = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
-    heading_degrees = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    ignition_on = models.BooleanField(null=True, blank=True)
-    captured_at = models.DateTimeField()
-    received_at = models.DateTimeField(auto_now_add=True)
-    client_event_id = models.UUIDField()
-
-    class Meta:
-        db_table = 'fleet_fleettiplocationsample'
-        app_label = 'fleet_trips'
-        constraints = [
-            models.UniqueConstraint(fields=["tenant", "client_event_id"], name="uniq_fleet_location_sample_event"),
-            models.CheckConstraint(condition=models.Q(latitude__gte=-90, latitude__lte=90), name="fleet_sample_latitude_range"),
-            models.CheckConstraint(condition=models.Q(longitude__gte=-180, longitude__lte=180), name="fleet_sample_longitude_range"),
-        ]
-        indexes = [models.Index(fields=["tenant", "trip", "captured_at"]) ]
 
 
 class FleetTripReschedule(models.Model):

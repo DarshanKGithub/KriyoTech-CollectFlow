@@ -81,17 +81,17 @@ class CustomerBillingContractAdmin(admin.ModelAdmin):
 @admin.register(CustomerServiceRate)
 class CustomerServiceRateAdmin(admin.ModelAdmin):
     list_display = ["contract", "code", "name", "unit", "unit_rate"]
-    list_filter = ["tenant", "contract"]
+    list_filter = ["contract__tenant", "contract"]
     search_fields = ["code", "name"]
-    raw_id_fields = ["tenant", "contract"]
+    raw_id_fields = ["contract"]
 
 
 @admin.register(TripBillableService)
 class TripBillableServiceAdmin(admin.ModelAdmin):
     list_display = ["trip", "order", "rate", "quantity", "recorded_by", "recorded_at"]
-    list_filter = ["tenant"]
+    list_filter = ["trip__tenant"]
     search_fields = ["trip__trip_number", "order__order_number"]
-    raw_id_fields = ["tenant", "trip", "order", "rate", "recorded_by"]
+    raw_id_fields = ["trip", "order", "rate", "recorded_by"]
 
 
 @admin.register(TransportInvoice)
@@ -120,7 +120,7 @@ class TransportCreditNoteAdmin(admin.ModelAdmin):
 
 @admin.register(TripDeliveryProof)
 class TripDeliveryProofAdmin(admin.ModelAdmin):
-    list_display = ["trip", "document", "signed_by", "signed_at", "shortage", "damage"]
-    list_filter = ["shortage", "damage", "tenant"]
-    search_fields = ["trip__trip_number", "signed_by"]
-    raw_id_fields = ["tenant", "trip", "document", "created_by"]
+    list_display = ["trip", "document", "receiver_name", "captured_at", "shortage", "damage"]
+    list_filter = ["verification_status", "delivery_method"]
+    search_fields = ["trip__trip_number", "receiver_name"]
+    raw_id_fields = ["trip", "document", "captured_by"]

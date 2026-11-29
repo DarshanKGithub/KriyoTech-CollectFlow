@@ -18,6 +18,7 @@ from .views_billing_operations import (
     UsageMetricsView,
 )
 from .views_whitelabel import (
+    WhiteLabelCompanyListView,
     WhiteLabelConfigView,
     DomainVerificationView,
     WhiteLabelDomainConfigView,
@@ -48,6 +49,7 @@ urlpatterns = [
     path("companies/<uuid:tenant_id>/entitlements", CompanyEntitlements.as_view()),
     path("companies/<uuid:tenant_id>/lifecycle", CompanyLifecycle.as_view()),
     # White Label
+    path("whitelabel/companies", WhiteLabelCompanyListView.as_view()),
     path("whitelabel/<uuid:tenant_id>", WhiteLabelConfigView.as_view()),
     path("whitelabel/<uuid:tenant_id>/domain", DomainVerificationView.as_view()),
     path("whitelabel/domain-config", WhiteLabelDomainConfigView.as_view()),

@@ -3,12 +3,13 @@ from decimal import Decimal
 from django.db.models import Q
 
 from .models import (
-    FleetVehicle, FleetVehicleDocument, FleetMaintenanceRecord, FleetMaintenanceWorkOrder,
+    FleetVehicle, FleetMaintenanceRecord, FleetMaintenanceWorkOrder,
     TyreBrand, TyreModel, Tyre, TyreRotation, TyreRetread, TyreRotationSchedule,
     PartCategory, SparePart, Workshop, WorkshopStock, StockMovement, StockAlert,
     Incident, IncidentAttachment, IncidentTimeline, RoadsideAssistanceVendor,
     FleetVehicleRegistration, FleetVehiclePerformance,
 )
+from fleet_compliance.models import FleetVehicleDocument
 
 # Import related models using string references to avoid circular imports
 from django.apps import apps
@@ -19,7 +20,7 @@ Tenant = apps.get_model("tenants", "Tenant")
 Branch = apps.get_model("tenants", "Branch")
 Vendor = apps.get_model("vendors", "Vendor")
 FleetTrip = apps.get_model("fleet_trips", "FleetTrip")
-FleetDriver = apps.get_model("fleet", "FleetDriver")
+FleetDriver = apps.get_model("fleet_drivers", "FleetDriver")
 
 
 class FleetVehicleSerializer(serializers.ModelSerializer):
@@ -408,6 +409,10 @@ class FleetVehicleRegistrationSerializer(serializers.ModelSerializer):
 class FleetVehiclePerformanceSerializer(serializers.ModelSerializer):
     vehicle_id = serializers.UUIDField(write_only=True)
     branch_id = serializers.UUIDField(write_only=True, required=False, allow_null=True)
+    profit = serializers.DecimalField(source="gross_profit", max_digits=18, decimal_places=2, required=False)
+    avg_revenue_per_km = serializers.DecimalField(source="revenue_per_km", max_digits=10, decimal_places=2, allow_null=True, required=False)
+    avg_cost_per_km = serializers.DecimalField(source="cost_per_km", max_digits=10, decimal_places=2, allow_null=True, required=False)
+    breakdown_count = serializers.IntegerField(source="breakdowns", min_value=0, required=False)
 
     class Meta:
         model = FleetVehiclePerformance

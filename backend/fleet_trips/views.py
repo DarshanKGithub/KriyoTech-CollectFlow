@@ -20,25 +20,27 @@ from documents.models import Document
 
 from .models import (
     FleetTrip, FleetTripManifestItem, FleetTripStop,
-    FleetDriverSchedule, FleetResourceReservation,
+    FleetResourceReservation,
     FleetDispatchPlan, FleetDispatchRouteAttempt,
     ReturnLoadOffer, ShipmentAccessLink, ShipmentNotice,
-    FleetTripLocation, FleetTripLocationSample, FleetTripReschedule,
+    FleetTripReschedule,
 )
+from fleet_tracking.models import FleetTripLocation, FleetTripLocationSample
+from fleet_drivers.models import FleetDriverSchedule
 
 # Import related models using apps registry to avoid circular imports
 from django.apps import apps
 
-FleetVehicle = apps.get_model("fleet", "FleetVehicle")
-FleetDriver = apps.get_model("fleet", "FleetDriver")
-TransportOrder = apps.get_model("fleet", "TransportOrder")
-TripRevenueLine = apps.get_model("fleet", "TripRevenueLine")
-TripExpenseLine = apps.get_model("fleet", "TripExpenseLine")
-DriverTripEarning = apps.get_model("fleet", "DriverTripEarning")
-TripDeliveryProof = apps.get_model("fleet", "TripDeliveryProof")
-DriverPayPolicy = apps.get_model("fleet", "DriverPayPolicy")
-DriverSalaryRecord = apps.get_model("fleet", "DriverSalaryRecord")
-FleetMaintenanceRecord = apps.get_model("fleet", "FleetMaintenanceRecord")
+FleetVehicle = apps.get_model("fleet_vehicles", "FleetVehicle")
+FleetDriver = apps.get_model("fleet_drivers", "FleetDriver")
+TransportOrder = apps.get_model("fleet_billing", "TransportOrder")
+TripRevenueLine = apps.get_model("fleet_billing", "TripRevenueLine")
+TripExpenseLine = apps.get_model("fleet_billing", "TripExpenseLine")
+DriverTripEarning = apps.get_model("fleet_drivers", "DriverTripEarning")
+TripDeliveryProof = apps.get_model("fleet_billing", "TripDeliveryProof")
+DriverPayPolicy = apps.get_model("fleet_drivers", "DriverPayPolicy")
+DriverSalaryRecord = apps.get_model("fleet_drivers", "DriverSalaryRecord")
+FleetMaintenanceRecord = apps.get_model("fleet_vehicles", "FleetMaintenanceRecord")
 FreightImportBatch = apps.get_model("fleet", "FreightImportBatch")
 FreightImportRow = apps.get_model("fleet", "FreightImportRow")
 

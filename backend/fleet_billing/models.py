@@ -191,8 +191,9 @@ class LorryReceipt(models.Model):
     digital_signature = models.JSONField(default=dict)
     qr_code_image = models.BinaryField(null=True, blank=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="lorry_receipts_created")
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True)
 
     class Meta:
         db_table = 'fleet_lorryreceipt'
@@ -217,11 +218,13 @@ class LorryReceipt(models.Model):
 
 
 class LorryReceiptTemplate(models.Model):
+    """Templates for quick LR creation with pre-filled defaults."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="lr_templates")
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
     
+    # Default values for quick LR creation
     default_consignor_name = models.CharField(max_length=180, blank=True)
     default_consignor_gstin = models.CharField(max_length=15, blank=True)
     default_consignor_address = models.TextField(blank=True)
@@ -245,25 +248,27 @@ class LorryReceiptTemplate(models.Model):
     default_goods_description = models.CharField(max_length=500, blank=True)
     default_goods_hsn_code = models.CharField(max_length=8, blank=True)
     default_package_type = models.CharField(max_length=40, blank=True)
+    default_freight_charges = models.JSONField(default=dict)  # base, fuel_surcharge, toll, etc.
+    default_additional_charges = models.JSONField(default=dict)
+    default_payment_type = models.CharField(max_length=16, choices=[
+        ("TO_PAY", "To Pay"),
+        ("PAID", "Paid"),
+        ("TO_BE_BILLED", "To Be Billed"),
+    ], default="TO_BE_BILLED")
+    default_delivery_instructions = models.TextField(blank=True)
     default_package_count = models.PositiveIntegerField(default=1)
-    default_freight_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    default_freight_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     default_freight_currency = models.CharField(max_length=3, default="INR")
-    default_payment_type = models.CharField(max_length=16, choices=LorryReceipt.PaymentType.choices, default=LorryReceipt.PaymentType.TO_BE_BILLED)
     default_gst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
-    
+
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="lr_templates_created")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'fleet_lorryreceipttemplate'
-        app_label = 'fleet_billing'
-        constraints = [models.UniqueConstraint(fields=["tenant", "name"], name="uniq_lr_template_name")]
+        db_table = "fleet_lorryreceipttemplate"
         indexes = [models.Index(fields=["tenant", "is_active"])]
-
-    def __str__(self):
-        return self.name
 
 
 # =============================================================================
@@ -461,6 +466,12 @@ class TripCostCenter(models.Model):
     class Meta:
         db_table = 'fleet_tripcostcenter'
         app_label = 'fleet_billing'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "cost_center_type", "cost_center_id", "period_start", "period_end"],
+                name="uniq_trip_cost_center",
+            ),
+        ]
         indexes = [
             models.Index(fields=["tenant", "cost_center_type", "period_start", "period_end"]),
             models.Index(fields=["tenant", "cost_center_type", "cost_center_id"]),
@@ -623,33 +634,100 @@ class TransportCreditNote(models.Model):
 # =============================================================================
 
 class TripDeliveryProof(models.Model):
-    """Proof of delivery documents for a trip."""
-    class Shortage(models.TextChoices):
-        NONE = "NONE", "None"
-        PARTIAL = "PARTIAL", "Partial"
-        FULL = "FULL", "Full"
+    class VerificationStatus(models.TextChoices):
+        PENDING = "PENDING", "Pending Verification"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
 
-    class Damage(models.TextChoices):
-        NONE = "NONE", "None"
-        MINOR = "MINOR", "Minor"
-        MAJOR = "MAJOR", "Major"
+    class DeliveryMethod(models.TextChoices):
+        DRIVER_APP = "DRIVER_APP", "Driver Mobile App"
+        DRIVER_LINK = "DRIVER_LINK", "Secure Driver Link"
+        CUSTOMER_PORTAL = "CUSTOMER_PORTAL", "Customer Portal"
+        MANUAL = "MANUAL", "Manual Entry"
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="trip_delivery_proofs")
-    trip = models.OneToOneField("fleet_trips.FleetTrip", on_delete=models.CASCADE, related_name="delivery_proof")
-    document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name="delivery_proofs")
-    signed_by = models.CharField(max_length=160, blank=True)
-    signed_at = models.DateTimeField()
-    shortage = models.CharField(max_length=10, choices=Shortage.choices, default=Shortage.NONE)
-    shortage_qty = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0.00"))
-    damage = models.CharField(max_length=10, choices=Damage.choices, default=Damage.NONE)
-    damage_qty = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0.00"))
+    class OTPStatus(models.TextChoices):
+        PENDING = "PENDING", "OTP Pending"
+        VERIFIED = "VERIFIED", "OTP Verified"
+        EXPIRED = "EXPIRED", "OTP Expired"
+        FAILED = "FAILED", "OTP Failed"
+
+    trip = models.OneToOneField("fleet_trips.FleetTrip", on_delete=models.CASCADE, related_name="epod")
+    document = models.ForeignKey(Document, null=True, blank=True, on_delete=models.PROTECT, related_name="delivery_proofs")
+    receiver_name = models.CharField(max_length=160)
+    receiver_phone = models.CharField(max_length=32, blank=True)
+    shortage = models.CharField(max_length=500, blank=True)
+    damage = models.CharField(max_length=500, blank=True)
+    signed_at = models.DateTimeField(null=True, blank=True)
+    shortage_qty = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0.000"))
+    damage_qty = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0.000"))
     shortage_notes = models.TextField(blank=True)
     damage_notes = models.TextField(blank=True)
-    created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
-    created_at = models.DateTimeField(auto_now_add=True)
+    photo_count = models.PositiveSmallIntegerField(default=0)
+    pdf = models.BinaryField()
+    captured_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    captured_at = models.DateTimeField(auto_now_add=True)
+    delivery_method = models.CharField(max_length=20, choices=DeliveryMethod.choices, default=DeliveryMethod.DRIVER_APP)
+    
+    # GPS Geo-stamp
+    delivery_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    delivery_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    delivery_accuracy_m = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    delivery_altitude_m = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    gps_captured_at = models.DateTimeField(null=True, blank=True)
+    gps_source = models.CharField(max_length=20, blank=True)  # 'device', 'photo_exif', 'manual'
+    
+    # Customer Signature
+    signature_image = models.BinaryField(null=True, blank=True)
+    signature_captured_at = models.DateTimeField(null=True, blank=True)
+    signature_device_info = models.JSONField(default=dict, blank=True)
+    
+    # OTP Verification
+    otp_status = models.CharField(max_length=16, choices=OTPStatus.choices, default=OTPStatus.PENDING)
+    otp_code = models.CharField(max_length=6, blank=True)
+    otp_sent_at = models.DateTimeField(null=True, blank=True)
+    otp_verified_at = models.DateTimeField(null=True, blank=True)
+    otp_attempts = models.PositiveSmallIntegerField(default=0)
+    max_otp_attempts = models.PositiveSmallIntegerField(default=3)
+    
+    # Verification
+    verification_status = models.CharField(max_length=24, choices=VerificationStatus.choices, default=VerificationStatus.PENDING)
+    verified_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="pod_verifications")
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verification_notes = models.TextField(blank=True)
+    shortage_claim_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    damage_claim_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    
+    # Auto-invoice trigger
+    invoice_generated = models.BooleanField(default=False)
+    invoice_generated_at = models.DateTimeField(null=True, blank=True)
+    generated_invoice = models.ForeignKey("fleet_billing.TransportInvoice", null=True, blank=True, on_delete=models.SET_NULL, related_name="source_pod")
+    
+    # Metadata
+    device_info = models.JSONField(default=dict, blank=True)
+    photo_metadata = models.JSONField(default=list, blank=True)  # EXIF data from photos
 
     class Meta:
-        db_table = 'fleet_tripdeliveryproof'
-        app_label = 'fleet_billing'
-        indexes = [models.Index(fields=["tenant", "trip"])]
+        db_table = "fleet_tripdeliveryproof"
+        indexes = [
+            models.Index(fields=["trip", "verification_status"]),
+            models.Index(fields=["trip", "otp_status"]),
+            models.Index(fields=["captured_at"]),
+            models.Index(fields=["invoice_generated"]),
+        ]
+
+    def is_delivery_location_verified(self, geofence_radius_m=100):
+        """Check if delivery location matches expected destination within radius."""
+        if not self.delivery_latitude or not self.delivery_longitude:
+            return False
+        if not self.trip.destination_latitude or not self.trip.destination_longitude:
+            return False
+        from math import radians, sin, cos, sqrt, atan2
+        R = 6371000  # Earth radius in meters
+        lat1, lon1 = radians(float(self.delivery_latitude)), radians(float(self.delivery_longitude))
+        lat2, lon2 = radians(float(self.trip.destination_latitude)), radians(float(self.trip.destination_longitude))
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+        a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
+        c = 2 * atan2(sqrt(a), sqrt(1-a))
+        distance = R * c
+        return distance <= geofence_radius_m

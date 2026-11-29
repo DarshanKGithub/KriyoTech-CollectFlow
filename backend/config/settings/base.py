@@ -131,11 +131,11 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "django.middleware.security.SecurityMiddleware",
-    "apps.core.middleware.SecurityHeadersMiddleware",
+    "config.middleware.SecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
-    "apps.core.middleware.WhiteLabelDomainMiddleware",
-    "apps.core.middleware.RequestLoggingMiddleware",
-    "apps.core.middleware.RateLimitHeadersMiddleware",
+    "config.middleware.WhiteLabelDomainMiddleware",
+    "config.middleware.RequestLoggingMiddleware",
+    "config.middleware.RateLimitHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -148,6 +148,23 @@ MIDDLEWARE = [
 ROOT_URLCONF = "config.urls.root"
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+
+# Templates
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
 
 # Django Channels
 CHANNEL_LAYERS = {
@@ -265,14 +282,22 @@ REST_FRAMEWORK = {
         "burst": os.getenv("API_THROTTLE_BURST_RATE", "60/minute"),
         "burst_anon": os.getenv("API_THROTTLE_BURST_ANON_RATE", "10/minute"),
         "onboarding": os.getenv("API_THROTTLE_ONBOARDING_RATE", "10/hour"),
+        "admin_login": "10/hour",
+        "admin_mfa": "30/hour",
+        "password_reset": "5/hour",
+        "vendor_portal": "60/hour",
+        "gmail_oauth_callback": "60/hour",
+        "google_signin_start": "60/hour",
+        "google_signin_callback": "60/hour",
+        "pod_upload": "60/hour",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
 # Simple JWT
 SIMPLE_JWT = {
-    "TOKEN_REFRESH_SERIALIZER": "accounts.serializers.KriyoPayTokenRefreshSerializer",
-    "TOKEN_BLACKLIST_SERIALIZER": "accounts.serializers.KriyoPayTokenBlacklistSerializer",
+    "TOKEN_REFRESH_SERIALIZER": "partners.authentication.KriyoPayTokenRefreshSerializer",
+    "TOKEN_BLACKLIST_SERIALIZER": "partners.authentication.KriyoPayTokenBlacklistSerializer",
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("JWT_ACCESS_TOKEN_MINUTES", "30"))),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("JWT_REFRESH_TOKEN_DAYS", "14"))),
     "ROTATE_REFRESH_TOKENS": True,
@@ -422,6 +447,21 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", PLATFORM_SUPPORT_EMAIL)
 # Frontend URLs
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:3000").rstrip("/")
+
+# Integrations
+DOCUMENT_STORAGE = os.getenv("DOCUMENT_STORAGE", "local")
+EXTRACTION_PROVIDER = os.getenv("EXTRACTION_PROVIDER", "manual")
+WEBHOOK_FERNET_KEY = os.getenv("WEBHOOK_FERNET_KEY", "")
+ERP_CREDENTIALS_KEY = os.getenv("ERP_CREDENTIALS_KEY", "")
+ERP_TRUSTED_ORIGINS = [origin.strip().rstrip("/") for origin in os.getenv("ERP_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
+GOOGLE_GMAIL_CLIENT_FILE = os.getenv("GOOGLE_GMAIL_CLIENT_FILE", "")
+GOOGLE_GMAIL_REDIRECT_URI = os.getenv("GOOGLE_GMAIL_REDIRECT_URI", "http://localhost:3000/integrations/gmail/callback")
+GOOGLE_SIGNIN_CLIENT_FILE = os.getenv("GOOGLE_SIGNIN_CLIENT_FILE", "")
+GOOGLE_SIGNIN_REDIRECT_URI = os.getenv("GOOGLE_SIGNIN_REDIRECT_URI", "http://localhost:8000/api/v1/auth/oauth/google/callback/")
+RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
+RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
+RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
+RAZORPAY_API_BASE_URL = os.getenv("RAZORPAY_API_BASE_URL", "https://api.razorpay.com/v1")
 
 # AI Services
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")

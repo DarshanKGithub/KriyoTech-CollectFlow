@@ -106,6 +106,7 @@ class VehicleDocumentReminder(models.Model):
 
 
 class VehicleDocumentRenewal(models.Model):
+    """Track document renewal workflow."""
     class Status(models.TextChoices):
         INITIATED = "INITIATED", "Renewal Initiated"
         DOCUMENTS_SUBMITTED = "DOCUMENTS_SUBMITTED", "Documents Submitted"
@@ -129,36 +130,45 @@ class VehicleDocumentRenewal(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="vehicle_document_renewals")
     vehicle = models.ForeignKey("fleet_vehicles.FleetVehicle", on_delete=models.CASCADE, related_name="document_renewals")
     document_type = models.CharField(max_length=16, choices=DocumentType.choices)
-    old_document = models.ForeignKey("FleetVehicleDocument", on_delete=models.SET_NULL, null=True, blank=True, related_name="renewals")
+    old_document = models.ForeignKey("fleet_compliance.FleetVehicleDocument", on_delete=models.SET_NULL, null=True, blank=True, related_name="renewals")
     
+    # Renewal workflow
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.INITIATED)
     initiated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="renewals_initiated")
     initiated_at = models.DateTimeField(auto_now_add=True)
     
+    # Document submission
     documents_submitted_at = models.DateTimeField(null=True, blank=True)
-    submitted_documents = models.JSONField(default=list)
+    submitted_documents = models.JSONField(default=list)  # List of document IDs
     
+    # Authority review
     reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="renewals_reviewed")
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_notes = models.TextField(blank=True)
     rejection_reason = models.TextField(blank=True)
     
+    # Approval
     approved_at = models.DateTimeField(null=True, blank=True)
     approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="renewals_approved")
     
-    new_document = models.ForeignKey("FleetVehicleDocument", on_delete=models.SET_NULL, null=True, blank=True, related_name="renewal_created")
+    # New document
+    new_document = models.ForeignKey("fleet_compliance.FleetVehicleDocument", on_delete=models.SET_NULL, null=True, blank=True, related_name="renewal_created")
     issued_at = models.DateTimeField(null=True, blank=True)
     
+    # Completion
+    completed_at = models.DateTimeField(null=True, blank=True)
+    
+    # Cost tracking
     renewal_cost = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
     cost_breakdown = models.JSONField(default=dict)
     
+    # Metadata
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'fleet_vehicledocumentrenewal'
-        app_label = 'fleet_compliance'
+        db_table = "fleet_vehicledocumentrenewal"
         indexes = [
             models.Index(fields=["tenant", "vehicle", "status"]),
             models.Index(fields=["tenant", "document_type", "status"]),
@@ -395,6 +405,7 @@ class AIS140Certificate(models.Model):
 
 
 class AIS140ComplianceReport(models.Model):
+    """Periodic AIS-140 compliance report for regulatory submission."""
     class ReportType(models.TextChoices):
         DAILY = "DAILY", "Daily"
         WEEKLY = "WEEKLY", "Weekly"
@@ -418,41 +429,64 @@ class AIS140ComplianceReport(models.Model):
     period_start = models.DateField()
     period_end = models.DateField()
     
+    # Scope
     vehicles_covered = models.PositiveIntegerField(default=0)
     devices_covered = models.PositiveIntegerField(default=0)
     
+    # Statistics
     total_devices = models.PositiveIntegerField(default=0)
     active_devices = models.PositiveIntegerField(default=0)
-    compliant_devices = models.PositiveIntegerField(default=0)
+    inactive_devices = models.PositiveIntegerField(default=0)
     non_compliant_devices = models.PositiveIntegerField(default=0)
-    
-    total_alerts = models.PositiveIntegerField(default=0)
-    critical_alerts = models.PositiveIntegerField(default=0)
-    resolved_alerts = models.PositiveIntegerField(default=0)
-    
+    compliant_devices = models.PositiveIntegerField(default=0)
     total_heartbeats = models.PositiveIntegerField(default=0)
     missed_heartbeats = models.PositiveIntegerField(default=0)
+    expired_certificates = models.PositiveIntegerField(default=0)
     
-    generated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_reports_generated")
-    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_reports_reviewed")
-    reviewed_at = models.DateTimeField(null=True, blank=True)
+    # Alerts
+    total_alerts = models.PositiveIntegerField(default=0)
+    critical_alerts = models.PositiveIntegerField(default=0)
+    high_alerts = models.PositiveIntegerField(default=0)
+    resolved_alerts = models.PositiveIntegerField(default=0)
+    open_alerts = models.PositiveIntegerField(default=0)
+    
+    # Emergency events
+    emergency_events = models.PositiveIntegerField(default=0)
+    emergency_resolved = models.PositiveIntegerField(default=0)
+    avg_response_time_minutes = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    
+    # Certificate status
+    valid_certificates = models.PositiveIntegerField(default=0)
+    expiring_certificates = models.PositiveIntegerField(default=0)
+    expired_certificates = models.PositiveIntegerField(default=0)
+    
+    # Compliance score
+    compliance_score = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    compliance_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
     
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    report_file = models.ForeignKey("documents.Document", null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_report_files")
+    
+    generated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_reports_generated")
+    generated_at = models.DateTimeField(auto_now_add=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
+    submitted_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_reports_submitted")
+    submitted_to = models.CharField(max_length=120, blank=True)  # e.g., "Ministry of Road Transport"
+    acknowledgment_number = models.CharField(max_length=64, blank=True)
     authority_reference = models.CharField(max_length=100, blank=True)
-    
-    report_file = models.ForeignKey(Document, null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_report_files")
-    
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="ais140_reports_reviewed")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'fleet_ais140compliancereport'
-        app_label = 'fleet_compliance'
+        db_table = "fleet_ais140compliancereport"
+        constraints = [models.UniqueConstraint(fields=["tenant", "report_number"], name="uniq_ais140_report_number")]
         indexes = [
-            models.Index(fields=["tenant", "status", "period_start"]),
-            models.Index(fields=["tenant", "report_type", "period_end"]),
+            models.Index(fields=["tenant", "period_start", "period_end"]),
+            models.Index(fields=["tenant", "status"]),
         ]
 
 

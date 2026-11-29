@@ -1,11 +1,12 @@
 from django.contrib import admin
 from .models import (
-    FleetVehicle, FleetVehicleDocument, FleetMaintenanceRecord, FleetMaintenanceWorkOrder,
+    FleetVehicle, FleetMaintenanceRecord, FleetMaintenanceWorkOrder,
     TyreBrand, TyreModel, Tyre, TyreRotation, TyreRetread, TyreRotationSchedule,
     PartCategory, SparePart, Workshop, WorkshopStock, StockMovement, StockAlert,
     Incident, IncidentAttachment, IncidentTimeline, RoadsideAssistanceVendor,
     FleetVehicleRegistration, FleetVehiclePerformance,
 )
+from fleet_compliance.models import FleetVehicleDocument
 
 @admin.register(FleetVehicle)
 class FleetVehicleAdmin(admin.ModelAdmin):
@@ -13,15 +14,7 @@ class FleetVehicleAdmin(admin.ModelAdmin):
     list_filter = ["status", "powertrain_type", "tenant", "branch"]
     search_fields = ["registration_number", "normalized_registration", "make_model", "vehicle_type"]
     readonly_fields = ["created_at", "updated_at", "normalized_registration"]
-    raw_id_fields = ["tenant", "branch", "registration_details"]
-
-
-@admin.register(FleetVehicleDocument)
-class FleetVehicleDocumentAdmin(admin.ModelAdmin):
-    list_display = ["vehicle", "kind", "document_number", "issued_on", "expires_on", "uploaded_by"]
-    list_filter = ["kind", "tenant"]
-    search_fields = ["vehicle__registration_number", "document_number"]
-    raw_id_fields = ["tenant", "branch", "vehicle", "document", "uploaded_by"]
+    raw_id_fields = ["tenant", "branch"]
 
 
 @admin.register(FleetMaintenanceRecord)
@@ -175,7 +168,7 @@ class FleetVehicleRegistrationAdmin(admin.ModelAdmin):
 
 @admin.register(FleetVehiclePerformance)
 class FleetVehiclePerformanceAdmin(admin.ModelAdmin):
-    list_display = ["vehicle", "period", "period_start", "total_km", "utilization_pct", "profit"]
+    list_display = ["vehicle", "period", "period_start", "total_km", "utilization_pct", "gross_profit"]
     list_filter = ["period", "tenant", "branch"]
     search_fields = ["vehicle__registration_number"]
     raw_id_fields = ["tenant", "branch", "vehicle"]

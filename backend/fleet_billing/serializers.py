@@ -259,7 +259,9 @@ class TransportCreditNoteSerializer(serializers.ModelSerializer):
 class TripDeliveryProofSerializer(serializers.ModelSerializer):
     trip_id = serializers.UUIDField(write_only=True)
     document_id = serializers.UUIDField(write_only=True)
-    created_by_id = serializers.UUIDField(write_only=True, required=False, allow_null=True)
+    created_by_id = serializers.UUIDField(source="captured_by_id", read_only=True)
+    signed_by = serializers.CharField(source="receiver_name", max_length=160, allow_blank=True, required=False)
+    created_at = serializers.DateTimeField(source="captured_at", read_only=True)
     
     class Meta:
         model = TripDeliveryProof

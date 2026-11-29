@@ -14,12 +14,13 @@ from tenants.models import Branch
 from documents.models import Document
 
 from .models import (
-    FleetVehicle, FleetVehicleDocument, FleetMaintenanceRecord, FleetMaintenanceWorkOrder,
+    FleetVehicle, FleetMaintenanceRecord, FleetMaintenanceWorkOrder,
     TyreBrand, TyreModel, Tyre, TyreRotation, TyreRetread, TyreRotationSchedule,
     PartCategory, SparePart, Workshop, WorkshopStock, StockMovement, StockAlert,
     Incident, IncidentAttachment, IncidentTimeline, RoadsideAssistanceVendor,
     FleetVehicleRegistration, FleetVehiclePerformance,
 )
+from fleet_compliance.models import FleetVehicleDocument
 
 from .serializers import (
     FleetVehicleSerializer, FleetVehicleDocumentSerializer, FleetMaintenanceRecordSerializer, FleetMaintenanceWorkOrderSerializer,

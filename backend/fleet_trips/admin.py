@@ -1,11 +1,13 @@
 from django.contrib import admin
 from .models import (
     FleetTrip, FleetTripManifestItem, FleetTripStop,
-    FleetDriverSchedule, FleetResourceReservation,
+    FleetResourceReservation,
     FleetDispatchPlan, FleetDispatchRouteAttempt,
     ReturnLoadOffer, ShipmentAccessLink, ShipmentNotice,
-    FleetTripLocation, FleetTripLocationSample, FleetTripReschedule,
+    FleetTripReschedule,
 )
+from fleet_tracking.models import FleetTripLocation, FleetTripLocationSample
+from fleet_drivers.models import FleetDriverSchedule
 
 @admin.register(FleetTrip)
 class FleetTripAdmin(admin.ModelAdmin):
@@ -28,13 +30,6 @@ class FleetTripStopAdmin(admin.ModelAdmin):
     list_filter = ["kind", "status", "tenant"]
     search_fields = ["trip__trip_number", "address"]
     raw_id_fields = ["tenant", "trip", "order"]
-
-@admin.register(FleetDriverSchedule)
-class FleetDriverScheduleAdmin(admin.ModelAdmin):
-    list_display = ["driver", "kind", "starts_at", "ends_at", "active"]
-    list_filter = ["kind", "active", "tenant"]
-    search_fields = ["driver__name"]
-    raw_id_fields = ["tenant", "driver", "created_by"]
 
 @admin.register(FleetResourceReservation)
 class FleetResourceReservationAdmin(admin.ModelAdmin):
@@ -72,18 +67,6 @@ class ShipmentNoticeAdmin(admin.ModelAdmin):
     list_display = ["link", "event_key", "channel", "status", "attempts"]
     list_filter = ["status", "channel"]
     raw_id_fields = ["link"]
-
-@admin.register(FleetTripLocation)
-class FleetTripLocationAdmin(admin.ModelAdmin):
-    list_display = ["trip", "source_provider", "latitude", "longitude", "captured_at"]
-    list_filter = ["source_provider", "tenant"]
-    raw_id_fields = ["tenant", "trip", "reported_by"]
-
-@admin.register(FleetTripLocationSample)
-class FleetTripLocationSampleAdmin(admin.ModelAdmin):
-    list_display = ["trip", "source_provider", "latitude", "longitude", "captured_at"]
-    list_filter = ["source_provider", "tenant"]
-    raw_id_fields = ["tenant", "trip", "reported_by"]
 
 @admin.register(FleetTripReschedule)
 class FleetTripRescheduleAdmin(admin.ModelAdmin):

@@ -576,7 +576,7 @@ class LorryReceipts(APIView):
         # Use branch-specific sequence
         order = data.pop("order")
         branch = order.branch
-        prefix = data.get('lr_number_prefix', 'LR')
+        prefix = data.pop("lr_number_prefix")
         
         # Get or create branch-specific sequence
         sequence, _ = LorryReceiptSequence.objects.select_for_update().get_or_create(
@@ -601,13 +601,13 @@ class LorryReceipts(APIView):
 
         # Generate LR number with branch-specific sequence
         lr_number = f"{prefix}-{year}-{number:06d}"
-        qr_data = generate_qr_code_data_dict(
+        data["qr_code_data"] = generate_qr_code_data_dict(
             lr_number=lr_number,
             lr_date=data['lr_date'],
             consignor_name=data['consignor_name'],
             consignee_name=data['consignee_name'],
-            origin=data['origin'],
-            destination=data['destination'],
+            origin=order.origin,
+            destination=order.destination,
         )
         
         receipt = LorryReceipt.objects.create(
@@ -618,7 +618,7 @@ class LorryReceipts(APIView):
             trip_number=trip.trip_number if trip else "",
             vehicle_registration=trip.vehicle.registration_number if trip else "",
             driver_name=trip.driver.name if trip else "",
-            created_by=request.user, qr_code_data=qr_data, **data,
+            created_by=request.user, **data,
         )
         AuditLog.objects.create(tenant=tenant, actor=request.user, action="LORRY_RECEIPT_ISSUED",
             object_type="LorryReceipt", object_id=str(receipt.id), metadata={"lr_number": receipt.lr_number, "order_id": str(order.id)})

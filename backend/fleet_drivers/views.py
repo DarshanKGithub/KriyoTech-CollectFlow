@@ -19,8 +19,9 @@ from .models import (
     DriverPayPolicy, DriverTripEarning, DriverSafetyEvent, DriverScoreCard,
     DriverBonus, FleetDriverViolation, FleetDriverAttendance,
     FleetDispatchChecklist, FleetDispatchChecklistTemplate, FleetDispatchChecklistItem,
-    FleetTripReschedule, FleetDispatchException,
+    FleetDispatchException,
 )
+from fleet_trips.models import FleetTripReschedule
 
 from .serializers import (
     FleetDriverSerializer, DriverLeaveSerializer, DriverRestPeriodSerializer, FleetDriverScheduleSerializer,
