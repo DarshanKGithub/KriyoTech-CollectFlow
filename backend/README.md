@@ -37,22 +37,22 @@ backend/
 ### Fleet Domain (14 Sub-apps)
 Each sub-app is a bounded context with its own models, views, serializers, services, and tests:
 
-| App | Responsibility |
-|-----|----------------|
-| `trips` | Trip lifecycle, dispatch, stops, manifests |
-| `vehicles` | Vehicle registry, maintenance, tyres, workshops |
-| `drivers` | Driver profiles, schedules, payroll, safety |
-| `tracking` | GPS, geofencing, real-time location |
-| `compliance` | Documents, permits, fitness, PUC |
-| `billing` | Contracts, invoices, collections, revenue |
-| `fuel` | Fuel indents, wallets, FASTag, fuel cards |
-| `marketplace` | Loads, bids, shippers, transporters |
-| `ev` | EV charging, battery health, range |
-| `cold_chain` | Temperature monitoring, excursions |
-| `insurance` | Policies, claims, settlements |
-| `predictive` | ML predictions, sensor readings |
-| `carbon` | Emissions tracking, green routing |
-| `market_truck` | Owner-operator management |
+| App | Responsibility | Branch | Team |
+|-----|----------------|--------|------|
+| `trips` | Trip lifecycle, dispatch, stops, manifests | `feature/extract-trips-domain` | Dispatch |
+| `vehicles` | Vehicle registry, maintenance, tyres, workshops | `feature/extract-vehicles-domain` | Fleet Ops |
+| `drivers` | Driver profiles, schedules, payroll, safety | `feature/extract-drivers-domain` | HR/Payroll |
+| `tracking` | GPS, geofencing, real-time location | `feature/extract-tracking-domain` | IoT/Tracking |
+| `compliance` | Documents, permits, fitness, PUC | `feature/extract-compliance-domain` | Compliance |
+| `billing` | Contracts, invoices, collections, revenue | `feature/extract-billing-domain` | Finance/AR |
+| `fuel` | Fuel indents, wallets, FASTag, fuel cards | `feature/extract-fuel-domain` | Finance/Ops |
+| `marketplace` | Loads, bids, shippers, transporters | `feature/extract-marketplace-domain` | Business Dev |
+| `ev` | EV charging, battery health, range | `feature/extract-ev-domain` | Sustainability |
+| `cold_chain` | Temperature monitoring, excursions | `feature/extract-cold-chain-domain` | Specialized |
+| `insurance` | Policies, claims, settlements | `feature/extract-insurance-domain` | Risk |
+| `predictive` | ML predictions, sensor readings | `feature/extract-predictive-domain` | Data Science |
+| `carbon` | Emissions tracking, green routing | `feature/extract-carbon-domain` | Sustainability |
+| `market_truck` | Owner-operator management | `feature/extract-market-truck-domain` | Owner-Ops |
 
 ### Other Domains
 - **Finance**: Invoices, Payments, Ledger, Settlements, Tax, Budgets
@@ -249,6 +249,52 @@ spec:
 - **Readiness**: `GET /api/v1/health/ready`
 - **Full**: `GET /api/v1/health/full`
 - **Metrics**: `GET /metrics` (Prometheus)
+
+## Team Workflow & Branching Strategy
+
+Each team works on their own feature branch, ensuring zero conflicts:
+
+```bash
+# Team Dispatch - works on trips & dispatch
+git checkout feature/extract-trips-domain
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+
+# Team Fleet Ops - works on vehicles & maintenance
+git checkout feature/extract-vehicles-domain
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+
+# Team HR/Payroll - works on drivers & payroll
+git checkout feature/extract-drivers-domain
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+
+# Team IoT/Tracking - works on GPS & geofencing
+git checkout feature/extract-tracking-domain
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+
+# Team Compliance - works on documents & AIS140
+git checkout feature/extract-compliance-domain
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+
+# Team Finance/AR - works on billing & invoices
+git checkout feature/extract-billing-domain
+# ... make changes, commit, push ...
+# Create PR → review → merge to main
+```
+
+### Keeping Branches in Sync
+
+```bash
+# Rebase onto main regularly to avoid conflicts
+git checkout feature/extract-trips-domain
+git fetch origin
+git rebase origin/main
+git push --force-with-lease
+```
 
 ## Contributing
 
