@@ -824,34 +824,27 @@ def _ai_request(request):
     return _read_ai_response(raw)
 
 
-def _openai_invoice_review(model, invoice_data):
-    api_key = os.getenv("OPENAI_API_KEY", "")
-    if not api_key: raise RuntimeError("AI review is not configured. Set OPENAI_API_KEY on the backend.")
-    payload = {"model": model, "store": False, "max_output_tokens": 1200, "input": [
-        {"role": "system", "content": AI_REVIEW_INSTRUCTIONS},
-        {"role": "user", "content": "Review this invoice metadata and return JSON suggestions only: " + json.dumps(invoice_data, ensure_ascii=False)},
-    ], "text": {"format": {"type": "json_schema", "name": "invoice_review", "strict": True, "schema": AI_REVIEW_SCHEMA}}}
-    request = urllib.request.Request("https://api.openai.com/v1/responses", data=json.dumps(payload).encode("utf-8"), headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, method="POST")
+def _nvidia_invoice_review(model, invoice_data):
+    api_key = os.getenv("NVIDIA_API_KEY", "").strip()
+    if not api_key: raise RuntimeError("AI review is not configured. Set NVIDIA_API_KEY on the backend.")
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": AI_REVIEW_INSTRUCTIONS},
+            {"role": "user", "content": "Review this invoice metadata and return JSON suggestions only: " + json.dumps(invoice_data, ensure_ascii=False)}
+        ],
+        "max_tokens": 1200,
+        "temperature": 0.1,
+        "response_format": {"type": "json_object"}
+    }
+    if model.startswith("nvidia/nemotron-3-"):
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+    request = urllib.request.Request("https://integrate.api.nvidia.com/v1/chat/completions", data=json.dumps(payload).encode("utf-8"), headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, method="POST")
     result = _ai_request(request)
-    if result.get("status") != "completed": raise RuntimeError("AI provider did not complete the review; no decision was made")
-    text = next((part.get("text", "") for item in result.get("output", []) for part in item.get("content", []) if part.get("type") == "output_text"), "")
-    if not text: raise RuntimeError("AI provider returned no review suggestions")
-    return _parse_ai_suggestions(text)
-
-
-def _gemini_invoice_review(model, invoice_data):
-    api_key = os.getenv("GEMINI_API_KEY", "")
-    if not api_key: raise RuntimeError("AI review is not configured. Set GEMINI_API_KEY on the backend.")
-    payload = {"systemInstruction": {"parts": [{"text": AI_REVIEW_INSTRUCTIONS}]},
-        "contents": [{"role": "user", "parts": [{"text": "Review this invoice metadata and return JSON suggestions only: " + json.dumps(invoice_data, ensure_ascii=False)}]}],
-        "generationConfig": {"responseMimeType": "application/json", "responseSchema": AI_REVIEW_SCHEMA, "maxOutputTokens": 1200}}
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
-    request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"x-goog-api-key": api_key, "Content-Type": "application/json"}, method="POST")
-    result = _ai_request(request)
-    candidates = result.get("candidates") or []
-    if not candidates or candidates[0].get("finishReason") not in (None, "STOP"):
+    choices = result.get("choices") or []
+    if not choices:
         raise RuntimeError("AI provider did not complete the review; no invoice decision was made")
-    text = next((part.get("text", "") for part in candidates[0].get("content", {}).get("parts", []) if isinstance(part.get("text"), str)), "")
+    text = choices[0].get("message", {}).get("content", "")
     if not text: raise RuntimeError("AI provider returned no review suggestions")
     return _parse_ai_suggestions(text)
 
@@ -864,33 +857,26 @@ def _parse_ai_suggestions(text):
 
 
 def _ai_review_provider_config(provider):
-    if provider == "gemini": return bool(os.getenv("GEMINI_API_KEY")), settings.GEMINI_MODEL, _gemini_invoice_review
-    return bool(os.getenv("OPENAI_API_KEY")), settings.OPENAI_MODEL, _openai_invoice_review
-
-
-def _default_ai_review_provider():
-    if os.getenv("OPENAI_API_KEY"): return "openai"
-    if os.getenv("GEMINI_API_KEY"): return "gemini"
-    return "openai"
+    if provider == "nvidia": return bool(os.getenv("NVIDIA_API_KEY", "").strip()), settings.NVIDIA_MODEL, _nvidia_invoice_review
+    raise RuntimeError(f"AI review provider '{provider}' is not supported")
 
 
 class AIReviewSettings(APIView):
     permission_classes = [HasTenantMembership]
     def get(self, request):
-        provider = request.tenant.settings.get("ai_review_provider", _default_ai_review_provider())
+        provider = "nvidia"
         configured, model, _ = _ai_review_provider_config(provider)
-        providers = {name: {"configured": _ai_review_provider_config(name)[0], "model": _ai_review_provider_config(name)[1]} for name in ("openai", "gemini")}
+        providers = {name: {"configured": _ai_review_provider_config(name)[0], "model": _ai_review_provider_config(name)[1]} for name in ("nvidia",)}
         return Response({"enabled": bool(request.tenant.settings.get("ai_review_enabled", False)), "provider": provider, "provider_configured": configured, "model": model, "providers": providers, "can_configure": request.membership.role == "OWNER", "processing": "Invoice metadata is sent to the selected AI provider only when a finance user explicitly requests a review and confirms external processing."})
     def patch(self, request):
         if request.membership.role != "OWNER": return Response({"error": "Owner role required"}, status=403)
         if not set(request.data).issubset({"enabled", "provider"}) or not request.data: return Response({"error": "Send enabled and/or provider"}, status=400)
         if "enabled" in request.data and not isinstance(request.data["enabled"], bool): return Response({"error": "enabled must be a boolean"}, status=400)
-        provider = request.data.get("provider", request.tenant.settings.get("ai_review_provider", _default_ai_review_provider()))
-        if provider not in ("openai", "gemini"): return Response({"error": "provider must be openai or gemini"}, status=400)
+        provider = request.data.get("provider", "nvidia")
+        if provider not in ("nvidia",): return Response({"error": "provider must be nvidia"}, status=400)
         configured, _, _ = _ai_review_provider_config(provider)
         if request.data.get("enabled") is True and not configured:
-            key_name = "GEMINI_API_KEY" if provider == "gemini" else "OPENAI_API_KEY"
-            return Response({"error": f"Set {key_name} on the backend before enabling AI review"}, status=409)
+            return Response({"error": "Set NVIDIA_API_KEY on the backend before enabling AI review"}, status=409)
         request.tenant.settings = {**request.tenant.settings, "ai_review_provider": provider, "ai_review_enabled": request.data.get("enabled", request.tenant.settings.get("ai_review_enabled", False))}; request.tenant.save(update_fields=["settings"])
         AuditLog.objects.create(tenant=request.tenant, actor=request.user, action="AI_REVIEW_SETTING_CHANGED", object_type="Tenant", object_id=str(request.tenant.id), metadata={"enabled": request.tenant.settings["ai_review_enabled"], "provider": provider})
         return Response({"enabled": request.tenant.settings["ai_review_enabled"], "provider": provider})
@@ -907,9 +893,9 @@ class AIInvoiceReview(APIView):
         if request.data.get("confirm_external_processing") is not True: return Response({"error": "Confirm that invoice metadata may be sent to the configured AI provider"}, status=400)
         invoice = Invoice.objects.filter(tenant=request.tenant, id=request.data.get("invoice_id")).select_related("vendor").prefetch_related("lines").first()
         if not invoice: return Response({"error": "Invoice not found"}, status=404)
-        provider = request.tenant.settings.get("ai_review_provider", _default_ai_review_provider())
+        provider = "nvidia"
         configured, model, review = _ai_review_provider_config(provider)
-        if not configured: return Response({"error": f"Set {'GEMINI_API_KEY' if provider == 'gemini' else 'OPENAI_API_KEY'} on the backend before requesting a review"}, status=503)
+        if not configured: return Response({"error": "Set NVIDIA_API_KEY on the backend before requesting a review"}, status=503)
         invoice_data = {"invoice_number": invoice.invoice_number, "supplier_name": invoice.supplier_name or (invoice.vendor.name if invoice.vendor_id else ""), "invoice_date": invoice.invoice_date.isoformat() if invoice.invoice_date else None, "due_date": invoice.due_date.isoformat() if invoice.due_date else None, "category": invoice.category, "taxable_total": str(invoice.taxable_total), "gst_total": str(invoice.gst_total), "tds_total": str(invoice.tds_total), "invoice_total": str(invoice.invoice_total), "lines": [{"description": line.description, "hsn_sac": line.hsn_sac, "quantity": str(line.quantity), "taxable_value": str(line.taxable_value), "gst_rate": str(line.gst_rate), "gst_amount": str(line.gst_amount)} for line in invoice.lines.all()[:50]]}
         try: results = review(model, invoice_data)
         except (RuntimeError, json.JSONDecodeError, KeyError, TypeError) as exc: return Response({"error": str(exc)}, status=503)

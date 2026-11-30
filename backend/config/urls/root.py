@@ -6,6 +6,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 from django.urls import include, path
+from config.workspace_registers import AccountingAccounts, AccountingJournal, WarehouseBalances, WarehouseItems, WarehouseLocations
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenBlacklistView
 from rest_framework.throttling import ScopedRateThrottle
 from urllib.parse import urlencode
@@ -130,6 +131,12 @@ urlpatterns = [
     
     # Legacy fleet URLs (current)
     path("api/v1/fleet/", include("fleet.urls")),
+    path("api/v1/warehouse/items", WarehouseItems.as_view()),
+    path("api/v1/commercial/", include("commercial.urls")),
+    path("api/v1/warehouse/locations", WarehouseLocations.as_view()),
+    path("api/v1/warehouse/balances", WarehouseBalances.as_view()),
+    path("api/v1/accounting/accounts", AccountingAccounts.as_view()),
+    path("api/v1/accounting/journal", AccountingJournal.as_view()),
     path("api/v1/fleet/trips/", include("fleet_trips.urls")),
     path("api/v1/fleet/vehicles/", include("fleet_vehicles.urls")),
     path("api/v1/fleet/drivers/", include("fleet_drivers.urls")),

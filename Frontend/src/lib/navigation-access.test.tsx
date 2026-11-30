@@ -18,6 +18,14 @@ describe("workspace navigation access", () => {
     expect(canShowNavigation("/fleet", null)).toBe(false);
     expect(canShowNavigation("/fleet", access({}))).toBe(false);
   });
+  it("shows Control Tower only with fleet access and filters its individual sections", () => {
+    const features = { control_tower: true, fleet_management: true, fleet_tracking: false, fleet_exceptions: true };
+    const menu = [{ href: "/control-tower", children: [{ href: "/control-tower/live-tracking" }, { href: "/control-tower/alerts" }] }];
+    expect(filterNavigation<Item>(menu, access(features, "FLEET"))[0].children).toEqual([{ href: "/control-tower/alerts", children: undefined }]);
+    expect(filterNavigation<Item>(menu, access({ ...features, control_tower: false }))).toEqual([]);
+    expect(filterNavigation<Item>(menu, access({ ...features, fleet_management: false }))).toEqual([]);
+    expect(filterNavigation<Item>(menu, access(features, "DRIVER"))).toEqual([]);
+  });
   it("removes the entire fleet group when fleet is disabled", () => {
     expect(filterNavigation<Item>([{ href: "/fleet", children: [{ href: "/fleet/trucks" }] }], access({ fleet_management: false }))).toEqual([]);
     expect(canShowNavigation("/fleet/trucks", access({ fleet_management: true }))).toBe(true);

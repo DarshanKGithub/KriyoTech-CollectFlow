@@ -15,8 +15,8 @@ test('adds a branch through the directory and switches the active branch', async
   await signIn(page);
   await page.goto('/branches');
   await expect(page.getByRole('heading', { name: 'Branches and access' })).toBeVisible();
-  await expect(page.getByText(/Main branch.*Default branch/)).toBeVisible();
-  const newBranch = { id: 'west', name: 'West depot', code: 'west', active: true, is_default: false };
+  await expect(page.getByRole('heading', { name: 'Main branch', exact: true })).toBeVisible();
+  const newBranch = { id: 'west', name: 'West depot', code: 'west', active: true, is_default: false, members: [] };
   api.reply('/branches', newBranch, { method: 'POST', status: 201 });
   api.reply('/branches', { branches: [newBranch] });
   await page.getByLabel('Branch name').fill(newBranch.name);
@@ -29,10 +29,11 @@ test('adds a branch through the directory and switches the active branch', async
 test('scopes invoice requests to the branch selected in the workspace header', async ({ page }) => {
   await signIn(page);
   await page.goto('/invoices');
+  await expect(page.getByRole('heading', { name: 'Supplier invoices' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch branch' }).click();
   const south = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/invoices/') && request.headers()['x-branch'] === 'south');
   await page.getByRole('menuitem', { name: /South depot/ }).click();
   await south;
-  await expect(page.getByRole('button', { name: 'Switch branch' })).toContainText('South depot');
+  await expect(page.getByRole('button', { name: 'Switch branch' })).toHaveAttribute('title', /South depot/);
   await expectNoPageOverflow(page);
 });

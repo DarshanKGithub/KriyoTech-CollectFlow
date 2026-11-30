@@ -84,3 +84,17 @@ def test_legacy_company_master_override_keeps_access_until_module_is_configured(
     assert entitlements_for(tenant)["features"]["fleet_fuel"]["enabled"] is True
     PlanFeature.objects.create(plan=plan, feature=Feature.objects.get(key="fleet_fuel"), enabled=False)
     assert entitlements_for(tenant)["features"]["fleet_fuel"]["enabled"] is False
+
+
+def test_control_tower_entitlement_inherits_fleet_and_respects_plan_settings(commercial):
+    _, _, tenant, plan = commercial
+    feature = Feature.objects.get(key="control_tower", solution_name="Transport")
+    assert entitlements_for(tenant)["features"][feature.key]["enabled"] is True
+
+    access = PlanFeature.objects.create(plan=plan, feature=feature, enabled=False)
+    assert entitlements_for(tenant)["features"][feature.key]["enabled"] is False
+
+    access.enabled = True
+    access.save(update_fields=["enabled"])
+    PlanFeature.objects.filter(plan=plan, feature__key="fleet_management").update(enabled=False)
+    assert entitlements_for(tenant)["features"][feature.key]["enabled"] is False

@@ -34,7 +34,7 @@ INSTALLED_APPS = [
     "tenants", "accounts", "vendors", "procurement", "documents", "invoices",
     "matching", "exceptions_app", "approvals", "exports_app", "audit", "notifications", "payments", "inbound_email", "operations", "communications", "phase3", "fleet", "fleet_trips", "fleet_vehicles", "admin_console", "erp", "settlements",
     "ledger",
-    "inventory",
+    "inventory", "commercial",
 ]
 MIDDLEWARE = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
@@ -460,9 +460,9 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 DOCUMENT_STORAGE = os.getenv("DOCUMENT_STORAGE", "local")
 EXTRACTION_PROVIDER = os.getenv("EXTRACTION_PROVIDER", "manual")
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:3000").rstrip("/")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
+NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+NVIDIA_EXTRACTION_MODEL = os.getenv("NVIDIA_EXTRACTION_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
 WEBHOOK_FERNET_KEY = os.getenv("WEBHOOK_FERNET_KEY", "")
 ERP_CREDENTIALS_KEY = os.getenv("ERP_CREDENTIALS_KEY", "")
 ERP_TRUSTED_ORIGINS = [origin.strip().rstrip("/") for origin in os.getenv("ERP_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
@@ -642,10 +642,8 @@ UPI_AUTO_CREATE_ENABLED = os.getenv("UPI_AUTO_CREATE_ENABLED", "true").lower() =
 UPI_DEFAULT_EXPIRY_DAYS = int(os.getenv("UPI_DEFAULT_EXPIRY_DAYS", "7"))
 
 # AI Services Settings
-AI_OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-AI_OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-AI_GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-AI_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+AI_NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
+AI_NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
 AI_USE_LOCAL_LLM = os.getenv("AI_USE_LOCAL_LLM", "false").lower() == "true"
 AI_LOCAL_LLM_URL = os.getenv("AI_LOCAL_LLM_URL", "http://localhost:11434")
 

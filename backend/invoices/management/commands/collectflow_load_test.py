@@ -91,8 +91,8 @@ class Command(BaseCommand):
             raise CommandError("Set a dedicated RAZORPAY_WEBHOOK_SECRET starting with loadtest- (at least 32 characters).")
         if settings.RAZORPAY_KEY_ID or settings.RAZORPAY_KEY_SECRET:
             raise CommandError("Leave Razorpay API credentials empty on the benchmark environment.")
-        if settings.EXTRACTION_PROVIDER not in {"manual", "gemini"}:
-            raise CommandError("Use manual or Gemini extraction on the benchmark environment.")
+        if settings.EXTRACTION_PROVIDER not in {"manual", "nvidia"}:
+            raise CommandError("Use manual or NVIDIA extraction on the benchmark environment.")
 
         plan, _ = Plan.objects.get_or_create(slug="collectflow-load-test", defaults={
             "name": "CollectFlow Load Test", "monthly_price": 10000, "invoice_limit": 10000, "is_public": False,

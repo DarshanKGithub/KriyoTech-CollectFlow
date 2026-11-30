@@ -10,8 +10,10 @@ Usage:
         # Automatically filters by user's assigned branches when branch_scope_enabled
 """
 
+from uuid import UUID
+
 from django.db.models import Q
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 
 def get_user_assigned_branches(request):
@@ -88,6 +90,23 @@ def validate_branch_access(request, branch_id, tenant):
         raise PermissionDenied("You do not have access to this branch.")
     
     return branch
+
+
+def get_selected_branch(request):
+    value = get_branch_from_request(request)
+    if not value:
+        return None
+    try:
+        branch_id = UUID(value)
+    except ValueError:
+        raise ValidationError({"branch": "Choose a valid branch."}) from None
+    return validate_branch_access(request, branch_id, request.tenant)
+
+
+def scope_to_selected_branch(queryset, request, branch_field="branch"):
+    queryset = apply_branch_filter(queryset, request, branch_field)
+    branch = get_selected_branch(request)
+    return queryset.filter(**{branch_field: branch}) if branch else queryset
 
 
 class BranchScopedViewSetMixin:

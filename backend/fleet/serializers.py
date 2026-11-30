@@ -104,10 +104,11 @@ class TransportOrderSerializer(serializers.ModelSerializer):
     customer_id = serializers.UUIDField(write_only=True)
     customer = serializers.SerializerMethodField()
     trip_id = serializers.SerializerMethodField()
+    quotation_reference = serializers.CharField(source="quotation.reference", read_only=True, default=None)
 
     class Meta:
         model = TransportOrder
-        fields = ["id", "order_number", "customer_id", "customer", "origin", "destination", "origin_latitude", "origin_longitude", "destination_latitude", "destination_longitude", "pickup_due_at", "delivery_due_at", "cargo_description", "required_vehicle_type", "load_quantity", "load_unit", "agreed_amount", "customer_reference", "status", "notes", "trip_id", "created_at", "updated_at"]
+        fields = ["id", "order_number", "customer_id", "customer", "origin", "destination", "origin_latitude", "origin_longitude", "destination_latitude", "destination_longitude", "pickup_due_at", "delivery_due_at", "cargo_description", "required_vehicle_type", "load_quantity", "load_unit", "agreed_amount", "customer_reference", "status", "notes", "trip_id", "quotation_reference", "created_at", "updated_at"]
         read_only_fields = ["id", "status", "trip_id", "created_at", "updated_at"]
 
     def get_customer(self, obj):
@@ -123,7 +124,12 @@ class TransportOrderSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         tenant = self.context["tenant"]
         customer_id = attrs.pop("customer_id", getattr(self.instance, "customer_id", None))
-        customer = FleetCustomer.objects.filter(tenant=tenant, id=customer_id, status=FleetCustomer.Status.ACTIVE).first()
+        customers = FleetCustomer.objects.filter(tenant=tenant, id=customer_id, status=FleetCustomer.Status.ACTIVE)
+        if request := self.context.get("request"):
+            from config.branch_scope import scope_to_selected_branch
+
+            customers = scope_to_selected_branch(customers, request)
+        customer = customers.first()
         if customer is None:
             raise serializers.ValidationError({"customer_id": "Choose an active customer in this workspace."})
         pickup = attrs.get("pickup_due_at", getattr(self.instance, "pickup_due_at", None))
@@ -134,7 +140,7 @@ class TransportOrderSerializer(serializers.ModelSerializer):
         if quantity is not None and quantity <= 0:
             raise serializers.ValidationError({"load_quantity": "Load quantity must be greater than zero."})
         amount = attrs.get("agreed_amount", getattr(self.instance, "agreed_amount", None))
-        if amount is not None and amount <= 0:
+        if amount is not None and (amount < 0 or (amount == 0 and not self.context.get("allow_zero_freight"))):
             raise serializers.ValidationError({"agreed_amount": "Agreed amount must be greater than zero."})
         attrs["customer"] = customer
         attrs["order_number"] = attrs.get("order_number", getattr(self.instance, "order_number", "")).strip().upper()

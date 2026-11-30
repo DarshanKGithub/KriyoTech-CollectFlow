@@ -54,8 +54,7 @@ This document lists all the secrets required for the CI/CD pipelines to work cor
 |-------------|-------------|---------|
 | `STAGING_DJANGO_SECRET_KEY` | Django secret key for staging | `django-insecure-...` |
 | `STAGING_POSTGRES_PASSWORD` | Staging database password | `staging-db-password` |
-| `STAGING_GEMINI_API_KEY` | Google Gemini API key | `AIzaSy...` |
-| `STAGING_OPENAI_API_KEY` | OpenAI API key | `sk-...` |
+| `STAGING_NVIDIA_API_KEY` | NVIDIA Nemotron API key | `nvapi-...` |
 | `STAGING_FIELD_ENCRYPTION_KEY` | Field encryption key | `base64-encoded-key` |
 | `STAGING_WEBHOOK_FERNET_KEY` | Webhook encryption key | `fernet-key...` |
 | `STAGING_RAZORPAY_KEY_SECRET` | Razorpay secret key | `rzp_test_...` |
@@ -76,8 +75,7 @@ This document lists all the secrets required for the CI/CD pipelines to work cor
 |-------------|-------------|---------|
 | `PROD_DJANGO_SECRET_KEY` | Django secret key for production | `django-insecure-...` |
 | `PROD_POSTGRES_PASSWORD` | Production database password | `prod-db-password` |
-| `PROD_GEMINI_API_KEY` | Google Gemini API key | `AIzaSy...` |
-| `PROD_OPENAI_API_KEY` | OpenAI API key | `sk-...` |
+| `PROD_NVIDIA_API_KEY` | NVIDIA Nemotron API key | `nvapi-...` |
 | `PROD_FIELD_ENCRYPTION_KEY` | Field encryption key | `base64-encoded-key` |
 | `PROD_WEBHOOK_FERNET_KEY` | Webhook encryption key | `fernet-key...` |
 | `PROD_RAZORPAY_KEY_SECRET` | Razorpay secret key | `rzp_live_...` |
@@ -92,7 +90,6 @@ This document lists all the secrets required for the CI/CD pipelines to work cor
 | `PROD_GOOGLE_MAPS_ROUTES_API_KEY` | Google Maps API key | `...` |
 | `PROD_FLEET_GPS_WEBHOOK_SECRET` | Fleet GPS webhook secret | `...` |
 | `PROD_FLEET_TRACCAR_FORWARD_SECRET` | Traccar forward secret | `...` |
-| `PROD_NEXTAUTH_SECRET` | NextAuth secret | `...` |
 
 ### S3 Storage
 | Secret Name | Description | Example |
@@ -140,13 +137,13 @@ Use **Environment secrets** for environment-specific values:
 ### Example: Staging Environment Secrets
 - `STAGING_DJANGO_SECRET_KEY`
 - `STAGING_POSTGRES_PASSWORD`
-- `STAGING_GEMINI_API_KEY`
+- `STAGING_NVIDIA_API_KEY`
 - etc.
 
 ### Example: Production Environment Secrets
 - `PROD_DJANGO_SECRET_KEY`
 - `PROD_POSTGRES_PASSWORD`
-- `PROD_GEMINI_API_KEY`
+- `PROD_NVIDIA_API_KEY`
 - etc.
 
 ---

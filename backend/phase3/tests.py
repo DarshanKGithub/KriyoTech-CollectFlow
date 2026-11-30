@@ -514,13 +514,13 @@ def test_ai_review_requires_workspace_enablement_and_human_review(monkeypatch, f
     from invoices.models import Invoice
     from audit.models import AuditLog
     tenant, _, client = finance_client
-    monkeypatch.setenv("OPENAI_API_KEY", "unit-test-openai-key")
+    monkeypatch.setenv("NVIDIA_API_KEY", "unit-test-nvidia-key")
     invoice = Invoice.objects.create(tenant=tenant, invoice_number="AI-1", invoice_total="250", status=Invoice.Status.APPROVAL_PENDING)
     path = "/api/v1/ai-review/suggestions"
     off = client.post(path, {"invoice_id": str(invoice.id), "confirm_external_processing": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
     assert off.status_code == 409
-    tenant.settings = {"ai_review_enabled": True, "ai_review_provider": "openai"}; tenant.save(update_fields=["settings"])
-    monkeypatch.setattr("phase3.views._openai_invoice_review", lambda model, data: [{"kind": "DOCUMENT_GAP", "title": "Check invoice reference", "rationale": "The reference field is empty.", "confidence": 0.78, "evidence_fields": ["invoice_number"]}])
+    tenant.settings = {"ai_review_enabled": True, "ai_review_provider": "nvidia"}; tenant.save(update_fields=["settings"])
+    monkeypatch.setattr("phase3.views._nvidia_invoice_review", lambda model, data: [{"kind": "DOCUMENT_GAP", "title": "Check invoice reference", "rationale": "The reference field is empty.", "confidence": 0.78, "evidence_fields": ["invoice_number"]}])
     unconfirmed = client.post(path, {"invoice_id": str(invoice.id), "confirm_external_processing": False}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
     assert unconfirmed.status_code == 400
     result = client.post(path, {"invoice_id": str(invoice.id), "confirm_external_processing": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
@@ -539,21 +539,21 @@ def test_ai_review_workspace_enablement_is_owner_only(monkeypatch, finance_clien
     response = client.patch("/api/v1/ai-review/settings", {"enabled": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
     assert response.status_code == 403
     user.memberships.filter(tenant=tenant).update(role="OWNER")
-    monkeypatch.setenv("OPENAI_API_KEY", "test-only")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-only")
     enabled = client.patch("/api/v1/ai-review/settings", {"enabled": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
     assert enabled.status_code == 200 and enabled.data["enabled"] is True
 
 
-def test_gemini_ai_review_uses_structured_output_and_api_key_header(monkeypatch):
+def test_nvidia_ai_review_uses_structured_output_and_api_key_header(monkeypatch):
     import json
     from phase3 import views
-    monkeypatch.setenv("GEMINI_API_KEY", "unit-test-gemini-key")
+    monkeypatch.setenv("NVIDIA_API_KEY", "unit-test-nvidia-key")
     captured = {}
     class FakeResponse:
         def __enter__(self): return self
         def __exit__(self, *_args): return False
         def read(self, _limit):
-            return json.dumps({"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": '{"suggestions": []}'}]}}]}).encode()
+            return json.dumps({"choices": [{"message": {"content": '{"suggestions": []}'}}]}).encode()
     def fake_urlopen(request, timeout):
         captured["url"] = request.full_url
         captured["headers"] = request.headers
@@ -561,11 +561,13 @@ def test_gemini_ai_review_uses_structured_output_and_api_key_header(monkeypatch)
         captured["timeout"] = timeout
         return FakeResponse()
     monkeypatch.setattr(views.urllib.request, "urlopen", fake_urlopen)
-    assert views._gemini_invoice_review("gemini-test-model", {"invoice_number": "G-1"}) == []
-    assert captured["url"].endswith("/models/gemini-test-model:generateContent")
-    assert captured["headers"]["X-goog-api-key"] == "unit-test-gemini-key"
-    assert captured["payload"]["generationConfig"]["responseMimeType"] == "application/json"
-    assert captured["payload"]["generationConfig"]["responseSchema"] == views.AI_REVIEW_SCHEMA
+    model = "nvidia/nemotron-3-ultra-550b-a55b"
+    assert views._nvidia_invoice_review(model, {"invoice_number": "G-1"}) == []
+    assert "integrate.api.nvidia.com/v1/chat/completions" in captured["url"]
+    assert captured["headers"]["Authorization"] == "Bearer unit-test-nvidia-key"
+    assert captured["payload"]["model"] == model
+    assert captured["payload"]["response_format"]["type"] == "json_object"
+    assert captured["payload"]["chat_template_kwargs"] == {"enable_thinking": False}
     assert captured["timeout"] == 30
 
 
@@ -573,16 +575,17 @@ def test_gemini_ai_review_uses_structured_output_and_api_key_header(monkeypatch)
 def test_ai_review_provider_is_owner_configurable_and_requires_selected_key(monkeypatch, finance_client):
     tenant, user, client = finance_client
     user.memberships.filter(tenant=tenant).update(role="OWNER")
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    unavailable = client.patch("/api/v1/ai-review/settings", {"provider": "gemini", "enabled": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert unavailable.status_code == 409 and "GEMINI_API_KEY" in unavailable.data["error"]
-    monkeypatch.setenv("GEMINI_API_KEY", "unit-test-gemini-key")
-    selected = client.patch("/api/v1/ai-review/settings", {"provider": "gemini", "enabled": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert selected.status_code == 200 and selected.data == {"enabled": True, "provider": "gemini"}
+    tenant.settings = {**tenant.settings, "ai_review_provider": "gemini"}
+    tenant.save(update_fields=["settings"])
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    unavailable = client.patch("/api/v1/ai-review/settings", {"enabled": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
+    assert unavailable.status_code == 409 and "NVIDIA_API_KEY" in unavailable.data["error"]
+    monkeypatch.setenv("NVIDIA_API_KEY", "unit-test-nvidia-key")
+    selected = client.patch("/api/v1/ai-review/settings", {"enabled": True}, format="json", HTTP_X_WORKSPACE=tenant.workspace_key)
+    assert selected.status_code == 200 and selected.data == {"enabled": True, "provider": "nvidia"}
     status = client.get("/api/v1/ai-review/settings", HTTP_X_WORKSPACE=tenant.workspace_key)
     assert status.data["provider_configured"] is True and status.data["model"]
-    assert status.data["providers"]["gemini"]["configured"] is True
+    assert status.data["providers"]["nvidia"]["configured"] is True
 
 
 @pytest.mark.django_db

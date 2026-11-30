@@ -98,7 +98,7 @@ export default function OnboardingPage() {
         setWorkspaceKey(data.workspace_key);
         setSuccess(t("Workspace created! Now select your plan."));
         setStep("plan");
-        await loadPlans();
+        await loadPlans(data.workspace_key);
       } else if (step === "plan") {
         const res = await apiFetch("/onboarding/plan", {
           method: "POST",
@@ -147,9 +147,9 @@ export default function OnboardingPage() {
     });
   };
 
-  const loadPlans = async () => {
-    if (!workspaceKey) return;
-    const res = await apiFetch(`/onboarding/plan?workspace_key=${workspaceKey}`);
+  const loadPlans = async (key: string) => {
+    if (!key) return;
+    const res = await apiFetch(`/onboarding/plan?workspace_key=${encodeURIComponent(key)}`);
     if (res.ok) {
       const data = await res.json();
       setPlans(data.plans);
@@ -196,11 +196,10 @@ export default function OnboardingPage() {
   return (
     <UiMain className="min-h-screen bg-[#F5F7F5] px-5 py-10">
       <UiBox className="max-w-2xl mx-auto">
-        {/* Progress Stepper */}
-        <UiBox className="mb-8" role="navigation" aria-label={t("Onboarding progress")}>
-          {mounted && (
-            <UiTabs orientation="horizontal" value={step} onChange={() => {}}>
-              <UiTabList aria-label={t("Onboarding steps")}>
+        {mounted && (
+          <UiTabs value={step}>
+            <UiBox className="mb-8" role="navigation" aria-label={t("Onboarding progress")}>
+              <UiTabList className="flex h-auto flex-wrap justify-start" aria-label={t("Onboarding steps")}>
                 {STEPS.map((s, i) => (
                   <UiTab key={s.key} value={s.key} disabled aria-current={i === STEPS.findIndex(st => st.key === step) ? "step" : undefined}>
                     <UiBox className="flex items-center gap-2">
@@ -210,12 +209,7 @@ export default function OnboardingPage() {
                   </UiTab>
                 ))}
               </UiTabList>
-            </UiTabs>
-          )}
-        </UiBox>
-
-        {mounted && (
-          <>
+            </UiBox>
             {/* Step Content */}
             <UiSection className="rounded-2xl border border-line bg-white p-6 shadow-card">
               {error && <UiAlert role="alert" className="mb-4 text-sm bg-rose-50 border-rose-200 text-rose-800">{error}</UiAlert>}
@@ -476,7 +470,7 @@ export default function OnboardingPage() {
             </UiForm>
           </UiTabPanel>
         </UiSection>
-      </>
+      </UiTabs>
       )}
         
         {/* Already have account? */}

@@ -53,7 +53,7 @@ const SOLUTION_DESCRIPTIONS: Record<string, string> = {
   Finance: "Payments & banking — FASTag, fuel cards, UPI virtual accounts, bank payouts, reconciliation.",
 };
 
-const FEATURE_DETAILS: Record<string, { description: string; useCase: string; dependencies?: string[]; tags?: string[] }> = {
+export const FEATURE_DETAILS: Record<string, { description: string; useCase: string; dependencies?: string[]; tags?: string[]; solution_name?: string }> = {
   // InvoiceFlow
   invoice_upload: { description: "Upload supplier invoices via drag-drop, email, or API.", useCase: "Digitize paper invoices for processing." },
   ai_extraction: { description: "AI-powered OCR extracts header, line items, and tax details from PDFs/images.", useCase: "Eliminate manual data entry; 95%+ accuracy on standard invoices." },
@@ -92,6 +92,7 @@ const FEATURE_DETAILS: Record<string, { description: string; useCase: string; de
 
   // Transport
   fleet_management: { description: "Master gate for all fleet features. Enables vehicle/driver master data.", useCase: "Required parent feature for any fleet functionality.", dependencies: [] },
+  control_tower: { description: "Logistics Control Tower: live fleet tracking, exception management, alerts, actions, predictive analytics.", useCase: "Centralized command center for transportation operations.", solution_name: "Transport", dependencies: ["fleet_management"] },
   fleet_tracking: { description: "Real-time GPS tracking, location history, geofence alerts, route deviation.", useCase: "Live visibility of all vehicles; trip replay for disputes." },
   fleet_geofencing: { description: "Create geofences (yards, client sites, fuel stations) with entry/exit alerts.", useCase: "Automate arrival/departure logging; prevent unauthorized use." },
   fleet_dispatch: { description: "AI-powered dispatch recommendations, load-vehicle matching, route optimization.", useCase: "Reduce empty runs; maximize vehicle utilization." },

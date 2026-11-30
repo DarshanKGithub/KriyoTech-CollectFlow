@@ -10,7 +10,7 @@ test('loads the invoice list and sends the selected status and search filters', 
   await page.getByLabel('Status', { exact: true }).selectOption('APPROVED');
   const search = page.waitForRequest(request => {
     const url = new URL(request.url());
-    return url.pathname.endsWith('/invoices/') && url.searchParams.get('q') === 'invoice-42';
+    return url.pathname.endsWith('/invoices/') && url.searchParams.get('search') === 'invoice-42';
   });
   await page.getByRole('textbox', { name: 'Search invoices' }).fill('invoice-42');
   expect(new URL((await search).url()).searchParams.get('status')).toBe('APPROVED');

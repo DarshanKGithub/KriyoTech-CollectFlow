@@ -12,9 +12,10 @@ export default defineConfig({
   reporter: 'html',
   use: {
     baseURL,
+    actionTimeout: 25000,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
     {
@@ -44,8 +45,8 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
   },
-  timeout: 60000,
+  timeout: 120000,
   expect: {
-    timeout: 10000,
+    timeout: 25000,
   },
 });

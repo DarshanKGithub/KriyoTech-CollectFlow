@@ -123,6 +123,14 @@ export default function InvoiceQueue() {
         }
     }, [page, pageSize, search, statusFilter, ordering]);
     useEffect(() => { void load(); }, [load]);
+    useEffect(() => {
+        function refreshBranch() {
+            if (page > 0) setPage(0);
+            else void load();
+        }
+        window.addEventListener("kriyopay:branch-change", refreshBranch);
+        return () => window.removeEventListener("kriyopay:branch-change", refreshBranch);
+    }, [load, page]);
     async function upload(file: File, branchId: string): Promise<boolean> {
         setBusy("upload");
         setMessage("");
@@ -284,7 +292,7 @@ export default function InvoiceQueue() {
           <div className="flex w-full flex-wrap items-end gap-2 lg:w-auto">
             <UiLabel className="min-w-0 flex-1 text-xs">{t("Search invoices")}<UiInput className="mt-1 w-full" value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder={t("Invoice number, supplier, or PO")} maxLength={200}/>
             </UiLabel>
-            <UiLabel className="text-xs">{t("Status")}<UiSelect className="mt-1 block" value={statusFilter} onChange={event => { setPage(0); setStatusFilter(event.target.value); }}>
+            <UiLabel className="text-xs">{t("Status")}<UiSelect aria-label={t("Status")} className="mt-1 block" value={statusFilter} onChange={event => { setPage(0); setStatusFilter(event.target.value); }}>
                 <option value="">{t("All statuses")}</option><option value={reviewStatuses}>{t("Needs attention")}</option>
                 {Object.entries(invoiceStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </UiSelect>

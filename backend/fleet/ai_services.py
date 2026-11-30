@@ -43,20 +43,16 @@ logger = logging.getLogger("fleet.ai")
 
 @dataclass
 class AIConfig:
-    openai_api_key: str = ""
-    openai_model: str = "gpt-4o-mini"
-    gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash-lite"
+    nvidia_api_key: str = ""
+    nvidia_model: str = "nvidia/nemotron-3-ultra-550b-a55b"
     use_local_llm: bool = False
     local_llm_url: str = "http://localhost:11434"
 
     @classmethod
     def from_env(cls) -> "AIConfig":
         return cls(
-            openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip(),
-            openai_model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-            gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
-            gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            nvidia_api_key=os.environ.get("NVIDIA_API_KEY", "").strip(),
+            nvidia_model=os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b"),
             use_local_llm=os.environ.get("AI_USE_LOCAL_LLM", "false").lower() == "true",
             local_llm_url=os.environ.get("AI_LOCAL_LLM_URL", "http://localhost:11434").rstrip("/"),
         )
@@ -67,7 +63,7 @@ class AIConfig:
 # =============================================================================
 
 class LLMClient:
-    """Unified LLM client supporting OpenAI, Gemini, and local LLMs."""
+    """Unified LLM client supporting NVIDIA Nemotron and local LLMs."""
 
     def __init__(self, config: AIConfig):
         self._cfg = config
@@ -76,16 +72,14 @@ class LLMClient:
         """Generate completion from LLM."""
         if self._cfg.use_local_llm:
             return self._local_complete(prompt, system_prompt, max_tokens, temperature)
-        elif self._cfg.openai_api_key:
-            return self._openai_complete(prompt, system_prompt, max_tokens, temperature)
-        elif self._cfg.gemini_api_key:
-            return self._gemini_complete(prompt, system_prompt, max_tokens, temperature)
+        elif self._cfg.nvidia_api_key:
+            return self._nvidia_complete(prompt, system_prompt, max_tokens, temperature)
         else:
             raise ValueError("No LLM provider configured")
 
-    def _openai_complete(self, prompt: str, system_prompt: str, max_tokens: int, temperature: float) -> str:
+    def _nvidia_complete(self, prompt: str, system_prompt: str, max_tokens: int, temperature: float) -> str:
         payload = {
-            "model": self._cfg.openai_model,
+            "model": self._cfg.nvidia_model,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
@@ -93,12 +87,14 @@ class LLMClient:
             "max_tokens": max_tokens,
             "temperature": temperature,
         }
+        if self._cfg.nvidia_model.startswith("nvidia/nemotron-3-"):
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
+            "https://integrate.api.nvidia.com/v1/chat/completions",
             data=data,
             headers={
-                "Authorization": f"Bearer {self._cfg.openai_api_key}",
+                "Authorization": f"Bearer {self._cfg.nvidia_api_key}",
                 "Content-Type": "application/json",
             },
             method="POST",
@@ -108,33 +104,7 @@ class LLMClient:
                 result = json.loads(resp.read().decode("utf-8"))
                 return result["choices"][0]["message"]["content"]
         except Exception as exc:
-            logger.error("OpenAI completion failed: %s", exc)
-            raise
-
-    def _gemini_complete(self, prompt: str, system_prompt: str, max_tokens: int, temperature: float) -> str:
-        payload = {
-            "contents": [
-                {"role": "user", "parts": [{"text": f"{system_prompt}\n\n{prompt}"}]}
-            ],
-            "generationConfig": {
-                "maxOutputTokens": max_tokens,
-                "temperature": temperature,
-            },
-        }
-        data = json.dumps(payload).encode("utf-8")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self._cfg.gemini_model}:generateContent?key={self._cfg.gemini_api_key}"
-        req = urllib.request.Request(
-            url,
-            data=data,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                result = json.loads(resp.read().decode("utf-8"))
-                return result["candidates"][0]["content"]["parts"][0]["text"]
-        except Exception as exc:
-            logger.error("Gemini completion failed: %s", exc)
+            logger.error("NVIDIA completion failed: %s", exc)
             raise
 
     def _local_complete(self, prompt: str, system_prompt: str, max_tokens: int, temperature: float) -> str:

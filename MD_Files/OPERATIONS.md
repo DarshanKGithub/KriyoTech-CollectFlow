@@ -4,7 +4,7 @@
 
 For local development, run Next.js and Django directly on the host and connect them to PostgreSQL 18 and Redis services. Container workflows are deferred. Production can run Next.js and Django behind HTTPS with managed PostgreSQL 18+, Redis, and private S3-compatible storage. Inject secrets at runtime. Run migrations as a controlled release step and health-check the API, database, Redis, and Celery worker.
 
-Invoice extraction is queued automatically when a document-backed invoice arrives if `EXTRACTION_PROVIDER` is configured to a provider such as `gemini`. Run a Celery worker continuously alongside Redis (`python -m celery -A config worker -P solo -l info` from `backend`). If no worker is consuming the queue, new invoices may remain in `EXTRACTING`; monitor worker availability and queue depth. Extraction results always require human review.
+Invoice extraction is queued automatically when a document-backed invoice arrives if `EXTRACTION_PROVIDER` is configured to a provider such as `nvidia`. Run a Celery worker continuously alongside Redis (`python -m celery -A config worker -P solo -l info` from `backend`). If no worker is consuming the queue, new invoices may remain in `EXTRACTING`; monitor worker availability and queue depth. Extraction results always require human review.
 
 ## Backups and recovery
 

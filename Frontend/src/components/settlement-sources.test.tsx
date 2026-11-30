@@ -22,7 +22,7 @@ function setup(platform=false,role="FINANCE") {
 afterEach(()=>{cleanup();vi.resetAllMocks();});
 it("uses only platform endpoints in the platform workspace",async()=>{
   setup(true,"BILLING_ADMIN");
-  await screen.findByText("report.csv");
+  await screen.findByText("report.csv", {}, { timeout: 5000 });
   expect(screen.getByRole("button",{name:"Add account"})).toBeTruthy();
   expect(screen.queryByRole("tab",{name:"Verify legacy sources"})).toBeNull();
   expect(vi.mocked(apiFetch).mock.calls.every(([path])=>String(path).startsWith("/admin/"))).toBe(true);

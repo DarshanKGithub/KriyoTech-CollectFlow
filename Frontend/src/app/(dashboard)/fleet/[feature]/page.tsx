@@ -8,6 +8,7 @@ const fleetFeatures: Record<string, {
     title: string;
 }> = {
     trucks: { title: "Trucks & drivers" },
+    drivers: { title: "Drivers" },
     "create-trip": { title: "Create a trip" },
     "trip-reports": { title: "Trip reports" },
     "driver-salaries": { title: "Driver salary" },

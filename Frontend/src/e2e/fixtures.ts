@@ -6,13 +6,14 @@ export const password = 'BrowserTest!2026';
 
 const workspace = { tenant: 'Example Logistics', workspace_key: 'example-logistics', role: 'OWNER' };
 const features = Object.fromEntries([
-  'fleet_management', 'fleet_assets', 'fleet_tracking', 'fleet_dispatch', 'fleet_trips',
+  'invoice_upload', 'approval_workflow', 'payment_tracking', 'po_grn_matching', 'advanced_reports', 'api_access',
+  'ai_copilot', 'control_tower', 'fleet_management', 'fleet_assets', 'fleet_tracking', 'fleet_dispatch', 'fleet_trips',
   'fleet_orders', 'fleet_reports', 'fleet_documents', 'fleet_exceptions', 'fleet_fuel',
   'fleet_maintenance', 'fleet_customer_billing', 'fleet_driver_finance', 'fleet_portal',
 ].map(key => [key, { enabled: true }]));
 const branches = [
-  { id: 'main', name: 'Main branch', code: 'main', active: true, is_default: true },
-  { id: 'south', name: 'South depot', code: 'south', active: true, is_default: false },
+  { id: 'main', name: 'Main branch', code: 'main', active: true, is_default: true, members: [] },
+  { id: 'south', name: 'South depot', code: 'south', active: true, is_default: false, members: [] },
 ];
 const fleet = {
   active_vehicles: 1, active_drivers: 1, trips_in_progress: 0, trips_awaiting_review: 0,
@@ -40,12 +41,13 @@ type FixtureApi = {
 export const test = base.extend<{ api: FixtureApi }>({
   api: [async ({ page }, use) => {
     const replies = new Map<string, Reply>();
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
     const reads: Record<string, unknown> = {
       '/auth/workspaces': [workspace],
       '/auth/me': { ...workspace, email: ownerEmail, name: 'Example Owner', entitlements: { features } },
       '/dashboard/summary': { by_status: {}, monthly_volume: 0, pending_approvals: 0, exceptions: 0 },
       '/branches': { branches },
-      '/users': { members: [], invitations: [] },
+      '/users': [],
       '/invoices': { count: 0, results: [] },
       '/matching/settings': {},
       '/settings': { automatic_invoice_workflow_enabled: false, extraction_provider: 'manual' },
@@ -64,12 +66,17 @@ export const test = base.extend<{ api: FixtureApi }>({
       },
       '/admin/companies': companies,
       '/admin/plans': [],
-      '/admin/features': [],
+      '/admin/features': { features: [], plan_entitlements: [] },
       '/admin/subscriptions': [],
-      '/admin/payments': [],
+      '/admin/payments': { results: [] },
+      '/admin/refunds': [],
+      '/admin/razorpay/events': [],
       '/admin/audit-logs': [],
-      '/admin/whitelabel/config': {},
-      '/admin/whitelabel/domain-verifications': [],
+      '/admin/whitelabel/companies': { results: [{ id: 'company-1', name: workspace.tenant }] },
+      '/admin/whitelabel/company-1': {
+        tenant: 'company-1', company_name: workspace.tenant, primary_color: '#1F3D2B',
+        secondary_color: '#4A6B3D', domain_verifications: [], enabled_modules: [], hidden_modules: [],
+      },
       '/whitelabel/theme': {},
     };
     await page.route('**/api/v1/**', async route => {

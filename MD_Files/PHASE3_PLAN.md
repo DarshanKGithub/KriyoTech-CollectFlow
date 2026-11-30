@@ -53,9 +53,9 @@ Phase 3 extends the invoice control tower through supplier communication, compli
 
 ### 3.6 AI-assisted invoice review — first opt-in slice
 
-**Delivered in this increment:** optional OpenAI Responses API and Google Gemini `generateContent` adapters using structured JSON output, owner-only provider selection and workspace enablement, finance user per-request confirmation, metadata-only sharing (no uploaded file), bounded request/output sizes, persisted evidence-labeled suggestions, and explicit keep/dismiss decisions. Suggestions never mutate invoice state or trigger another action. Keys stay backend-only in `OPENAI_API_KEY` or `GEMINI_API_KEY`; models can be set using `OPENAI_MODEL` or `GEMINI_MODEL`.
+**Delivered in this increment:** optional NVIDIA Nemotron 3 Ultra adapter using structured JSON output, owner-only provider selection and workspace enablement, finance user per-request confirmation, metadata-only sharing (no uploaded file), bounded request/output sizes, persisted evidence-labeled suggestions, and explicit keep/dismiss decisions. Suggestions never mutate invoice state or trigger another action. Keys stay backend-only in `NVIDIA_API_KEY`; models can be set using `NVIDIA_MODEL`.
 
-The response schema follows OpenAI's [Structured Outputs guidance](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses); model and account availability still depend on the user's OpenAI API account.
+The response schema follows NVIDIA's structured output format; model and account availability depend on the user's NVIDIA API account.
 
 **Still needed:** duplicate-payment and delay prediction, cash forecast, natural-language search, month-end assistant and reviewable matching recommendations, eval sets/accuracy monitoring, provider retention/legal review, and other provider adapters. The model-reported confidence is uncalibrated.
 

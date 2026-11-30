@@ -40,6 +40,7 @@ FLEET_FEATURES = (
     ("fleet_return_loads", "Return loads & bookings", "Transport"),
     ("fleet_docks", "Dock scheduling & detention", "Transport"),
     ("fleet_exceptions", "Alerts & exception management", "Transport"),
+    ("control_tower", "Control Tower", "Transport"),
     ("fleet_portal", "Customer shipment portal", "Transport"),
     ("fleet_notifications", "Customer notifications", "Transport"),
     ("fleet_reports", "Operational reports & profitability", "Transport"),
@@ -99,7 +100,7 @@ FLEET_FEATURES = (
     ("payments", "Payment Processing", "Reconcile"),
     ("bank_reconciliation", "Bank Reconciliation", "Reconcile"),
 )
-FLEET_KEYS = {key for key, _, _ in FLEET_FEATURES if key.startswith("fleet_")}
+FLEET_KEYS = {key for key, _, _ in FLEET_FEATURES if key.startswith("fleet_") or key == "control_tower"}
 STARTING_MONTHLY_PRICES = {
     "invoice_upload": 19900,
     "ai_extraction": 49900,

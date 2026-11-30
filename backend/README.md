@@ -123,8 +123,7 @@ EMAIL_HOST=smtp.gmail.com
 EMAIL_HOST_USER=xxx
 EMAIL_HOST_PASSWORD=xxx
 
-OPENAI_API_KEY=sk-xxx
-GEMINI_API_KEY=xxx
+NVIDIA_API_KEY=nvapi-xxx
 ```
 
 ## Development

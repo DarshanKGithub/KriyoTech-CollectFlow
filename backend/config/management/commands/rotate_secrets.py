@@ -50,8 +50,7 @@ class Command(BaseCommand):
 
         if secret_type == "all":
             results["SENTRY_DSN"] = "<set-from-sentry-dashboard>"
-            results["OPENAI_API_KEY"] = "<set-from-openai-dashboard>"
-            results["GEMINI_API_KEY"] = "<set-from-google-ai-studio>"
+            results["NVIDIA_API_KEY"] = "<set-from-nvidia-ngc>"
             results["GOOGLE_GMAIL_CLIENT_FILE"] = "<path-to-gmail-oauth-client-json>"
             results["GOOGLE_SIGNIN_CLIENT_FILE"] = "<path-to-google-signin-client-json>"
             results["ZOHO_SMTP_APP_PASSWORD"] = "<zoho-smtp-app-password>"

@@ -112,6 +112,7 @@ LOCAL_APPS = [
     "fleet_tracking",
     "fleet_compliance",
     "fleet_billing",
+    "commercial",
     "fleet_fuel",
     "fleet_marketplace",
     "fleet_ev",
@@ -464,10 +465,9 @@ RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
 RAZORPAY_API_BASE_URL = os.getenv("RAZORPAY_API_BASE_URL", "https://api.razorpay.com/v1")
 
 # AI Services
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
+NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+NVIDIA_EXTRACTION_MODEL = os.getenv("NVIDIA_EXTRACTION_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
 
 # DRF Spectacular
 SPECTACULAR_SETTINGS = {

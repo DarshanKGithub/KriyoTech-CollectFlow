@@ -20,7 +20,7 @@ class Migration(migrations.Migration):
             name='AIReviewSuggestion',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('provider', models.CharField(default='openai', max_length=40)),
+                ('provider', models.CharField(default='nvidia', max_length=40)),
                 ('model', models.CharField(max_length=80)),
                 ('suggestion_type', models.CharField(max_length=32)),
                 ('title', models.CharField(max_length=180)),

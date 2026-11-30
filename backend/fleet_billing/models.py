@@ -29,6 +29,7 @@ class TransportOrder(models.Model):
     branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="transport_orders")
     order_number = models.CharField(max_length=64)
     customer = models.ForeignKey("fleet.FleetCustomer", on_delete=models.PROTECT, related_name="transport_orders")
+    quotation = models.OneToOneField("commercial.Quotation", null=True, blank=True, on_delete=models.PROTECT, related_name="transport_order")
     origin = models.CharField(max_length=180)
     destination = models.CharField(max_length=180)
     origin_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)

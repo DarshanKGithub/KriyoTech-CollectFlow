@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from accounts.models import Membership
+from config.branch_scope import scope_to_selected_branch
 from tenants.models import Branch
 from documents.models import Document
 from fleet_trips.models import FleetTrip
@@ -50,7 +51,8 @@ class TransportOrderCollection(APIView):
     permission_classes = [HasTenantMembership]
 
     def get(self, request):
-        orders = TransportOrder.objects.filter(tenant=request.tenant).select_related("customer", "branch").order_by("-created_at")
+        orders = scope_to_selected_branch(TransportOrder.objects.filter(tenant=request.tenant), request)
+        orders = orders.select_related("customer", "branch").order_by("-created_at")
         
         status_filter = request.query_params.get("status")
         if status_filter:
@@ -76,8 +78,11 @@ class TransportOrderCollection(APIView):
 class TransportOrderDetail(APIView):
     permission_classes = [HasTenantMembership]
 
+    def orders(self, request):
+        return scope_to_selected_branch(TransportOrder.objects.filter(tenant=request.tenant), request)
+
     def get(self, request, order_id):
-        order = get_object_or_404(TransportOrder.objects.select_related("customer", "branch"), tenant=request.tenant, id=order_id)
+        order = get_object_or_404(self.orders(request).select_related("customer", "branch"), id=order_id)
         return Response(TransportOrderSerializer(order).data)
 
     @transaction.atomic
@@ -85,7 +90,9 @@ class TransportOrderDetail(APIView):
         if request.membership.role not in EDIT_ROLES:
             return Response({"error": "Fleet edit permission required"}, status=403)
         
-        order = get_object_or_404(TransportOrder.objects.select_for_update(), tenant=request.tenant, id=order_id)
+        order = get_object_or_404(self.orders(request).select_for_update(), id=order_id)
+        if order.quotation_id:
+            return Response({"error": "Manage this quotation order through the transport workflow."}, status=409)
         serializer = TransportOrderSerializer(order, data=request.data, partial=True, context={"tenant": request.tenant})
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -96,7 +103,9 @@ class TransportOrderDetail(APIView):
         if request.membership.role != Membership.Role.OWNER:
             return Response({"error": "Only workspace owner can delete orders"}, status=403)
         
-        order = get_object_or_404(TransportOrder, tenant=request.tenant, id=order_id)
+        order = get_object_or_404(self.orders(request).select_for_update(), id=order_id)
+        if order.quotation_id:
+            return Response({"error": "This order is linked to an accepted quotation."}, status=409)
         if order.status != TransportOrder.Status.OPEN:
             return Response({"error": "Only open orders can be deleted"}, status=409)
         

@@ -6,9 +6,11 @@ import { Alert, Box, Button, ButtonBase, IconButton, InputAdornment, TextField, 
 import { UiForm, UiInput, UiSelect, UiTextarea } from "@/components/product-ui";
 import { ContentSkeleton } from "@/components/content-skeleton";
 import { useListPagination } from "@/components/list-pagination";
-import { FormEvent, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FormEvent, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import NextLink from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { WorkspaceAccessContext } from "@/components/workspace-access-context";
+import { commercialRequest, useCommercialWriteAccess, type QuoteDetail } from "@/features/commercial/workspace";
 import { apiFetch } from "@/lib/api";
 import { apiError, formatMoney } from "@/lib/finance";
 import { canShowNavigation } from "@/lib/navigation-access";
@@ -33,6 +35,7 @@ type Order = {
     load_unit: string;
     agreed_amount: string | null;
     customer_reference: string;
+    quotation_reference?: string | null;
     status: string;
     trip_id: string | null;
 };
@@ -67,9 +70,15 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
     </Box>;
 }
 
-export default function TransportOrdersPage() {
+function TransportOrders() {
     const { t } = useLanguage();
     const access = useContext(WorkspaceAccessContext);
+    const router = useRouter();
+    const params = useSearchParams();
+    const quotationId = params.get("quotation") ?? "";
+    const selectedOrder = params.get("order") ?? "";
+    const canConvert = useCommercialWriteAccess();
+    const canCreate = Boolean(access?.role && ["OWNER", "FINANCE", "FLEET", "PURCHASE"].includes(access.role));
     const mobileDialog = useMediaQuery("(max-width: 639px)");
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [orders, setOrders] = useState<Order[]>([]);
@@ -82,14 +91,22 @@ export default function TransportOrdersPage() {
     const [createOpen, setCreateOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
+    const [quotation, setQuotation] = useState<QuoteDetail | null>(null);
+    const [quotationError, setQuotationError] = useState("");
+    const registerRequest = useRef<AbortController | null>(null);
 
     const refresh = useCallback(async () => {
+        registerRequest.current?.abort();
+        const controller = new AbortController();
+        registerRequest.current = controller;
+        const options = { signal: controller.signal };
         setLoading(true);
         try {
-            const [customerResponse, orderResponse] = await Promise.all([apiFetch("/fleet/customers"), apiFetch("/fleet/orders")]);
+            const [customerResponse, orderResponse] = await Promise.all([apiFetch("/fleet/customers", options), apiFetch("/fleet/orders", options)]);
             if (!customerResponse.ok || !orderResponse.ok)
                 throw new Error("Orders could not be loaded. Check your workspace access and try again.");
             const [customerData, orderData] = await Promise.all([customerResponse.json(), orderResponse.json()]);
+            if (controller.signal.aborted) return;
             setCustomers(customerData);
             setOrders(orderData);
             setLoaded(true);
@@ -97,19 +114,72 @@ export default function TransportOrdersPage() {
         }
         catch (error) {
             const detail = error instanceof Error ? error.message : "Could not load orders. Try again.";
-            setLoadError(detail);
+            if (!controller.signal.aborted) setLoadError(detail);
         }
         finally {
-            setLoading(false);
+            if (!controller.signal.aborted) setLoading(false);
         }
     }, []);
 
-    useEffect(() => { void refresh(); }, [refresh]);
+    useEffect(() => {
+        void refresh();
+        return () => registerRequest.current?.abort();
+    }, [refresh]);
+
+    useEffect(() => {
+        setQuotation(null);
+        setQuotationError("");
+        if (!quotationId || !canConvert) return;
+        const controller = new AbortController();
+        commercialRequest<QuoteDetail>(`quotations/${encodeURIComponent(quotationId)}`, { signal: controller.signal })
+            .then(quote => {
+                if (controller.signal.aborted) return;
+                if (quote.transport_order) router.replace(`/fleet/orders?order=${quote.transport_order.id}`);
+                else if (quote.status !== "ACCEPTED") setQuotationError("Accept the quotation before creating its transport order.");
+                else {
+                    setQuotation(quote);
+                    setCreateError("");
+                    setCreateOpen(true);
+                }
+            })
+            .catch((failure: Error) => { if (!controller.signal.aborted) setQuotationError(failure.message); });
+        function resetBranch() {
+            controller.abort();
+            setCreateOpen(false);
+            router.replace("/fleet/orders");
+        }
+        window.addEventListener("kriyopay:branch-change", resetBranch);
+        return () => {
+            controller.abort();
+            window.removeEventListener("kriyopay:branch-change", resetBranch);
+        };
+    }, [quotationId, canConvert, router]);
+
+    useEffect(() => {
+        function resetRegister() {
+            setOrders([]);
+            setCustomers([]);
+            setLoaded(false);
+            setLoadError("");
+            setCreated(false);
+            setCreateOpen(false);
+            void refresh();
+        }
+        window.addEventListener("kriyopay:branch-change", resetRegister);
+        return () => window.removeEventListener("kriyopay:branch-change", resetRegister);
+    }, [refresh]);
 
     function openCreate() {
+        if (quotationId) router.replace("/fleet/orders");
+        setQuotation(null);
         setCreateError("");
         setCreated(false);
         setCreateOpen(true);
+    }
+
+    function closeCreate() {
+        setCreateOpen(false);
+        if (quotationId) router.replace("/fleet/orders");
     }
 
     async function createOrder(event: FormEvent<HTMLFormElement>) {
@@ -122,10 +192,19 @@ export default function TransportOrdersPage() {
         for (const key of ["pickup_due_at", "delivery_due_at", "load_quantity", "load_unit", "agreed_amount", "customer_reference", "cargo_description", "notes", "origin_latitude", "origin_longitude", "destination_latitude", "destination_longitude"])
             if (!raw[key]) delete raw[key];
         try {
-            const response = await apiFetch("/fleet/orders", { method: "POST", body: JSON.stringify(raw) });
-            const result = await response.json().catch(() => null);
-            if (!response.ok)
-                throw new Error(apiError(result, "Could not save this order. Check the required details and try again."));
+            if (quotation) {
+                const { customer_id, ...details } = raw;
+                const order = await commercialRequest<Order>(`quotations/${quotation.id}/order`, {
+                    method: "POST", body: JSON.stringify({ ...details, ...(customer_id === "quotation-customer" ? { create_customer: true } : { customer_id }) }),
+                });
+                clearFilters();
+                router.replace(`/fleet/orders?order=${order.id}`);
+            } else {
+                const response = await apiFetch("/fleet/orders", { method: "POST", body: JSON.stringify(raw) });
+                const result = await response.json().catch(() => null);
+                if (!response.ok)
+                    throw new Error(apiError(result, "Could not save this order. Check the required details and try again."));
+            }
             form.reset();
             setCreateOpen(false);
             setCreated(true);
@@ -140,16 +219,19 @@ export default function TransportOrdersPage() {
     }
 
     const activeCustomers = customers.filter(customer => customer.status === "ACTIVE");
+    const matchingCustomers = quotation ? activeCustomers.filter(customer => customer.name.toLowerCase() === quotation.company_name.toLowerCase()) : [];
+    const customerDefault = matchingCustomers.length === 1 ? matchingCustomers[0].id : "";
+    const canSubmit = Boolean(quotation || activeCustomers.length);
     const filteredOrders = useMemo(() => {
         const query = search.trim().toLowerCase();
         return orders.filter(order => {
             const matchesStatus = !statusFilter || (statusFilter === "MOVING" ? inProgress.has(order.status) : order.status === statusFilter);
-            const matchesSearch = !query || [order.order_number, order.customer.name, order.origin, order.destination, order.customer_reference, order.cargo_description]
+            const matchesSearch = !query || [order.order_number, order.customer.name, order.origin, order.destination, order.customer_reference, order.cargo_description, order.quotation_reference]
                 .some(value => value?.toLowerCase().includes(query));
-            return matchesStatus && matchesSearch;
+            return (!selectedOrder || selectedOrder === order.id) && matchesStatus && matchesSearch;
         });
-    }, [orders, search, statusFilter]);
-    const pagination = useListPagination(filteredOrders, statusFilter + ":" + search, "Transport orders pagination");
+    }, [orders, search, statusFilter, selectedOrder]);
+    const pagination = useListPagination(filteredOrders, statusFilter + ":" + search + ":" + selectedOrder, "Transport orders pagination");
     const summaries = [
         { filter: "", label: "All orders", value: orders.length, icon: ClipboardList },
         { filter: "OPEN", label: "Ready for dispatch", value: orders.filter(order => order.status === "OPEN").length, icon: Truck, attention: true },
@@ -181,12 +263,17 @@ export default function TransportOrdersPage() {
                 <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", sm: "2rem" }, fontWeight: 750, letterSpacing: "-.035em", lineHeight: 1.15 }}>{t("Transport orders")}</Typography>
                 <Typography sx={{ mt: .5, fontSize: ".875rem", color: "#D7E9DC" }}>{t("Create customer bookings and track pickup, delivery, and agreed freight.")}</Typography>
             </Box>
-            <Button type="button" onClick={openCreate} variant="contained" disabled={!loaded || saving} startIcon={<Plus size={17} aria-hidden />}
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+            {canConvert && <Button component={NextLink} href="/quotations?status=ACCEPTED" variant="outlined" sx={{ color: "#FFFFFF", borderColor: "#A7C5B3" }}>
+                {t("Create from quotation")}
+            </Button>}
+            {canCreate && <Button type="button" onClick={openCreate} variant="contained" disabled={!loaded || saving} startIcon={<Plus size={17} aria-hidden />}
                 sx={{
                     flexShrink: 0, minHeight: 42, bgcolor: "#ECF4E9", color: "#193B2B",
                     "&:hover": { bgcolor: "#D7EBDD" }, "&.Mui-focusVisible": { outlineColor: "#FFFFFF" },
                     "&.Mui-disabled": { bgcolor: "#D7E9DC", color: "#395849" },
-                }}>{t("Create order")}</Button>
+                }}>{t("Create order")}</Button>}
+            </Box>
         </Box>
 
         <Box component="section" aria-label={t("Filter orders by stage")} sx={{
@@ -218,6 +305,7 @@ export default function TransportOrdersPage() {
         </Box>
 
         {created && <Alert severity="success" onClose={() => setCreated(false)}>{t("Order created and ready for dispatch.")}</Alert>}
+        {quotationError && <Alert severity="warning"><ProviderMessage message={quotationError} /></Alert>}
         {loadError && <Alert severity="warning"><ProviderMessage message={loadError} />{loaded ? t(" Showing the previously loaded orders.") : ""}</Alert>}
 
         <Box component="section" aria-labelledby="order-register-heading" aria-busy={loading} sx={{
@@ -232,8 +320,11 @@ export default function TransportOrdersPage() {
                             {count.format(filteredOrders.length)} {filteredOrders.length === 1 ? t("order") : t("orders")}{hasFilters ? t(" match your filters") : t(" in this workspace")}
                         </Typography>}
                     </Box>
+                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: .5 }}>
+                    {selectedOrder && <Button component={NextLink} href="/fleet/orders" size="small" onClick={clearFilters}>{t("Show all orders")}</Button>}
                     <Button type="button" size="small" onClick={() => void refresh()} disabled={loading || saving}
                         startIcon={<RefreshCw size={15} aria-hidden />}>{loading ? t("Refreshing…") : t("Refresh")}</Button>
+                    </Box>
                 </Box>
                 <Box sx={{
                     display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(190px, 24%)" },
@@ -290,6 +381,9 @@ export default function TransportOrdersPage() {
                                     <Typography variant="caption" color="text.secondary">
                                         {order.customer.name}{order.cargo_description && " · " + order.cargo_description}{order.customer_reference && " · Ref " + order.customer_reference}
                                     </Typography>
+                                    {order.quotation_reference && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                                        {t("Quotation")} {order.quotation_reference}
+                                    </Typography>}
                                 </Box>
                             </Box>
                             <Box sx={{ minWidth: 0, alignSelf: "start" }}>
@@ -327,18 +421,20 @@ export default function TransportOrdersPage() {
                 {pagination.controls}
             </> : <Box sx={{ textAlign: "center", px: 2, py: { xs: 3, sm: 4 }, borderTop: "1px solid", borderColor: "divider" }}>
                 <Box sx={{ mx: "auto", display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: 1.5, bgcolor: "#E8F1E8", color: "#234A37" }}><ClipboardList size={21} aria-hidden /></Box>
-                <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>{!loaded ? t("Orders unavailable") : hasFilters ? t("No matching orders") : t("No orders yet")}</Typography>
-                {loaded && hasFilters ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>{t("Clear filters")}</Button> : loaded && <>
+                <Typography component="h3" sx={{ mt: 1, fontWeight: 700 }}>
+                    {!loaded ? t("Orders unavailable") : hasFilters ? t("No matching orders") : selectedOrder ? t("Transport order unavailable") : t("No orders yet")}
+                </Typography>
+                {loaded && hasFilters ? <Button size="small" onClick={clearFilters} sx={{ mt: .5 }}>{t("Clear filters")}</Button> : loaded && !selectedOrder && canCreate && <>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>{t("Create a customer booking to start planning its trip.")}</Typography>
                     <Button size="small" onClick={openCreate} startIcon={<Plus size={15} aria-hidden />} sx={{ mt: .75 }}>{t("Create order")}</Button>
                 </>}
             </Box>}
         </Box>
 
-        <Dialog open={createOpen} onClose={() => { if (!saving) setCreateOpen(false); }} fullWidth maxWidth="md" fullScreen={mobileDialog}
+        <Dialog open={createOpen} onClose={() => { if (!saving) closeCreate(); }} fullWidth maxWidth="md" fullScreen={mobileDialog}
             aria-labelledby="create-order-title"
             slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 2.5 } } } }}>
-            <UiForm onSubmit={createOrder} className="flex min-h-0 flex-1 flex-col">
+            <UiForm key={quotation?.id ?? "manual"} onSubmit={createOrder} className="flex min-h-0 flex-1 flex-col">
                 <DialogTitle sx={{
                     display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, px: { xs: 2, sm: 3 }, py: 1.75,
                     bgcolor: "#F0F6ED", color: "#20372B",
@@ -347,24 +443,28 @@ export default function TransportOrdersPage() {
                         <Typography id="create-order-title" component="span" sx={{ display: "block", fontSize: "1.125rem", fontWeight: 750 }}>{t("Create transport order")}</Typography>
                         <Typography component="span" variant="body2" sx={{ display: "block", color: "#53685C", mt: .25 }}>{t("Add the customer booking now and assign resources in Dispatch.")}</Typography>
                     </Box>
-                    <IconButton type="button" aria-label={t("Close create order")} onClick={() => setCreateOpen(false)} disabled={saving} size="small"><X size={19} aria-hidden /></IconButton>
+                    <IconButton type="button" aria-label={t("Close create order")} onClick={closeCreate} disabled={saving} size="small"><X size={19} aria-hidden /></IconButton>
                 </DialogTitle>
                 <DialogContent dividers sx={{ bgcolor: "#FAF9F5", px: { xs: 1.5, sm: 2.5 }, py: 1.5 }}>
                     {createError && <Alert severity="error" sx={{ mb: 1.5 }}><ProviderMessage message={createError} /></Alert>}
-                    {!activeCustomers.length ? <Alert severity="warning" action={canOpenCustomers &&
+                    {!canSubmit ? <Alert severity="warning" action={canOpenCustomers &&
                         <Button component={NextLink} href="/fleet/customers" color="inherit" endIcon={<ArrowRight size={14} aria-hidden />}>{t("Open customers")}</Button>
                     }>{t("Add an active customer before creating an order.")}</Alert> : <Box sx={{ display: "grid", gap: 1.25 }}>
+                        {quotation && <Alert severity="info" sx={{ overflowWrap: "anywhere" }}>
+                            {quotation.company_name} · {quotation.title} · {quotation.reference}
+                        </Alert>}
                         <FormSection title={t("Booking details")}>
-                            <OrderField label={t("Order number")}><UiInput className={input} name="order_number" required maxLength={64} placeholder={t("e.g. ORD-2026-001")} /></OrderField>
-                            <OrderField label={t("Customer")}><UiSelect className={input} name="customer_id" aria-label="Customer" required defaultValue="">
+                            <OrderField label={t("Order number")}><UiInput className={input} name="order_number" required maxLength={64} defaultValue={quotation ? `ORD-${quotation.reference}` : ""} placeholder={t("e.g. ORD-2026-001")} /></OrderField>
+                            <OrderField label={t("Customer")}><UiSelect key={customerDefault} className={input} name="customer_id" aria-label={t("Customer")} required defaultValue={customerDefault}>
                                 <option value="" disabled>{t("Select a customer")}</option>{activeCustomers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+                                {quotation && !matchingCustomers.length && <option value="quotation-customer">{t("Add customer from quotation")} · {quotation.company_name}</option>}
                             </UiSelect></OrderField>
-                            <OrderField label={t("Cargo description")}><UiInput className={input} name="cargo_description" maxLength={240} placeholder={t("Goods or load")} /></OrderField>
+                            <OrderField label={t("Cargo description")}><UiInput className={input} name="cargo_description" maxLength={240} defaultValue={quotation?.title} placeholder={t("Goods or load")} /></OrderField>
                             <OrderField label={t("Customer reference")}><UiInput className={input} name="customer_reference" maxLength={100} placeholder={t("Optional reference")} /></OrderField>
                         </FormSection>
                         <FormSection title={t("Route and schedule")}>
-                            <OrderField label={t("Pickup location")}><UiInput className={input} name="origin" required maxLength={240} placeholder={t("City, address, or site")} /></OrderField>
-                            <OrderField label={t("Delivery location")}><UiInput className={input} name="destination" required maxLength={240} placeholder={t("City, address, or site")} /></OrderField>
+                            <OrderField label={t("Pickup location")}><UiInput className={input} name="origin" required maxLength={180} placeholder={t("City, address, or site")} /></OrderField>
+                            <OrderField label={t("Delivery location")}><UiInput className={input} name="destination" required maxLength={180} placeholder={t("City, address, or site")} /></OrderField>
                             <OrderField label={t("Pickup due")}><UiInput className={input} name="pickup_due_at" type="datetime-local" /></OrderField>
                             <OrderField label={t("Delivery due")}><UiInput className={input} name="delivery_due_at" type="datetime-local" /></OrderField>
                             <Box component="details" sx={{ gridColumn: "1 / -1", p: 1, borderRadius: 1, bgcolor: "#F6F8F2" }}>
@@ -380,7 +480,10 @@ export default function TransportOrdersPage() {
                         <FormSection title={t("Freight and vehicle")}>
                             <OrderField label={t("Load quantity")}><UiInput className={input} name="load_quantity" type="number" min="0.001" step="0.001" placeholder={t("Optional")} /></OrderField>
                             <OrderField label={t("Load unit")}><UiInput className={input} name="load_unit" maxLength={32} placeholder={t("tonne, pallet, unit")} /></OrderField>
-                            <OrderField label={t("Agreed freight (₹)")}><UiInput className={input} name="agreed_amount" type="number" min="0.01" step="0.01" placeholder={t("Optional")} /></OrderField>
+                            <OrderField label={t("Agreed freight (₹)")}>
+                                {quotation ? <UiInput className={input} value={formatMoney(quotation.total)} readOnly />
+                                    : <UiInput className={input} name="agreed_amount" type="number" min="0.01" step="0.01" placeholder={t("Optional")} />}
+                            </OrderField>
                             <OrderField label={t("Required vehicle type")}><UiSelect name="required_vehicle_type" className={input} defaultValue="">
                                 <option value="">{t("Any configured type")}</option>{["LCV", "RIGID", "TRAILER", "TANKER", "REFRIGERATED"].map(type => <option key={type} value={type}>{type}</option>)}
                             </UiSelect></OrderField>
@@ -389,12 +492,16 @@ export default function TransportOrdersPage() {
                     </Box>}
                 </DialogContent>
                 <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, gap: .75, bgcolor: "#FFFFFF" }}>
-                    <Button type="button" variant="outlined" onClick={() => setCreateOpen(false)} disabled={saving}>{t("Cancel")}</Button>
-                    {activeCustomers.length > 0 && <Button type="submit" variant="contained" disabled={saving} startIcon={<Plus size={16} aria-hidden />}>
+                    <Button type="button" variant="outlined" onClick={closeCreate} disabled={saving}>{t("Cancel")}</Button>
+                    {canSubmit && <Button type="submit" variant="contained" disabled={saving} startIcon={<Plus size={16} aria-hidden />}>
                         {saving ? t("Creating…") : t("Create order")}
                     </Button>}
                 </DialogActions>
             </UiForm>
         </Dialog>
     </Box>;
+}
+
+export default function TransportOrdersPage() {
+    return <Suspense fallback={<ContentSkeleton variant="table" label="Loading orders" rows={4} />}><TransportOrders /></Suspense>;
 }

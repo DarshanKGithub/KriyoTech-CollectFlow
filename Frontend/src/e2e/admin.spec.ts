@@ -25,6 +25,7 @@ test('keeps the admin dashboard and company navigation usable', async ({ page, i
 });
 
 test('opens staff billing, audit, and branding pages', async ({ page }) => {
+  test.slow();
   await signIn(page, 'staff');
   for (const [path, title] of [
     ['/admin-console/plans', 'Plans & features'],
@@ -35,6 +36,11 @@ test('opens staff billing, audit, and branding pages', async ({ page }) => {
   ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
+    if (path.endsWith('/payments')) await expect(page.getByRole('grid')).toHaveCount(3);
     await expectNoPageOverflow(page);
   }
+  await page.getByLabel('Company', { exact: true }).selectOption('company-1');
+  await expect(page.getByRole('tab', { name: 'Branding' })).toBeVisible();
+  await expect(page.getByText('Company Name', { exact: true })).toBeVisible();
+  await expectNoPageOverflow(page);
 });

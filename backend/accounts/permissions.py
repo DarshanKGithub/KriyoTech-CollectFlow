@@ -45,9 +45,13 @@ class HasTenantMembership(BasePermission):
             or (path == "/api/v1/auth/logout" and method == "POST")
             or path.startswith("/api/v1/purchase-orders")
             or path.startswith("/api/v1/grns")
+            or (path.startswith(("/api/v1/warehouse/", "/api/v1/accounting/")) and method in SAFE_METHODS)
+            or path.startswith("/api/v1/commercial/")
             or invoice_viewset_path
             or path.startswith("/api/v1/fleet/lorry-receipts")
             or path.startswith("/api/v1/fleet/orders")
+            or (path.rstrip("/") == "/api/v1/fleet/customers" and method in SAFE_METHODS)
+            or (path.startswith("/api/v1/fleet/billing/transport-orders") and method in SAFE_METHODS)
             or path.startswith("/api/v1/fleet/trips")
             or path.startswith("/api/v1/fleet/ready-to-bill")
             or path.startswith("/api/v1/fleet/customer-invoices")
@@ -92,6 +96,14 @@ class HasTenantMembership(BasePermission):
             allowed = (finance | {Membership.Role.PURCHASE, Membership.Role.AUDITOR}) if method in SAFE_METHODS else finance | {Membership.Role.PURCHASE}
         elif path.startswith("/api/v1/grns"):
             allowed = (finance | {Membership.Role.PURCHASE, Membership.Role.STORE, Membership.Role.AUDITOR}) if method in SAFE_METHODS else finance | {Membership.Role.PURCHASE, Membership.Role.STORE}
+        elif path.startswith("/api/v1/warehouse/"):
+            allowed = finance | {Membership.Role.PURCHASE, Membership.Role.STORE, Membership.Role.AUDITOR}
+        elif path.startswith("/api/v1/accounting/"):
+            allowed = finance | {Membership.Role.AUDITOR}
+        elif path.startswith("/api/v1/commercial/"):
+            allowed = finance | {Membership.Role.FLEET}
+            if method in SAFE_METHODS:
+                allowed |= {Membership.Role.AUDITOR}
         elif path.startswith("/api/v1/fleet/"):
             fleet_roles = finance | {Membership.Role.FLEET, Membership.Role.DRIVER}
             fleet_staff = finance | {Membership.Role.FLEET}
@@ -138,6 +150,7 @@ class HasTenantMembership(BasePermission):
                 feature_key = "invoice_upload"
             else:
                 feature_routes = (
+                    ("/api/v1/commercial/", "fleet_orders"),
                     ("/api/v1/ai-review/", "ai_extraction"),
                     ("/api/v1/purchase-orders", "po_grn_matching"), ("/api/v1/grns", "po_grn_matching"), ("/api/v1/matching/run", "po_grn_matching"),
                     ("/api/v1/duplicate-checks", "duplicate_detection"),

@@ -21,7 +21,7 @@ PLAN_PRICES = {
 }
 
 TRANSPORT_FEATURES = {
-    "fleet_management", "fleet_tracking", "fleet_geofencing", "fleet_dispatch", "fleet_trips",
+    "fleet_management", "control_tower", "fleet_tracking", "fleet_geofencing", "fleet_dispatch", "fleet_trips",
     "fleet_assets", "fleet_fuel", "fleet_maintenance", "fleet_documents", "fleet_orders",
     "fleet_return_loads", "fleet_docks", "fleet_exceptions", "fleet_portal", "fleet_notifications",
     "fleet_reports", "fleet_driver_app", "fleet_fastag",

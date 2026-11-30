@@ -3,6 +3,7 @@ import { ProviderMessage } from "@/components/provider-message";
 import { useLanguage } from "@/components/language-provider";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useContext, useEffect, useState, type FormEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 import { ArrowRight, ChevronDown, ClipboardCheck, FileText, Plus, Route } from "lucide-react";
 import { ReadyToBillQueue } from "@/components/ready-to-bill-queue";
@@ -73,7 +74,8 @@ function SelectField({ label, id, children, ...props }: SelectHTMLAttributes<HTM
 
 export default function ArAutomationPage() {
   const { t } = useLanguage();
-  const [section, setSection] = useState<Section>("billing");
+  const pathname = usePathname();
+  const [section, setSection] = useState<Section>(pathname === "/fleet/contracts" ? "contracts" : "billing");
   const access = useContext(WorkspaceAccessContext);
   const canManageContracts = access?.role === "OWNER" || access?.role === "FINANCE";
   const [customers, setCustomers] = useState<Customer[]>([]);

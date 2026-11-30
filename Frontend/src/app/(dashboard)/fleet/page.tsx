@@ -164,7 +164,7 @@ export default function FleetPage() {
     const [initialLoading, setInitialLoading] = useState(true);
     const pathname = usePathname();
     const workspaceAccess = useContext(WorkspaceAccessContext);
-    const featureSections: Record<string, string> = { trucks: "fleet-setup", "create-trip": "trip-create", "trip-reports": "trip-reports", "driver-salaries": "driver-salaries", trips: "trips" };
+    const featureSections: Record<string, string> = { trucks: "fleet-setup", drivers: "fleet-setup", "create-trip": "trip-create", "trip-reports": "trip-reports", "driver-salaries": "driver-salaries", trips: "trips" };
     // Fleet subpages should fetch only the data shown on that page. The root is a compact overview.
     const focusSection = featureSections[pathname.split("/")[2]] || "overview";
     
@@ -514,6 +514,7 @@ export default function FleetPage() {
     const salaryPage = useListPagination(salaryRecords);
     if (focusSection === "fleet-setup") {
         return <FleetAssetsWorkspace
+            key={pathname} initialView={pathname === "/fleet/drivers" ? "drivers" : "vehicles"}
             vehicles={vehicles} drivers={drivers} members={members}
             loading={initialLoading} saving={busy} message={message}
             form={assetForm} onForm={form => {

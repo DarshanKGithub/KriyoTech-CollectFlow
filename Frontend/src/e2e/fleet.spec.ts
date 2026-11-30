@@ -1,10 +1,21 @@
 import { expect, expectNoPageOverflow, signIn, test } from './fixtures';
 
+test('opens Control Tower from the sidebar and loads its live operations section', async ({ page, isMobile }) => {
+  await signIn(page);
+  if (isMobile) await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Control Tower', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Control Tower', exact: true })).toBeVisible();
+  await expectNoPageOverflow(page);
+  await page.getByRole('navigation', { name: 'Control Tower sections' }).getByRole('link', { name: /Live Operations/ }).click();
+  await expect(page).toHaveURL(/\/control-tower\/live-tracking$/);
+  await expect(page.getByRole('heading', { name: 'Live operations', level: 1 })).toBeVisible();
+});
+
 test('opens Fleet from the signed-in dashboard and switches between vehicle and driver registers', async ({ page, isMobile }) => {
   await signIn(page);
   await expectNoPageOverflow(page);
   if (isMobile) await page.getByRole('button', { name: 'Open navigation menu' }).click();
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Fleet & Trips', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Transportation', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fleet control center' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Fleet performance snapshot' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Fleet alerts' })).toBeVisible();

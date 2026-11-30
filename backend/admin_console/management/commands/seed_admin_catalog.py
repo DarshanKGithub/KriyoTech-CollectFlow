@@ -64,7 +64,7 @@ ENTERPRISE_FEATURES = STANDARD_FEATURES | {
     "gstr2b_matcher", "vahan_sarathi",
 }
 
-TRIAL_FLEET_FEATURES = set()
+TRIAL_FLEET_FEATURES = {"control_tower"}
 
 STARTER_FLEET_FEATURES = TRIAL_FLEET_FEATURES | {
     "fleet_assets", "fleet_documents", "fleet_exceptions", "fleet_driver_app",

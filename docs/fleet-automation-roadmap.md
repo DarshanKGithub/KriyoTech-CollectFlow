@@ -50,7 +50,7 @@ For the current eight-area implementation, activation dependencies, verification
 ## Configuration / requirements
 
 - Run backend migrations (`python manage.py migrate`) to add freight batch/row and logistics document records.
-- Run Redis and the Celery worker for automatic logistics-document extraction. With `EXTRACTION_PROVIDER=gemini`, set `GEMINI_API_KEY` and the existing `GEMINI_MODEL`. Without those, the review flow remains usable manually.
+- Run Redis and the Celery worker for automatic logistics-document extraction. With `EXTRACTION_PROVIDER=nvidia`, set `NVIDIA_API_KEY` and the existing `NVIDIA_MODEL`. Without those, the review flow remains usable manually.
 - Configure alert thresholds under Fleet → Reminder settings.
 - To add road-distance, truck-specific dimensions/weight limits, traffic ETAs, live GPS or route deviation, select and configure a mapping/telematics provider. Google Maps Routes is now supported. Its credentials are not configured in this workspace; external route calls remain inactive until credentials and explicit workspace enablement are present.
 
@@ -59,7 +59,7 @@ For the current eight-area implementation, activation dependencies, verification
 1. Upload a CSV/XLSX containing a trip reference, `type`, amount, and description. Review matched and unmatched rows.
 2. Match an unmatched row to a trip, reconcile it, and confirm a draft ledger line appears in the trip. Approve it through the standard trip-finance workflow.
 3. Add open orders after completed trips, compare return-load suggestions, inspect pickup gap/capacity/history warnings, and dispatch only after the operator's review.
-4. Upload a sample e-way bill, consignment note, and POD. With Gemini configured, inspect extracted field confidence; otherwise edit fields manually. Link and confirm; check that POD is attached without silently changing trip status.
+4. Upload a sample e-way bill, consignment note, and POD. With NVIDIA Nemotron configured, inspect extracted field confidence; otherwise edit fields manually. Link and confirm; check that POD is attached without silently changing trip status.
 5. Configure fuel thresholds, then inspect fleet alerts after trip expense and odometer data are recorded. The checks need representative data to produce lane estimates.
 
 ## Scope boundaries

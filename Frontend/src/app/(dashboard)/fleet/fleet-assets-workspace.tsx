@@ -60,7 +60,7 @@ const viewOptions = [
 ] as const;
 
 export function FleetAssetsWorkspace({
-    vehicles, drivers, members, loading, saving, message, form, onForm, onSubmit, onRefresh,
+    vehicles, drivers, members, loading, saving, message, form, onForm, onSubmit, onRefresh, initialView = "vehicles",
 }: {
     vehicles: Vehicle[];
     drivers: Driver[];
@@ -72,9 +72,10 @@ export function FleetAssetsWorkspace({
     onForm: (form: AssetView | null) => void;
     onSubmit: (event: FormEvent<HTMLFormElement>, view: AssetView) => void;
     onRefresh: () => Promise<void>;
+    initialView?: AssetView;
 }) {
     const { t } = useLanguage();
-    const [view, setView] = useState<AssetView>("vehicles");
+    const [view, setView] = useState<AssetView>(initialView);
     const [query, setQuery] = useState("");
     const [refreshing, setRefreshing] = useState(false);
     const isVehicleView = view === "vehicles";

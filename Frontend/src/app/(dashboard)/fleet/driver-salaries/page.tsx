@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { ProviderMessage } from "@/components/provider-message";
 import { useLanguage, translateLabel } from "@/components/language-provider";
 import { applyFieldErrors } from "@/components/form-validation";
@@ -113,7 +114,8 @@ export default function DriverSalarySettlementPage() {
     const [records, setRecords] = useState<Salary[]>([]);
     const [salaryFilter, setSalaryFilter] = useState("");
     const [search, setSearch] = useState("");
-    const [tool, setTool] = useState<keyof typeof salaryTools | null>(null);
+    const pathname = usePathname();
+    const [tool, setTool] = useState<keyof typeof salaryTools | null>(pathname === "/fleet/driver-advances" ? "advance" : null);
     const [paymentRecordId, setPaymentRecordId] = useState("");
     const [paymentError, setPaymentError] = useState("");
     const [advances, setAdvances] = useState<Advance[]>([]);

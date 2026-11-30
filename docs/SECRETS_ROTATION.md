@@ -30,8 +30,7 @@ This document describes the process for rotating secrets in the KriyoPay platfor
 | Secret | Rotation Method |
 |--------|-----------------|
 | `SENTRY_DSN` | Sentry dashboard → Project Settings → Client Keys |
-| `OPENAI_API_KEY` | OpenAI dashboard → API Keys |
-| `GEMINI_API_KEY` | Google AI Studio → API Keys |
+| `NVIDIA_API_KEY` | NVIDIA NGC → API Keys |
 | `GOOGLE_GMAIL_CLIENT_FILE` | Google Cloud Console → OAuth 2.0 Client IDs |
 | `GOOGLE_SIGNIN_CLIENT_FILE` | Google Cloud Console → OAuth 2.0 Client IDs |
 | `ZOHO_SMTP_APP_PASSWORD` | Zoho Mail → App Passwords |

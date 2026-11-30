@@ -61,95 +61,130 @@ type NavItem = {
   children?: NavItem[];
 };
 
-const NAV_GROUPS: {
-  title: string;
-  items: NavItem[];
-}[] = [
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   { title: "Workspace", items: [
-    { label: "Overview", href: "/", icon: LayoutDashboard },
+    { label: "Dashboard", href: "/", icon: LayoutDashboard },
+    { label: "Control Tower", href: "/control-tower", icon: LayoutDashboard, children: [
+      { label: "Live Operations", href: "/control-tower/live-tracking", icon: MapPin },
+      { label: "Exception Center", href: "/control-tower/exceptions", icon: CircleAlert },
+      { label: "Alert Center", href: "/control-tower/alerts", icon: Bell },
+      { label: "Action Center", href: "/control-tower/actions", icon: Check },
+      { label: "Analytics", href: "/control-tower/analytics", icon: ChartNoAxesColumn },
+    ] },
     { label: "Needs attention", href: "/attention", icon: CircleAlert, alert: true },
-    { label: "Fleet & trips", href: "/fleet", icon: Truck, children: [
-      { label: "Live operations", href: "/fleet/live-tracking", icon: MapPin },
-      { label: "Dispatch & trips", href: "/fleet/dispatch", icon: Workflow, children: [
-        { label: "Transport orders", href: "/fleet/orders", icon: FilePlus2 },
-        { label: "Dock schedule", href: "/fleet/dock-schedule", icon: Clock3 },
-        { label: "Create a trip", href: "/fleet/create-trip", icon: FilePlus2 },
-        { label: "Trip register", href: "/fleet/trips", icon: Files },
-        { label: "LR management", href: "/fleet/lrs", icon: ScrollText },
-        { label: "Trip alerts", href: "/fleet/alerts", icon: Bell },
-        { label: "Trip follow-ups", href: "/fleet/follow-ups", icon: Bell },
-        { label: "Return loads", href: "/fleet/return-loads", icon: Truck },
-        { label: "Driver phone view", href: "/fleet/driver", icon: Truck },
-      ] },
-      { label: "Fleet assets", href: "/fleet/trucks", icon: BriefcaseBusiness, children: [
-        { label: "Truck documents", href: "/fleet/truck-documents", icon: FolderOpen },
-        { label: "Maintenance", href: "/fleet/maintenance", icon: Wrench },
-        { label: "Work orders", href: "/fleet/maintenance/work-orders", icon: FileCheck2 },
-        { label: "Sites & geofences", href: "/fleet/geofences", icon: MapPin },
-        { label: "Reliability", href: "/fleet/reliability", icon: ChartNoAxesColumn },
-        { label: "Reminder settings", href: "/fleet/settings", icon: Settings2 },
-      ] },
-      { label: "Customers & freight", href: "/fleet/customers", icon: UsersRound, children: [
-        { label: "Booking history", href: "/fleet/booking-history", icon: Truck },
-        { label: "Ready to Bill", href: "/fleet/ready-to-bill", icon: FileCheck2 },
-        { label: "Customer invoices", href: "/fleet/customer-invoices", icon: ReceiptIndianRupee },
-        { label: "AR Automation", href: "/fleet/ar-automation", icon: ReceiptIndianRupee },
-        { label: "Customer shipment portal", href: "/fleet/customer-portal", icon: Files },
-        { label: "Customer notifications", href: "/fleet/customer-notifications", icon: Bell },
-        { label: "Freight reconciliation", href: "/fleet/freight-reconciliation", icon: Files },
-        { label: "Logistics documents", href: "/fleet/documents", icon: FileCheck2 },
-        { label: "Exception center", href: "/fleet/exception-center", icon: CircleAlert },
-      ] },
-      { label: "Fleet finance & insights", href: "/fleet/operational-reports", icon: ChartNoAxesColumn, children: [
-        { label: "Fuel management", href: "/fleet/fuel", icon: Fuel },
-        { label: "Trip reports", href: "/fleet/trip-reports", icon: ChartNoAxesColumn },
-        { label: "Driver settlements", href: "/fleet/driver-salaries", icon: ReceiptIndianRupee },
-        { label: "Driver pay setup", href: "/fleet/finance-settings", icon: Settings2 },
-        { label: "Revenue leakage", href: "/fleet/revenue-leakage", icon: CircleAlert },
-      ] },
+  ] },
+  { title: "Commercial", items: [
+    { label: "CRM & Sales", href: "/crm", icon: UsersRound, children: [
+      { label: "Customer accounts", href: "/fleet/customers", icon: UsersRound },
+      { label: "Customer shipment portal", href: "/fleet/customer-portal", icon: Files },
+      { label: "Customer notifications", href: "/fleet/customer-notifications", icon: Bell },
     ] },
-    { label: "Invoices", href: "/invoices", icon: Files, count: "total_invoices", children: [
-      { label: "Email intake", href: "/email-intake", icon: Mail },
-      { label: "Duplicate review", href: "/duplicates", icon: Files },
-      { label: "Bulk actions", href: "/bulk-actions", icon: Check },
+    { label: "Quotations & Contracts", href: "/quotations", icon: ScrollText, children: [
+      { label: "Contracts & rates", href: "/fleet/contracts", icon: FileCheck2 },
     ] },
-    { label: "Exceptions", href: "/exceptions", icon: CircleAlert, count: "exceptions", alert: true, children: [
-      { label: "Follow-up drafts", href: "/follow-ups", icon: Send },
-      { label: "SLA rules", href: "/sla-rules", icon: Clock3 },
+    { label: "Transport Orders", href: "/fleet/orders", icon: FilePlus2, children: [
+      { label: "LR management", href: "/fleet/lrs", icon: ScrollText },
+      { label: "Booking history", href: "/fleet/booking-history", icon: Truck },
     ] },
-    { label: "Approvals", href: "/approvals", icon: FileCheck2, count: "pending_approvals", children: [
-      { label: "Approval rules", href: "/approval-rules", icon: Workflow },
+  ] },
+  { title: "Operations", items: [
+    { label: "Transportation", href: "/fleet", icon: Truck, children: [
+      { label: "Return loads", href: "/fleet/return-loads", icon: Truck },
+      { label: "Dock schedule", href: "/fleet/dock-schedule", icon: Clock3 },
+      { label: "Fleet exception center", href: "/fleet/exception-center", icon: CircleAlert },
     ] },
-    { label: "Payments", href: "/payments", icon: ReceiptIndianRupee },
-    { label: "Vendors", href: "/vendors", icon: Truck, children: [
+    { label: "Trips & Dispatch", href: "/fleet/dispatch", icon: Workflow, children: [
+      { label: "Dispatch planner", href: "/fleet/dispatch-planner", icon: Workflow },
+      { label: "Create a trip", href: "/fleet/create-trip", icon: FilePlus2 },
+      { label: "Trip register", href: "/fleet/trips", icon: Files },
+      { label: "Trip follow-ups", href: "/fleet/follow-ups", icon: Bell },
+    ] },
+    { label: "Live Tracking", href: "/fleet/live-tracking", icon: MapPin, children: [
+      { label: "Sites & geofences", href: "/fleet/geofences", icon: MapPin },
+      { label: "Trip alerts", href: "/fleet/alerts", icon: Bell },
+    ] },
+    { label: "Fleet Management", href: "/fleet/trucks", icon: Truck, children: [
+      { label: "Maintenance", href: "/fleet/maintenance", icon: Wrench },
+      { label: "Work orders", href: "/fleet/maintenance/work-orders", icon: FileCheck2 },
+      { label: "Reliability", href: "/fleet/reliability", icon: ChartNoAxesColumn },
+      { label: "Fuel management", href: "/fleet/fuel", icon: Fuel },
+      { label: "Tyres", href: "/fleet/tyres", icon: Wrench },
+      { label: "Workshop", href: "/fleet/workshop", icon: Wrench },
+      { label: "Incidents", href: "/fleet/incidents", icon: CircleAlert },
+    ] },
+    { label: "Driver Management", href: "/fleet/drivers", icon: UsersRound, children: [
+      { label: "Driver scorecard", href: "/fleet/driver-scorecard", icon: ChartNoAxesColumn },
+      { label: "Driver phone view", href: "/fleet/driver", icon: Truck },
+    ] },
+    { label: "Vendor Management", href: "/vendors", icon: Truck, children: [
       { label: "Vendor aliases", href: "/vendor-aliases", icon: Tags },
       { label: "Vendor portal", href: "/vendor-portal", icon: UsersRound },
     ] },
+    { label: "Warehouse", href: "/warehouse", icon: FolderOpen },
+  ] },
+  { title: "Finance", items: [
     { label: "Procurement", href: "/purchase-orders", icon: BriefcaseBusiness, children: [
       { label: "Purchase orders", href: "/purchase-orders", icon: BriefcaseBusiness },
       { label: "Goods received", href: "/grns", icon: Check },
       { label: "Financial notes", href: "/financial-notes", icon: ScrollText },
     ] },
+    { label: "Invoices & Billing", href: "/invoices", icon: Files, count: "total_invoices", children: [
+      { label: "Customer invoices", href: "/fleet/customer-invoices", icon: ReceiptIndianRupee },
+      { label: "Ready to Bill", href: "/fleet/ready-to-bill", icon: FileCheck2 },
+      { label: "AR Automation", href: "/fleet/ar-automation", icon: ReceiptIndianRupee },
+      { label: "Email intake", href: "/email-intake", icon: Mail },
+      { label: "Duplicate review", href: "/duplicates", icon: Files },
+      { label: "Bulk actions", href: "/bulk-actions", icon: Check },
+      { label: "Invoice exceptions", href: "/exceptions", icon: CircleAlert, count: "exceptions", alert: true, children: [
+        { label: "Follow-up drafts", href: "/follow-ups", icon: Send },
+        { label: "SLA rules", href: "/sla-rules", icon: Clock3 },
+      ] },
+    ] },
+    { label: "Expenses & Advances", href: "/fleet/driver-advances", icon: ReceiptIndianRupee, children: [
+      { label: "Freight reconciliation", href: "/fleet/freight-reconciliation", icon: Files },
+    ] },
+    { label: "Settlements", href: "/settlements", icon: ReceiptIndianRupee },
+    { label: "Accounting", href: "/accounting", icon: ScrollText },
+    { label: "Banking & Payments", href: "/payments", icon: CreditCard, children: [
+      { label: "Bank reconciliation", href: "/bank-reconciliation", icon: ReceiptIndianRupee },
+    ] },
+    { label: "Profitability", href: "/fleet/revenue-leakage", icon: ChartNoAxesColumn, children: [
+      { label: "Trip profitability", href: "/fleet/trip-reports", icon: ChartNoAxesColumn },
+    ] },
   ] },
-  { title: "Insights & controls", items: [
-    { label: "Reports", href: "/reports", icon: ChartNoAxesColumn },
-    { label: "Audit log", href: "/audit", icon: Activity },
-    { label: "Tax review", href: "/compliance", icon: ShieldCheck },
-    { label: "Bank reconciliation", href: "/bank-reconciliation", icon: ReceiptIndianRupee },
-    { label: "Settlement sources", href: "/settlements", icon: ReceiptIndianRupee },
-    { label: "AI review", href: "/ai-review", icon: Sparkles },
-    { label: "Integrations", href: "/integrations", icon: Plug },
-    { label: "WhatsApp", href: "/whatsapp", icon: MessageCircle },
-    { label: "Custom fields", href: "/custom-fields", icon: Files },
-    { label: "Notifications", href: "/notifications", icon: Bell },
+  { title: "Business Management", items: [
+    { label: "Documents", href: "/fleet/documents", icon: FolderOpen, children: [
+      { label: "Truck documents", href: "/fleet/truck-documents", icon: FileCheck2 },
+    ] },
+    { label: "Compliance", href: "/compliance", icon: ShieldCheck },
+    { label: "HR & Payroll", href: "/fleet/driver-salaries", icon: UsersRound, children: [
+      { label: "Driver pay setup", href: "/fleet/finance-settings", icon: Settings2 },
+    ] },
+    { label: "Approvals", href: "/approvals", icon: FileCheck2, count: "pending_approvals", children: [
+      { label: "Approval rules", href: "/approval-rules", icon: Workflow },
+    ] },
+    { label: "Reports & Analytics", href: "/reports", icon: ChartNoAxesColumn, children: [
+      { label: "Operational reports", href: "/fleet/operational-reports", icon: ChartNoAxesColumn },
+    ] },
+    { label: "AI Assistant", href: "/ai-copilot", icon: Sparkles, children: [
+      { label: "AI review", href: "/ai-review", icon: Sparkles },
+    ] },
   ] },
-];
-
-const ADMIN_ITEMS: NavItem[] = [
-  { label: "Users & roles", href: "/users", icon: UsersRound },
-  { label: "Branches", href: "/branches", icon: BriefcaseBusiness },
-  { label: "Billing & plan", href: "/billing", icon: CreditCard },
-  { label: "Settings", href: "/settings", icon: Settings2 },
+  { title: "Administration", items: [
+    { label: "Master Data", href: "/branches", icon: BriefcaseBusiness, children: [
+      { label: "Users & roles", href: "/users", icon: UsersRound },
+      { label: "Custom fields", href: "/custom-fields", icon: Files },
+    ] },
+    { label: "Integrations", href: "/integrations", icon: Plug, children: [
+      { label: "WhatsApp", href: "/whatsapp", icon: MessageCircle },
+    ] },
+    { label: "Settings", href: "/settings", icon: Settings2, children: [
+      { label: "Billing & plan", href: "/billing", icon: CreditCard },
+      { label: "Notifications", href: "/notifications", icon: Bell },
+      { label: "Fleet reminders", href: "/fleet/settings", icon: Clock3 },
+    ] },
+    { label: "Audit Logs", href: "/audit", icon: Activity },
+  ] },
 ];
 
 const sidebarSurface = {
@@ -378,11 +413,6 @@ function WorkspaceNav({ pathname, summary, collapsed, access, onNavigate }: {
     [access]
   );
 
-  const administration = useMemo(() =>
-    filterNavigation<NavItem>(ADMIN_ITEMS, access),
-    [access]
-  );
-
   const query = collapsed ? "" : search.trim().toLowerCase();
 
   const matchingItems = useCallback((items: NavItem[]): NavItem[] => {
@@ -393,8 +423,8 @@ function WorkspaceNav({ pathname, summary, collapsed, access, onNavigate }: {
   }, [query, t]);
 
   const matches = useMemo(() =>
-    query ? matchingItems([...visibleGroups.flatMap(group => group.items), ...administration]) : [],
-    [query, visibleGroups, administration, matchingItems]
+    query ? matchingItems(visibleGroups.flatMap(group => group.items)) : [],
+    [query, visibleGroups, matchingItems]
   );
 
   return (
@@ -477,29 +507,6 @@ function WorkspaceNav({ pathname, summary, collapsed, access, onNavigate }: {
                 ))}
               </UiBox>
             ))}
-            {administration.length > 0 && (
-              <UiBox component="section" sx={{ mt: 1.25, pt: 1, borderTop: '1px solid var(--rail-line)' }}>
-                {!collapsed && <ListSubheader component="div" disableSticky sx={sidebarSectionTitle}>{t("Administration")}</ListSubheader>}
-                {administration.map(item => (
-                  <NavItemMemo
-                    key={`${item.href}-${item.label}`}
-                    item={item}
-                    pathname={pathname}
-                    t={t}
-                    nested={false}
-                    collapsed={collapsed}
-                    openItems={openItems}
-                    setOpenItems={setOpenItems}
-                    onNavigate={onNavigate}
-                    router={router}
-                    navigationId={navigationId}
-                    summary={summary}
-                    access={access}
-                    setSearch={setSearch}
-                  />
-                ))}
-              </UiBox>
-            )}
           </>
         )}
       </List>

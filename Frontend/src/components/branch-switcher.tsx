@@ -100,6 +100,7 @@ export function BranchSwitcher() {
         type="button"
         id={`${menuId}-button`}
         aria-label={t("Switch branch")}
+        title={label}
         aria-haspopup="menu"
         aria-expanded={Boolean(anchor)}
         aria-controls={anchor ? menuId : undefined}
@@ -110,14 +111,14 @@ export function BranchSwitcher() {
           px: 1,
           py: .5,
           fontFamily: "inherit",
-          display: { xs: "none", sm: "inline-flex" },
+          minWidth: { xs: 44, sm: 0 },
         }}
       >
         <GitBranch size={15} aria-hidden />
-        <UiBox component="span" sx={{ maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <UiBox component="span" sx={{ display: { xs: "none", sm: "block" }, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {label}
         </UiBox>
-        <ChevronDown size={13} aria-hidden />
+        <UiBox component="span" sx={{ display: { xs: "none", sm: "flex" } }}><ChevronDown size={13} aria-hidden /></UiBox>
       </ButtonBase>
 
       <MenuListPopover

@@ -110,7 +110,7 @@ The platform is structured as a decoupled full-stack architecture adhering to st
 ### Key Frameworks & Dependencies
 - **Frontend:** Next.js 14.2, React 18, TypeScript 5.7, Material UI v9 (`@mui/material`, `@mui/x-charts`, `@mui/x-data-grid`), Tailwind CSS, Radix UI primitives, Lucide React.
 - **Backend:** Django 5, DRF, SimpleJWT (with refresh token rotation and blacklisting), `django-filter`, Celery, Redis.
-- **AI & Integrations:** Google Gemini API (`gemini-3.5-flash-lite`), OpenAI (`gpt-4o-mini`), Google Gmail OAuth2, Meta WhatsApp Cloud API, Razorpay Payment Gateway.
+- **AI & Integrations:** NVIDIA Nemotron 3 Ultra (`nvidia/nemotron-3-ultra`), Google Gmail OAuth2, Meta WhatsApp Cloud API, Razorpay Payment Gateway.
 
 ---
 
@@ -121,7 +121,7 @@ The platform is structured as a decoupled full-stack architecture adhering to st
 #### 1. Multi-Channel Intake & AI Extraction
 - **Ingestion Channels:** Files can be uploaded manually (`InvoiceViewSet`), ingested via tokenized inbound emails (`inbound_email`), synced automatically via background Gmail polling (`GmailSync`), received via Meta WhatsApp Webhooks (`communications`), submitted via the Vendor Portal (`VendorPortalAccess`), or pushed via public REST API (`ExternalInvoiceAPI`).
 - **Deduplication:** Every file is hashed with SHA-256 upon ingestion (`documents.Document`). If an identical hash exists within the tenant, or if an invoice shares matching vendor GSTIN, invoice number, and date/amount within a configurable similarity threshold, a `DuplicateCheck` is generated, blocking financial progression until human review.
-- **AI Extraction Pipeline:** Uses Celery workers to call Google Gemini or OpenAI. Extracted fields (supplier name, GSTIN, invoice date, due date, PO number, line items, quantities, rates, HSN codes, CGST/SGST/IGST breakdown, TDS amounts) are recorded in `ExtractionResult` with confidence metrics. Operators can inspect the original document side-by-side with editable fields before finalizing version 1.
+- **AI Extraction Pipeline:** Uses Celery workers to call NVIDIA Nemotron 3 Ultra. Extracted fields (supplier name, GSTIN, invoice date, due date, PO number, line items, quantities, rates, HSN codes, CGST/SGST/IGST breakdown, TDS amounts) are recorded in `ExtractionResult` with confidence metrics. Operators can inspect the original document side-by-side with editable fields before finalizing version 1.
 
 #### 2. Deterministic 3-Way Matching Engine
 - Evaluates `Invoice` vs. `PurchaseOrder` vs. `GRN` line items.

@@ -110,7 +110,10 @@ export default function WhiteLabelPage() {
   }, []);
 
   useEffect(() => {
-    if (!tenantId) return;
+    if (!tenantId) {
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     async function loadCompany() {
       setLoading(true);
@@ -242,9 +245,9 @@ export default function WhiteLabelPage() {
         )}
       </UiBox>
 
-      <UiLabel className="block max-w-md text-sm font-semibold">
-        {t("Company")}
-        <UiSelect className="mt-1.5 block min-h-11 w-full rounded-lg border border-line bg-white px-3"
+      <UiBox className="max-w-md">
+        <UiLabel htmlFor="whitelabel-company" className="block text-sm font-semibold">{t("Company")}</UiLabel>
+        <UiSelect id="whitelabel-company" className="mt-1.5 block min-h-11 w-full rounded-lg border border-line bg-white px-3"
           value={tenantId} disabled={saving || loadingCompanies}
           onChange={event => {
             setConfig(null);
@@ -258,7 +261,7 @@ export default function WhiteLabelPage() {
           <option value="">{loadingCompanies ? t("Loading companies…") : t("Choose a company")}</option>
           {companies.map(company => <option key={company.id} value={company.id}>{company.name}</option>)}
         </UiSelect>
-      </UiLabel>
+      </UiBox>
       {error && <UiAlert role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{t(error)}</UiAlert>}
       {success && <UiAlert role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{t(success)}</UiAlert>}
       {loading && <UiText role="status" className="text-sm text-slate-600">{t("Loading configuration…")}</UiText>}

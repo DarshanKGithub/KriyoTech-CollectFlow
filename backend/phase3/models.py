@@ -282,7 +282,7 @@ class AIReviewSuggestion(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="ai_review_suggestions")
     branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT, related_name="ai_review_suggestions")
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="ai_review_suggestions")
-    provider = models.CharField(max_length=40, default="openai")
+    provider = models.CharField(max_length=40, default="nvidia")
     model = models.CharField(max_length=80)
     suggestion_type = models.CharField(max_length=32)
     title = models.CharField(max_length=180)

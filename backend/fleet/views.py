@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 from accounts.models import Membership
 from accounts.permissions import HasTenantMembership
 from audit.models import AuditLog
+from config.branch_scope import get_selected_branch, scope_to_selected_branch
 from documents.models import Document
 from settlements.models import SourceAccount
 from .models import DockAppointment, DriverAdvance, DriverAdvanceRecovery, DriverExpenseSettlement, DriverPayPolicy, DriverSalaryAdjustment, DriverSalaryPayment, DriverSalaryRecord, DriverTripEarning, FleetCustomer, FleetDock, FleetDriver, FleetDriverSchedule, FleetFollowUp, FleetLogisticsDocument, FleetMaintenanceRecord, FleetResourceReservation, FleetStopEpisode, FleetTrip, FleetTripManifestItem, FleetTripStop, FleetTripLocation, FleetTripLocationSample, FleetVehicle, FleetVehicleDocument, FreightImportBatch, FreightImportRow, ReturnLoadOffer, TransportCollection, TransportInvoice, TransportOrder, TripExpenseLine, TripRevenueLine, FleetTollTransaction, TransportCreditNote
@@ -410,7 +411,7 @@ class FleetCustomers(APIView):
     def get(self, request):
         if request.membership.role == Membership.Role.DRIVER:
             return Response({"error": "Fleet directory access required."}, status=403)
-        rows = FleetCustomer.objects.filter(tenant=request.tenant).order_by("name")
+        rows = scope_to_selected_branch(FleetCustomer.objects.filter(tenant=request.tenant), request).order_by("name")
         return Response(FleetCustomerSerializer(rows, many=True).data)
 
     def post(self, request):
@@ -443,7 +444,8 @@ class TransportOrders(APIView):
     def get(self, request):
         if request.membership.role == Membership.Role.DRIVER:
             return Response({"error": "Fleet dispatch access required."}, status=403)
-        rows = TransportOrder.objects.filter(tenant=request.tenant).select_related("customer").order_by("-created_at")
+        rows = scope_to_selected_branch(TransportOrder.objects.filter(tenant=request.tenant), request)
+        rows = rows.select_related("customer", "quotation", "trip").order_by("-created_at")
         if request.query_params.get("status"):
             rows = rows.filter(status=request.query_params["status"])
         return Response(TransportOrderSerializer(rows, many=True, context={"tenant": request.tenant}).data)
@@ -451,10 +453,13 @@ class TransportOrders(APIView):
     def post(self, request):
         if request.membership.role not in EDIT_ROLES:
             return Response({"error": "Fleet edit permission required"}, status=403)
-        serializer = TransportOrderSerializer(data=request.data, context={"tenant": request.tenant})
+        serializer = TransportOrderSerializer(data=request.data, context={"tenant": request.tenant, "request": request})
         serializer.is_valid(raise_exception=True)
+        branch = get_selected_branch(request)
+        if branch is None and request.membership.branch_scope_enabled:
+            branch = serializer.validated_data["customer"].branch
         try:
-            order = serializer.save(tenant=request.tenant, created_by=request.user)
+            order = serializer.save(tenant=request.tenant, branch=branch, created_by=request.user)
         except IntegrityError:
             return Response({"error": "An order with this number already exists in this workspace."}, status=409)
         audit(request, "TRANSPORT_ORDER_CREATED", order, {"customer_id": str(order.customer_id)})
@@ -933,7 +938,8 @@ class TripCollection(APIView):
     permission_classes = [HasTenantMembership]
 
     def get(self, request):
-        rows = FleetTrip.objects.filter(tenant=request.tenant).select_related("vehicle", "driver", "transport_order__customer", "driver_earning").prefetch_related("revenue_lines", "expense_lines").order_by("-created_at")
+        rows = scope_to_selected_branch(FleetTrip.objects.filter(tenant=request.tenant), request)
+        rows = rows.select_related("vehicle", "driver", "transport_order__customer", "driver_earning").prefetch_related("revenue_lines", "expense_lines").order_by("-created_at")
         if request.membership.role == Membership.Role.DRIVER:
             rows = rows.filter(driver__user=request.user)
         rows = filter_trips_from_request(rows, request.query_params).annotate(
@@ -949,10 +955,13 @@ class TripCollection(APIView):
         serializer = FleetTripSerializer(data=request.data, context={"tenant": request.tenant})
         serializer.is_valid(raise_exception=True)
         values=serializer.validated_data
+        branch = get_selected_branch(request)
         if values.get("transport_order"):
-            order=TransportOrder.objects.select_for_update().get(tenant=request.tenant,id=values["transport_order"].id)
+            orders = scope_to_selected_branch(TransportOrder.objects.filter(tenant=request.tenant), request)
+            order = get_object_or_404(orders.select_for_update(), pk=values["transport_order"].pk)
             if order.status!="OPEN" or FleetTrip.objects.filter(tenant=request.tenant,transport_order=order).exists():
                 return Response({"error":"This transport order is already assigned or is no longer open."},status=409)
+            branch = order.branch
         vehicle=FleetVehicle.objects.select_for_update().get(tenant=request.tenant,id=values["vehicle"].id)
         driver=FleetDriver.objects.select_for_update().get(tenant=request.tenant,id=values["driver"].id)
         maintenance_start, maintenance_end = trip_booking_window(
@@ -965,7 +974,7 @@ class TripCollection(APIView):
         if FleetMaintenanceRecord.objects.filter(tenant=request.tenant,vehicle=vehicle,breakdown_at__isnull=False,returned_to_service_at__isnull=True).exists():
             return Response({"error":"This truck has an open breakdown. Record its return to service before dispatch."},status=409)
         try:
-            trip = serializer.save(tenant=request.tenant, created_by=request.user)
+            trip = serializer.save(tenant=request.tenant, branch=branch, created_by=request.user)
             if trip.transport_order_id:
                 order = TransportOrder.objects.select_for_update().select_related("customer").get(id=trip.transport_order_id, tenant=request.tenant)
                 FleetTripManifestItem.objects.get_or_create(tenant=request.tenant, trip=trip, order=order,
@@ -2264,7 +2273,8 @@ class TripAction(APIView):
 
     @transaction.atomic
     def post(self, request, trip_id, action):
-        trip = get_object_or_404(FleetTrip.objects.select_for_update(of=("self",)).select_related("transport_order"), tenant=request.tenant, id=trip_id)
+        trips = scope_to_selected_branch(FleetTrip.objects.filter(tenant=request.tenant), request)
+        trip = get_object_or_404(trips.select_for_update(of=("self",)).select_related("transport_order"), id=trip_id)
         has_ordered_stops = FleetTripStop.objects.filter(tenant=request.tenant, trip=trip).exists()
         if trip.transport_order_id:
             trip.transport_order = get_object_or_404(TransportOrder.objects.select_for_update(), pk=trip.transport_order_id, tenant=request.tenant)
