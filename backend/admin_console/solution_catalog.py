@@ -3,6 +3,11 @@ SOLUTIONS = ("InvoiceFlow", "Procure", "Reconcile", "SettleView", "Transport", "
 
 RETIRED_FEATURE_KEYS = ("tally_csv_export", "tally_xml_integration")
 
+AI_COPILOT_DESCRIPTION = (
+    "NVIDIA-powered workspace chat from the AI Assistant sidebar and floating chatbot. "
+    "Live transport order, trip, and vehicle availability lookups follow company feature, role, and branch access."
+)
+
 FEATURE_SOLUTIONS = {
     "invoice_upload": "InvoiceFlow", "ai_extraction": "InvoiceFlow", "email_invoice_intake": "InvoiceFlow",
     "duplicate_detection": "InvoiceFlow", "approval_workflow": "InvoiceFlow", "multi_level_approval": "InvoiceFlow",
@@ -69,7 +74,7 @@ FLEET_FEATURES = (
     ("whatsapp_bot_customer", "WhatsApp Bot for Customers", "Transport"),
     ("ai_route_estimator", "AI Route Cost Estimator", "Transport"),
     ("ai_fuel_anomaly", "AI Fuel Theft & Anomaly Detection", "Transport"),
-    ("ai_copilot", "AI Operations Copilot", "Transport"),
+    ("ai_copilot", "AI Operations Copilot & Chatbot", "Transport"),
     ("eway_bill", "E-Way Bill Generation", "Transport"),
     ("einvoice", "E-Invoice (IRN) Generation", "Transport"),
     ("gstr2b_matcher", "GSTR-2B ITC Matcher", "Transport"),

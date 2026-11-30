@@ -52,7 +52,7 @@ class AIConfig:
     def from_env(cls) -> "AIConfig":
         return cls(
             nvidia_api_key=os.environ.get("NVIDIA_API_KEY", "").strip(),
-            nvidia_model=os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b"),
+            nvidia_model=os.environ.get("NVIDIA_MODEL", "").strip() or cls.nvidia_model,
             use_local_llm=os.environ.get("AI_USE_LOCAL_LLM", "false").lower() == "true",
             local_llm_url=os.environ.get("AI_LOCAL_LLM_URL", "http://localhost:11434").rstrip("/"),
         )
@@ -78,12 +78,17 @@ class LLMClient:
             raise ValueError("No LLM provider configured")
 
     def _nvidia_complete(self, prompt: str, system_prompt: str, max_tokens: int, temperature: float) -> str:
+        return self.complete_nvidia_chat([
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": prompt},
+        ], max_tokens=max_tokens, temperature=temperature)
+
+    def complete_nvidia_chat(self, messages: list[dict[str, str]], *, max_tokens: int = 1200, temperature: float = 0.2) -> str:
+        if not self._cfg.nvidia_api_key:
+            raise ValueError("NVIDIA API key is not configured")
         payload = {
             "model": self._cfg.nvidia_model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prompt},
-            ],
+            "messages": messages,
             "max_tokens": max_tokens,
             "temperature": temperature,
         }

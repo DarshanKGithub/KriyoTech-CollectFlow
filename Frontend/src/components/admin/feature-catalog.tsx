@@ -101,7 +101,7 @@ export const FEATURE_DETAILS: Record<string, { description: string; useCase: str
   fleet_fuel: { description: "Fuel logs, efficiency analysis, theft detection, fuel card integration.", useCase: "Control fuel costs (30-40% of fleet opex); detect anomalies." },
   fleet_maintenance: { description: "Preventive schedules, work orders, parts consumption, vendor management.", useCase: "Reduce breakdowns; extend asset life; compliance records." },
   fleet_documents: { description: "Vehicle docs (RC, insurance, fitness, permit, PUC) with expiry tracking.", useCase: "Never miss a renewal; digital docs for roadside checks." },
-  fleet_orders: { description: "Customer & order management: rates, contracts, order-to-trip workflow.", useCase: "Sales-to-operations handoff; rate management." },
+  fleet_orders: { description: "CRM sales pipeline, quotation tracking, customer rates and contracts, and transport orders.", useCase: "Turn an accepted quotation into a transport order and track it through dispatch and delivery." },
   fleet_return_loads: { description: "Return load marketplace, booking, and backhaul optimization.", useCase: "Monetize empty return trips; 15-20% revenue uplift." },
   fleet_docks: { description: "Dock scheduling, appointment management, detention tracking.", useCase: "Reduce wait times; bill detention charges accurately." },
   fleet_exceptions: { description: "Alerts for overspeed, harsh braking, idling, route deviation, geofence breach.", useCase: "Driver behavior monitoring; safety compliance." },
@@ -123,7 +123,7 @@ export const FEATURE_DETAILS: Record<string, { description: string; useCase: str
   incident_timeline: { description: "Chronological incident timeline with photos, notes, approvals, and documents.", useCase: "Complete incident record for insurance and compliance." },
   ai_route_estimator: { description: "AI predicts trip cost: fuel, toll, driver, maintenance, margin. Learns from history.", useCase: "Accurate quoting; protect margins on new lanes." },
   ai_fuel_anomaly: { description: "ML detects fuel theft, siphoning, card misuse, efficiency drops. Real-time alerts.", useCase: "Save 3-5% fuel cost; deter pilferage." },
-  ai_copilot: { description: "Conversational AI: 'Which vehicles need service?', 'Optimize tomorrow's dispatch.'", useCase: "Natural language fleet ops; reduce dashboard complexity." },
+  ai_copilot: { description: "NVIDIA-powered chat in the AI Assistant sidebar and bottom-right launcher.", useCase: "Look up live transport orders, trips, and vehicle availability when the respective modules are enabled. Role and branch permissions apply." },
   whatsapp_bot_driver: { description: "Driver WhatsApp bot: trip updates, expense submit, leave request, document upload.", useCase: "Drivers without app; vernacular support." },
   whatsapp_bot_vendor: { description: "Vendor bot: load offers, bid submission, status updates, payment tracking.", useCase: "Transparent vendor collaboration; reduce calls." },
   whatsapp_bot_customer: { description: "Customer bot: book loads, track shipments, get POD, raise queries.", useCase: "Self-service customer experience; reduce support load." },
@@ -172,12 +172,14 @@ export function GroupedFeatureAccess({
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Transport", "DriverFinance"]));
 
   const filteredFeatures = useMemo(() => {
-    if (!search) return features;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
+    if (!q) return features;
     return features.filter(f =>
       f.name.toLowerCase().includes(q) ||
       f.key.toLowerCase().includes(q) ||
       f.description.toLowerCase().includes(q) ||
+      FEATURE_DETAILS[f.key]?.description.toLowerCase().includes(q) ||
+      FEATURE_DETAILS[f.key]?.useCase.toLowerCase().includes(q) ||
       f.solution_name?.toLowerCase().includes(q)
     );
   }, [features, search]);
@@ -199,6 +201,7 @@ export function GroupedFeatureAccess({
         <Search className="size-4 text-slate-400" />
         <input
           type="text"
+          aria-label={t("Search features")}
           placeholder={t("Search features by name, description, or solution...")}
           value={search}
           onChange={e => setSearch(e.target.value)}

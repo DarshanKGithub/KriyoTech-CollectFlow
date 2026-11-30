@@ -40,7 +40,7 @@ const PLAN_HIGHLIGHTS: Record<string, { icon: React.ElementType; title: string; 
     trial: { icon: Shield, title: "Free trial", features: ["Core AP automation", "PO/GRN matching", "Basic fleet master access", "14-day trial"] },
     starter: { icon: Truck, title: "Starter", features: ["Full InvoiceFlow core", "Fleet tracking, fuel, maintenance", "Payment tracking, bank recon", "E-way bill, E-invoice", "200 invoices / 10 users / 14-day trial"] },
     standard: { icon: Zap, title: "Standard", features: ["Full dispatch, trips, docks", "Driver finance (salaries/billing/freight)", "FASTag, fuel card, UPI, bank payouts", "Multi-level approvals, SSO, API", "1,000 invoices / 30 users"] },
-    enterprise: { icon: Brain, title: "Enterprise", features: ["AI tools (route, fuel, copilot)", "Tyre & workshop management", "Incident & safety tracking", "WhatsApp bots, driver scorecards", "White-label, ERP, priority support", "5,000 invoices / 100 users"] },
+    enterprise: { icon: Brain, title: "Enterprise", features: ["AI route and fuel tools", "Tyre & workshop management", "Incident & safety tracking", "WhatsApp bots, driver scorecards", "White-label, ERP, priority support", "5,000 invoices / 100 users"] },
 };
 
 const SOLUTION_GROUPS = [
@@ -144,7 +144,7 @@ export default function PlansPage() {
         <UiBox>
           <UiText className="text-[10px] font-bold uppercase tracking-[.15em] text-forest">{t("Commercial configuration")}</UiText>
           <UiH1 className="mt-1.5 text-3xl font-bold">{t("Plans & features")}</UiH1>
-          <UiText className="mt-1.5 max-w-3xl text-sm leading-6 text-slate-500">{t("Three tiers — Starter, Standard, Enterprise. All solution features included.")}</UiText>
+          <UiText className="mt-1.5 max-w-3xl text-sm leading-6 text-slate-500">{t("Compare subscription plans and manage which features each plan includes.")}</UiText>
         </UiBox>
         <UiButton type="button" onClick={() => setCreateOpen(!createOpen)} className="inline-flex items-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white">
           {createOpen ? t("Close form") : <><Plus size={16}/>{t("Create plan")}</>}
@@ -195,11 +195,12 @@ export default function PlansPage() {
               <UiTableRow>
                 <UiTd className="font-medium text-slate-700">{t("Key highlights")}</UiTd>
                 {activePlans.map(plan => {
-                    const h = PLAN_HIGHLIGHTS[plan.slug];
+                    const highlights = PLAN_HIGHLIGHTS[plan.slug]?.features ?? [];
+                    const chatbotEnabled = catalog.plan_entitlements.some(row => row.plan_id === plan.id && row.feature_key === "ai_copilot" && row.enabled);
                     return <UiTd key={`${plan.id}-highlights`} className="text-left">
-                        {h && <div className="space-y-1">
-                            {h.features.map((f, i) => <div key={i} className="flex items-center gap-1.5 text-xs text-slate-600"><Check size={12} className="text-forest" />{f}</div>)}
-                        </div>}
+                        <div className="space-y-1">
+                            {[...highlights, ...(chatbotEnabled ? ["AI Assistant Chatbot"] : [])].map(label => <div key={label} className="flex items-center gap-1.5 text-xs text-slate-600"><Check size={12} className="text-forest" />{t(label)}</div>)}
+                        </div>
                     </UiTd>;
                 })}
               </UiTableRow>

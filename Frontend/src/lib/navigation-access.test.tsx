@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canShowNavigation, filterNavigation, type NavigationAccess } from "./navigation-access";
+import { canShowNavigation, canUseChatbot, chatbotPath, filterNavigation, type NavigationAccess } from "./navigation-access";
 
 type Item = { href: string; children?: Item[] };
 function access(features: Record<string, boolean>, role = "OWNER"): NavigationAccess {
@@ -7,6 +7,16 @@ function access(features: Record<string, boolean>, role = "OWNER"): NavigationAc
 }
 
 describe("workspace navigation access", () => {
+  it("shows eligible roles the chatbot entry and gates chat use on the entitlement", () => {
+    const disabled = access({ ai_copilot: false });
+    expect(canShowNavigation(chatbotPath, disabled)).toBe(true);
+    expect(canUseChatbot(disabled)).toBe(false);
+    expect(canShowNavigation("/ai-copilot", disabled)).toBe(false);
+    expect(canUseChatbot(access({ ai_copilot: true }, "FLEET"))).toBe(true);
+    expect(canShowNavigation(chatbotPath, access({ ai_copilot: true }, "DRIVER"))).toBe(false);
+    expect(canShowNavigation(chatbotPath, access({ ai_copilot: true }, "AUDITOR"))).toBe(false);
+    expect(canShowNavigation(chatbotPath, null)).toBe(false);
+  });
   it("checks fleet subfeatures and settlement review separately from their parent access", () => {
     const profile=access({fleet_management:true,fleet_fuel:false,fleet_tracking:true,payment_tracking:true,settlement_review:false});
     expect(canShowNavigation("/fleet/fuel",profile)).toBe(false);

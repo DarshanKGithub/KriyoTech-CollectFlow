@@ -4,6 +4,7 @@ import { authStorage } from "@/lib/partner";
 import Image from "next/image";
 
 import { WorkspaceAccessContext } from "@/components/workspace-access-context";
+import { ChatbotLauncher } from "@/components/chatbot-launcher";
 import { ProductBreadcrumbs } from "@/components/product-breadcrumbs";
 import { NotificationBell } from "@/components/notification-bell";
 import { BranchSwitcher } from "@/components/branch-switcher";
@@ -33,7 +34,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useId, useMemo, memo } from "react";
 import { Activity, Bell, BriefcaseBusiness, ChartNoAxesColumn, Check, ChevronDown, CircleAlert, CreditCard, Clock3, FileCheck2, FilePlus2, Files, FolderOpen, Fuel, LayoutDashboard, LogOut, Mail, MapPin, Menu, PanelLeftClose, PanelLeftOpen, Plug, ReceiptIndianRupee, MessageCircle, ScrollText, Search, Send, Settings2, ShieldCheck, Sparkles, Tags, Truck, UsersRound, Workflow, Wrench, X } from "lucide-react";
 import { accessToken, apiFetch, workspaceKey } from "@/lib/api";
-import { canShowNavigation, filterNavigation, type NavigationAccess } from "@/lib/navigation-access";
+import { canShowNavigation, canUseChatbot, chatbotPath, filterNavigation, type NavigationAccess } from "@/lib/navigation-access";
 
 type Profile = NavigationAccess & {
   email: string;
@@ -167,6 +168,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { label: "Operational reports", href: "/fleet/operational-reports", icon: ChartNoAxesColumn },
     ] },
     { label: "AI Assistant", href: "/ai-copilot", icon: Sparkles, children: [
+      { label: "Chatbot", href: chatbotPath, icon: MessageCircle },
       { label: "AI review", href: "/ai-review", icon: Sparkles },
     ] },
   ] },
@@ -397,7 +399,7 @@ function WorkspaceNav({ pathname, summary, collapsed, access, onNavigate }: {
     return new Set(NAV_GROUPS.flatMap(group => group.items.flatMap(collectOpenGroups)));
   }, [pathname]);
 
-  const [openItems, setOpenItems] = useState<Set<string>>(expandedForPath);
+  const [openItems, setOpenItems] = useState(() => new Set([...expandedForPath(), "AI Assistant"]));
 
   useEffect(() => {
     let saved: string[] = [];
@@ -794,6 +796,9 @@ export function WorkspaceShell({ children }: {
             <p className="mt-2 text-xs text-slate-500" style={{ fontFamily: 'var(--font-sans)' }}>{t("Access refreshes automatically. If it is enabled again, this page will reopen.")}</p>
           </UiBox>
         ) : children}
+        {!accessError && pathname !== chatbotPath && profile && canShowNavigation(chatbotPath, profile) && (
+          <ChatbotLauncher key={profile.workspace_key} available={canUseChatbot(profile)} />
+        )}
       </UiBox>
     </WorkspaceAccessContext.Provider>
   );

@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.core.management import call_command
 from admin_console.models import Feature, Plan, PlanFeature
-from admin_console.solution_catalog import FEATURE_SOLUTIONS, FLEET_FEATURES, STARTING_MONTHLY_PRICES
+from admin_console.solution_catalog import AI_COPILOT_DESCRIPTION, FEATURE_SOLUTIONS, FLEET_FEATURES, STARTING_MONTHLY_PRICES
 from admin_console.launch_pricing import PLAN_PRICES
 
 
@@ -70,6 +70,7 @@ STARTER_FLEET_FEATURES = TRIAL_FLEET_FEATURES | {
     "fleet_assets", "fleet_documents", "fleet_exceptions", "fleet_driver_app",
     "fleet_tracking", "fleet_geofencing", "fleet_fuel", "fleet_maintenance",
     "fleet_orders", "fleet_reports", "fleet_notifications", "fleet_portal",
+    "ai_copilot",
 }
 
 STANDARD_FLEET_FEATURES = STARTER_FLEET_FEATURES | {
@@ -84,7 +85,7 @@ ENTERPRISE_FLEET_FEATURES = STANDARD_FLEET_FEATURES | {
     "incident_management", "roadside_assistance", "incident_timeline",
     "driver_scorecards", "driver_safety_events", "driver_bonuses", "driver_analytics",
     "whatsapp_bot_driver", "whatsapp_bot_vendor", "whatsapp_bot_customer",
-    "ai_route_estimator", "ai_fuel_anomaly", "ai_copilot",
+    "ai_route_estimator", "ai_fuel_anomaly",
     "gstr2b_matcher", "vahan_sarathi", "bank_payouts", "upi_virtual_accounts",
 }
 
@@ -98,6 +99,7 @@ class Command(BaseCommand):
         fleet_feature_map = {}
         for index, (key, name, solution) in enumerate(FLEET_FEATURES):
             feature = Feature.objects.get_or_create(key=key, defaults={"name": name, "solution_name": solution,
+                "description": AI_COPILOT_DESCRIPTION if key == "ai_copilot" else "",
                 "monthly_price": STARTING_MONTHLY_PRICES.get(key), "sort_order": 100 + index})[0]
             fleet_feature_map[key] = feature
         plans = [

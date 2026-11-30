@@ -41,6 +41,7 @@ from .fleet_management_views import (
 from .whatsapp_views import WhatsAppWebhookView, WhatsAppTemplateView, whatsapp_webhook
 
 from .ai_services import RouteCostEstimateView, FuelAnomalyDetectionView, OperationsCopilotView, DispatchCopilotView, CollectionsAgentView, DocumentExtractorView, ExceptionResolverView, MaintenanceAdvisorView, FreightNegotiationAssistantView
+from .assistant_chat import AssistantChat
 from .money_saved_dashboard import MoneySavedDashboard
 from .customer_scorecard import (
     CustomerScoreCardListCreate, CustomerScoreCardDetail,
@@ -334,6 +335,7 @@ urlpatterns = [
     path("ai/route-cost-estimate", RouteCostEstimateView.as_view()),
     path("ai/fuel-anomaly-detection", FuelAnomalyDetectionView.as_view()),
     path("ai/copilot", OperationsCopilotView.as_view()),
+    path("ai/chat", AssistantChat.as_view()),
     path("ai/dispatch-copilot", DispatchCopilotView.as_view()),
     path("ai/collections-agent", CollectionsAgentView.as_view()),
     path("ai/document-extractor", DocumentExtractorView.as_view()),

@@ -44,3 +44,33 @@ test('opens staff billing, audit, and branding pages', async ({ page }) => {
   await expect(page.getByText('Company Name', { exact: true })).toBeVisible();
   await expectNoPageOverflow(page);
 });
+
+test('finds the chatbot and manages its plan entitlement', async ({ page, api }) => {
+  const plan = { id: 'starter', slug: 'starter', name: 'Starter', description: '', is_active: true, is_public: true,
+    monthly_price: 249900, quarterly_price: 749700, annual_price: 2499000, invoice_limit: 200, user_limit: 10, trial_days: 14 };
+  const feature = { key: 'ai_copilot', name: 'AI Operations Copilot & Chatbot', description: 'Workspace chat powered by NVIDIA.', solution_name: 'Transport', monthly_price: 79900 };
+  const catalog = (enabled: boolean) => ({ features: [feature], plan_entitlements: [{ plan_id: plan.id, feature_key: feature.key, enabled, limit_value: null }] });
+  api.reply('/admin/plans', [plan]);
+  api.reply('/admin/features', catalog(true));
+  await signIn(page, 'staff');
+  await page.goto('/admin-console/plans');
+  await expect(page.getByText('AI Assistant Chatbot', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: /^Starter / }).click();
+  const details = page.getByRole('dialog', { name: 'Starter plan' });
+  await details.getByRole('textbox', { name: 'Search features' }).fill('chatbot');
+  const toggle = details.getByRole('switch', { name: `${feature.name} access` });
+  await expect(toggle).toBeChecked();
+  await expect(page.getByText(/role and branch permissions apply/i)).toBeVisible();
+  const path = '/admin/plans/starter/features';
+  api.reply(path, { enabled: false }, { method: 'PATCH' });
+  api.reply('/admin/features', catalog(false));
+  const [request] = await Promise.all([
+    page.waitForRequest(request => request.method() === 'PATCH' && request.url().endsWith(path)),
+    toggle.click(),
+  ]);
+  expect(request.postDataJSON()).toEqual({ feature_key: feature.key, enabled: false });
+  await expect(toggle).not.toBeChecked();
+  await details.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByText('AI Assistant Chatbot', { exact: true })).toHaveCount(0);
+  await expectNoPageOverflow(page);
+});

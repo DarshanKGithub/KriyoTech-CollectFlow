@@ -3,6 +3,12 @@ export type NavigationAccess = {
   entitlements: { features: Record<string, { enabled: boolean }> };
 };
 
+export const chatbotPath = "/ai-copilot/chat";
+
+export function canUseChatbot(access: NavigationAccess | null): boolean {
+  return canShowNavigation(chatbotPath, access) && access?.entitlements?.features?.ai_copilot?.enabled === true;
+}
+
 export const controlTowerSections = {
   "live-tracking": "/fleet/live-tracking",
   exceptions: "/fleet/exception-center",
@@ -105,6 +111,7 @@ export function canShowNavigation(href: string, access: NavigationAccess | null)
   const featurePath = Object.keys(features).sort((a,b)=>b.length-a.length).find(route=>path===route||path.startsWith(`${route}/`));
   if (access.role === "DRIVER" && path !== "/fleet/driver") return false;
   if (rolePath && !roles[rolePath].includes(access.role)) return false;
+  if (path === chatbotPath) return true;
   if (featurePath === "/control-tower") {
     const allowed = access.entitlements?.features?.control_tower?.enabled === true &&
       access.entitlements?.features?.fleet_management?.enabled === true;

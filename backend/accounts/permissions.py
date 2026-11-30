@@ -55,6 +55,7 @@ class HasTenantMembership(BasePermission):
             or path.startswith("/api/v1/fleet/trips")
             or path.startswith("/api/v1/fleet/ready-to-bill")
             or path.startswith("/api/v1/fleet/customer-invoices")
+            or normalized_path == "/api/v1/fleet/ai/chat"
         )
         from accounts.workspace_access import latest_subscription, workspace_access_denial
         subscription = latest_subscription(membership.tenant)
@@ -104,6 +105,8 @@ class HasTenantMembership(BasePermission):
             allowed = finance | {Membership.Role.FLEET}
             if method in SAFE_METHODS:
                 allowed |= {Membership.Role.AUDITOR}
+        elif normalized_path == "/api/v1/fleet/ai/chat":
+            allowed = finance | {Membership.Role.FLEET, Membership.Role.PURCHASE}
         elif path.startswith("/api/v1/fleet/"):
             fleet_roles = finance | {Membership.Role.FLEET, Membership.Role.DRIVER}
             fleet_staff = finance | {Membership.Role.FLEET}
@@ -156,6 +159,7 @@ class HasTenantMembership(BasePermission):
                     ("/api/v1/duplicate-checks", "duplicate_detection"),
                     ("/api/v1/approval-rules", "approval_workflow"), ("/api/v1/approvals", "approval_workflow"), ("/api/v1/approval-delegations", "approval_workflow"),
                     ("/api/v1/auto-approval-rules", "auto_approval"), ("/api/v1/payments", "payment_tracking"), ("/api/v1/settlements/", "payment_tracking"), ("/api/v1/bank-reconciliation", "payment_tracking"),
+                    ("/api/v1/fleet/ai/chat", "ai_copilot"),
                     ("/api/v1/fleet/", "fleet_management"),
                     ("/api/v1/credit-debit-notes", "credit_debit_notes"), ("/api/v1/custom-fields", "custom_fields"),
                     ("/api/v1/bulk-jobs", "bulk_actions"), ("/api/v1/whatsapp/", "whatsapp_intake"),
