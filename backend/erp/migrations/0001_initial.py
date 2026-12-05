@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -20,7 +19,18 @@ class Migration(migrations.Migration):
             name='ERPConnection',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('provider', models.CharField(choices=[('DYNAMICS_FINANCE', 'Microsoft Dynamics 365 Finance'), ('ERPNEXT', 'ERPNext'), ('TALLY', 'TallyPrime'), ('ZOHO_BOOKS', 'Zoho Books')], max_length=24)),
+                (
+                    'provider',
+                    models.CharField(
+                        choices=[
+                            ('DYNAMICS_FINANCE', 'Microsoft Dynamics 365 Finance'),
+                            ('ERPNEXT', 'ERPNext'),
+                            ('TALLY', 'TallyPrime'),
+                            ('ZOHO_BOOKS', 'Zoho Books'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
                 ('name', models.CharField(max_length=120)),
                 ('config', models.JSONField(default=dict)),
                 ('encrypted_credentials', models.TextField(blank=True)),
@@ -29,7 +39,12 @@ class Migration(migrations.Migration):
                 ('last_error', models.CharField(blank=True, max_length=300)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),
@@ -46,8 +61,18 @@ class Migration(migrations.Migration):
                 ('error', models.CharField(blank=True, max_length=300)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('finished_at', models.DateTimeField(blank=True, null=True)),
-                ('connection', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='runs', to='erp.erpconnection')),
-                ('requested_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'connection',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='runs', to='erp.erpconnection'
+                    ),
+                ),
+                (
+                    'requested_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -64,12 +89,35 @@ class Migration(migrations.Migration):
                 ('reviewed_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('connection', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='records', to='erp.erpconnection')),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'connection',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='records', to='erp.erpconnection'
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['connection', 'direction', 'status'], name='erp_erpreco_connect_c14c73_idx')],
-                'constraints': [models.UniqueConstraint(condition=models.Q(('direction', 'INBOUND')), fields=('connection', 'resource', 'external_id'), name='uniq_erp_inbound_record'), models.UniqueConstraint(condition=models.Q(('direction', 'OUTBOUND')), fields=('connection', 'resource', 'local_id'), name='uniq_erp_outbound_record')],
+                'indexes': [
+                    models.Index(fields=['connection', 'direction', 'status'], name='erp_erpreco_connect_c14c73_idx')
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        condition=models.Q(('direction', 'INBOUND')),
+                        fields=('connection', 'resource', 'external_id'),
+                        name='uniq_erp_inbound_record',
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(('direction', 'OUTBOUND')),
+                        fields=('connection', 'resource', 'local_id'),
+                        name='uniq_erp_outbound_record',
+                    ),
+                ],
             },
         ),
     ]

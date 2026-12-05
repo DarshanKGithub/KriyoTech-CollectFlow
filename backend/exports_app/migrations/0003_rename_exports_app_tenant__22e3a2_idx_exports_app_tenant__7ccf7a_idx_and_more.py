@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('exports_app', '0002_tallyledgermapping'),
     ]
@@ -18,6 +17,16 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='tallyledgermapping',
             name='dimension',
-            field=models.CharField(choices=[('VENDOR_LEDGER', 'Vendor Ledger'), ('PURCHASE_LEDGER', 'Purchase Ledger'), ('GST_LEDGER', 'Gst Ledger'), ('TDS_LEDGER', 'Tds Ledger'), ('COST_CENTER', 'Cost Center'), ('VOUCHER_TYPE', 'Voucher Type')], max_length=24),
+            field=models.CharField(
+                choices=[
+                    ('VENDOR_LEDGER', 'Vendor Ledger'),
+                    ('PURCHASE_LEDGER', 'Purchase Ledger'),
+                    ('GST_LEDGER', 'Gst Ledger'),
+                    ('TDS_LEDGER', 'Tds Ledger'),
+                    ('COST_CENTER', 'Cost Center'),
+                    ('VOUCHER_TYPE', 'Voucher Type'),
+                ],
+                max_length=24,
+            ),
         ),
     ]

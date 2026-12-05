@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('invoices', '0005_invoice_source_channel'),
         ('phase3', '0003_vendorportalinvite_vendorportalmessage'),
@@ -27,15 +26,44 @@ class Migration(migrations.Migration):
                 ('rationale', models.TextField()),
                 ('confidence', models.DecimalField(decimal_places=3, max_digits=4)),
                 ('evidence_fields', models.JSONField(default=list)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('ACCEPTED', 'Accepted'), ('DISMISSED', 'Dismissed')], db_index=True, default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('PENDING', 'Pending'), ('ACCEPTED', 'Accepted'), ('DISMISSED', 'Dismissed')],
+                        db_index=True,
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('reviewed_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ai_review_suggestions', to='invoices.invoice')),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ai_review_suggestions', to='tenants.tenant')),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='ai_review_suggestions',
+                        to='invoices.invoice',
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='ai_review_suggestions',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'invoice', 'status'], name='phase3_aire_tenant__888048_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'invoice', 'status'], name='phase3_aire_tenant__888048_idx')
+                ],
             },
         ),
     ]

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('tenants', '0003_alter_tenant_invoice_intake_token'),
     ]
@@ -21,11 +20,21 @@ class Migration(migrations.Migration):
                 ('active', models.BooleanField(default=True)),
                 ('is_default', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='branches', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='branches', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'active', 'name'], name='tenants_bra_tenant__06f673_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'code'), name='uniq_tenant_branch_code'), models.UniqueConstraint(condition=models.Q(('is_default', True)), fields=('tenant',), name='uniq_tenant_default_branch')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'code'), name='uniq_tenant_branch_code'),
+                    models.UniqueConstraint(
+                        condition=models.Q(('is_default', True)), fields=('tenant',), name='uniq_tenant_default_branch'
+                    ),
+                ],
             },
         ),
     ]

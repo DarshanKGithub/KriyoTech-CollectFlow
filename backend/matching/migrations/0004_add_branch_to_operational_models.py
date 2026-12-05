@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('invoices', '0010_invoice_branch_index'),
         ('matching', '0003_matchingsetting_over_receipt_tolerance_percent'),
@@ -16,12 +15,24 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='matchingsetting',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='matching_settings', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='matching_settings',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='matchresult',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='match_results', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='match_results',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='matchresult',

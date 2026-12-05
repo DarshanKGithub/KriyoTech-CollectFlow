@@ -1,1 +1,1 @@
-default_app_config = "infrastructure.security.apps.SecurityConfig"
+default_app_config = 'infrastructure.security.apps.SecurityConfig'

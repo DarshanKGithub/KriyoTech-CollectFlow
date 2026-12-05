@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0005_razorpaywebhookevent_next_attempt_at_and_more'),
     ]

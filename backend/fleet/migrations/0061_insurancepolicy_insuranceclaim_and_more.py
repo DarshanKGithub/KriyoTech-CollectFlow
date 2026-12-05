@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0060_coldchaindevice_coldchainshipment_coldchainexcursion_and_more'),
@@ -22,7 +21,25 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('policy_number', models.CharField(max_length=64)),
-                ('policy_type', models.CharField(choices=[('VEHICLE_COMPREHENSIVE', 'Vehicle Comprehensive'), ('VEHICLE_THIRD_PARTY', 'Vehicle Third Party Liability'), ('CARGO_TRANSIT', 'Cargo/Transit Insurance'), ('CARRIER_LIABILITY', 'Carrier Legal Liability'), ('PUBLIC_LIABILITY', 'Public Liability'), ('EMPLOYER_LIABILITY', "Employer Liability (Workmen's Comp)"), ('CONSEQUENTIAL_LOSS', 'Consequential Loss / Business Interruption'), ('TYRE', 'Tyre Insurance'), ('ENGINE_PROTECTOR', 'Engine Protector'), ('ZERO_DEP', 'Zero Depreciation'), ('OTHER', 'Other')], max_length=24)),
+                (
+                    'policy_type',
+                    models.CharField(
+                        choices=[
+                            ('VEHICLE_COMPREHENSIVE', 'Vehicle Comprehensive'),
+                            ('VEHICLE_THIRD_PARTY', 'Vehicle Third Party Liability'),
+                            ('CARGO_TRANSIT', 'Cargo/Transit Insurance'),
+                            ('CARRIER_LIABILITY', 'Carrier Legal Liability'),
+                            ('PUBLIC_LIABILITY', 'Public Liability'),
+                            ('EMPLOYER_LIABILITY', "Employer Liability (Workmen's Comp)"),
+                            ('CONSEQUENTIAL_LOSS', 'Consequential Loss / Business Interruption'),
+                            ('TYRE', 'Tyre Insurance'),
+                            ('ENGINE_PROTECTOR', 'Engine Protector'),
+                            ('ZERO_DEP', 'Zero Depreciation'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
                 ('insurer_name', models.CharField(max_length=180)),
                 ('insurer_branch', models.CharField(blank=True, max_length=180)),
                 ('insurer_contact_person', models.CharField(blank=True, max_length=160)),
@@ -34,7 +51,19 @@ class Migration(migrations.Migration):
                 ('total_premium', models.DecimalField(decimal_places=2, max_digits=14)),
                 ('start_date', models.DateField()),
                 ('end_date', models.DateField()),
-                ('payment_frequency', models.CharField(choices=[('ANNUAL', 'Annual'), ('SEMI_ANNUAL', 'Semi-Annual'), ('QUARTERLY', 'Quarterly'), ('MONTHLY', 'Monthly')], default='ANNUAL', max_length=16)),
+                (
+                    'payment_frequency',
+                    models.CharField(
+                        choices=[
+                            ('ANNUAL', 'Annual'),
+                            ('SEMI_ANNUAL', 'Semi-Annual'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('MONTHLY', 'Monthly'),
+                        ],
+                        default='ANNUAL',
+                        max_length=16,
+                    ),
+                ),
                 ('deductible_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('coverage_details', models.JSONField(blank=True, default=dict)),
                 ('addon_covers', models.JSONField(blank=True, default=list)),
@@ -43,7 +72,20 @@ class Migration(migrations.Migration):
                 ('renewal_notice_days', models.PositiveIntegerField(default=30)),
                 ('last_renewal_date', models.DateField(blank=True, null=True)),
                 ('next_renewal_date', models.DateField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('EXPIRED', 'Expired'), ('CANCELLED', 'Cancelled'), ('PENDING_RENEWAL', 'Pending Renewal'), ('LAPSED', 'Lapsed')], default='ACTIVE', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('EXPIRED', 'Expired'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('PENDING_RENEWAL', 'Pending Renewal'),
+                            ('LAPSED', 'Lapsed'),
+                        ],
+                        default='ACTIVE',
+                        max_length=20,
+                    ),
+                ),
                 ('cancellation_reason', models.TextField(blank=True)),
                 ('cancelled_at', models.DateTimeField(blank=True, null=True)),
                 ('paid_premium', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
@@ -52,12 +94,64 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('cancelled_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_policies_cancelled', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_policies_created', to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_policies', to='fleet.fleetdriver')),
-                ('policy_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_policy_documents', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='insurance_policies', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_policies', to='fleet.fleetvehicle')),
+                (
+                    'cancelled_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_policies_cancelled',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_policies_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_policies',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'policy_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_policy_documents',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='insurance_policies',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_policies',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -66,7 +160,26 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('claim_number', models.CharField(max_length=32)),
                 ('insurer_claim_number', models.CharField(blank=True, max_length=64)),
-                ('claim_type', models.CharField(choices=[('ACCIDENT', 'Vehicle Accident'), ('THEFT', 'Vehicle Theft'), ('CARGO_DAMAGE', 'Cargo Damage'), ('CARGO_LOSS', 'Cargo Loss/Theft'), ('FIRE', 'Fire Damage'), ('NATURAL_CALAMITY', 'Natural Calamity (Flood, Storm, etc.)'), ('THIRD_PARTY', 'Third Party Liability'), ('PERSONAL_INJURY', 'Personal Injury / Driver Injury'), ('TYRE_BURST', 'Tyre Burst'), ('WINDSHIELD', 'Windshield/Glass Breakage'), ('ENGINE_DAMAGE', 'Engine Damage (Hydrostatic Lock, etc.)'), ('OTHER', 'Other')], max_length=20)),
+                (
+                    'claim_type',
+                    models.CharField(
+                        choices=[
+                            ('ACCIDENT', 'Vehicle Accident'),
+                            ('THEFT', 'Vehicle Theft'),
+                            ('CARGO_DAMAGE', 'Cargo Damage'),
+                            ('CARGO_LOSS', 'Cargo Loss/Theft'),
+                            ('FIRE', 'Fire Damage'),
+                            ('NATURAL_CALAMITY', 'Natural Calamity (Flood, Storm, etc.)'),
+                            ('THIRD_PARTY', 'Third Party Liability'),
+                            ('PERSONAL_INJURY', 'Personal Injury / Driver Injury'),
+                            ('TYRE_BURST', 'Tyre Burst'),
+                            ('WINDSHIELD', 'Windshield/Glass Breakage'),
+                            ('ENGINE_DAMAGE', 'Engine Damage (Hydrostatic Lock, etc.)'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('incident_date', models.DateTimeField()),
                 ('incident_location', models.CharField(max_length=240)),
                 ('incident_latitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
@@ -97,8 +210,38 @@ class Migration(migrations.Migration):
                 ('surveyor_appointment_date', models.DateTimeField(blank=True, null=True)),
                 ('survey_remarks', models.TextField(blank=True)),
                 ('documents', models.JSONField(blank=True, default=list)),
-                ('status', models.CharField(choices=[('INTIMATED', 'Intimated to Insurer'), ('REGISTERED', 'Claim Registered (Claim Number Generated)'), ('DOCUMENTS_PENDING', 'Documents Pending'), ('UNDER_SURVEY', 'Under Survey/Assessment'), ('SURVEY_COMPLETED', 'Survey Completed'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('SETTLED', 'Settled/Paid'), ('CLOSED', 'Closed'), ('REOPENED', 'Reopened')], default='INTIMATED', max_length=20)),
-                ('priority', models.CharField(choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical (Injury/Fatality)')], default='MEDIUM', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('INTIMATED', 'Intimated to Insurer'),
+                            ('REGISTERED', 'Claim Registered (Claim Number Generated)'),
+                            ('DOCUMENTS_PENDING', 'Documents Pending'),
+                            ('UNDER_SURVEY', 'Under Survey/Assessment'),
+                            ('SURVEY_COMPLETED', 'Survey Completed'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('SETTLED', 'Settled/Paid'),
+                            ('CLOSED', 'Closed'),
+                            ('REOPENED', 'Reopened'),
+                        ],
+                        default='INTIMATED',
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'priority',
+                    models.CharField(
+                        choices=[
+                            ('LOW', 'Low'),
+                            ('MEDIUM', 'Medium'),
+                            ('HIGH', 'High'),
+                            ('CRITICAL', 'Critical (Injury/Fatality)'),
+                        ],
+                        default='MEDIUM',
+                        max_length=12,
+                    ),
+                ),
                 ('intimated_at', models.DateTimeField(auto_now_add=True)),
                 ('registered_at', models.DateTimeField(blank=True, null=True)),
                 ('documents_submitted_at', models.DateTimeField(blank=True, null=True)),
@@ -106,7 +249,19 @@ class Migration(migrations.Migration):
                 ('approved_at', models.DateTimeField(blank=True, null=True)),
                 ('settled_at', models.DateTimeField(blank=True, null=True)),
                 ('closed_at', models.DateTimeField(blank=True, null=True)),
-                ('settlement_mode', models.CharField(blank=True, choices=[('CASHLESS', 'Cashless (Network Garage)'), ('REIMBURSEMENT', 'Reimbursement'), ('TOTAL_LOSS', 'Total Loss Settlement'), ('CONSTRUCTIVE_TOTAL_LOSS', 'Constructive Total Loss')], max_length=24)),
+                (
+                    'settlement_mode',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('CASHLESS', 'Cashless (Network Garage)'),
+                            ('REIMBURSEMENT', 'Reimbursement'),
+                            ('TOTAL_LOSS', 'Total Loss Settlement'),
+                            ('CONSTRUCTIVE_TOTAL_LOSS', 'Constructive Total Loss'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
                 ('garage_name', models.CharField(blank=True, max_length=180)),
                 ('garage_contact', models.CharField(blank=True, max_length=32)),
                 ('repair_started_at', models.DateTimeField(blank=True, null=True)),
@@ -121,14 +276,78 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_claims_created', to=settings.AUTH_USER_MODEL)),
-                ('dispute_resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claim_disputes_resolved', to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_claims', to='fleet.fleetdriver')),
-                ('survey_report', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claim_survey_reports', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='insurance_claims', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_claims', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='insurance_claims', to='fleet.fleetvehicle')),
-                ('policy', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='claims', to='fleet.insurancepolicy')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_claims_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'dispute_resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claim_disputes_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_claims',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'survey_report',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claim_survey_reports',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='insurance_claims',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_claims',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='insurance_claims',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
+                (
+                    'policy',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='claims', to='fleet.insurancepolicy'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -139,21 +358,88 @@ class Migration(migrations.Migration):
                 ('due_date', models.DateField()),
                 ('amount_due', models.DecimalField(decimal_places=2, max_digits=14)),
                 ('amount_paid', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('PAID', 'Paid'), ('OVERDUE', 'Overdue'), ('PARTIAL', 'Partially Paid'), ('WAIVED', 'Waived'), ('REFUNDED', 'Refunded')], default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('PAID', 'Paid'),
+                            ('OVERDUE', 'Overdue'),
+                            ('PARTIAL', 'Partially Paid'),
+                            ('WAIVED', 'Waived'),
+                            ('REFUNDED', 'Refunded'),
+                        ],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
                 ('utr_number', models.CharField(blank=True, max_length=64)),
-                ('payment_mode', models.CharField(blank=True, choices=[('BANK', 'Bank Transfer'), ('UPI', 'UPI'), ('CHEQUE', 'Cheque'), ('CASH', 'Cash'), ('CARD', 'Card')], max_length=20)),
+                (
+                    'payment_mode',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('BANK', 'Bank Transfer'),
+                            ('UPI', 'UPI'),
+                            ('CHEQUE', 'Cheque'),
+                            ('CASH', 'Cash'),
+                            ('CARD', 'Card'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('late_fee', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
                 ('penalty_interest', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='premium_payments_created', to=settings.AUTH_USER_MODEL)),
-                ('paid_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='premium_payments_paid', to=settings.AUTH_USER_MODEL)),
-                ('policy', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='premium_payments', to='fleet.insurancepolicy')),
-                ('receipt_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='premium_payment_receipts', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='insurance_premium_payments', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='premium_payments_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'paid_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='premium_payments_paid',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'policy',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='premium_payments',
+                        to='fleet.insurancepolicy',
+                    ),
+                ),
+                (
+                    'receipt_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='premium_payment_receipts',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='insurance_premium_payments',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -164,13 +450,31 @@ class Migration(migrations.Migration):
                 ('renewal_due_date', models.DateField()),
                 ('quoted_premium', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('quoted_sum_insured', models.DecimalField(blank=True, decimal_places=2, max_digits=18, null=True)),
-                ('premium_change_percentage', models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True)),
+                (
+                    'premium_change_percentage',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True),
+                ),
                 ('insurer_quotation_ref', models.CharField(blank=True, max_length=64)),
                 ('quotation_date', models.DateField(blank=True, null=True)),
                 ('quotation_valid_till', models.DateField(blank=True, null=True)),
                 ('negotiated_premium', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('negotiation_notes', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('QUOTED', 'Quoted'), ('NEGOTIATING', 'Negotiating'), ('ACCEPTED', 'Accepted'), ('DECLINED', 'Declined'), ('RENEWED', 'Renewed'), ('LAPSED', 'Lapsed')], default='PENDING', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('QUOTED', 'Quoted'),
+                            ('NEGOTIATING', 'Negotiating'),
+                            ('ACCEPTED', 'Accepted'),
+                            ('DECLINED', 'Declined'),
+                            ('RENEWED', 'Renewed'),
+                            ('LAPSED', 'Lapsed'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
                 ('decision_date', models.DateField(blank=True, null=True)),
                 ('decline_reason', models.TextField(blank=True)),
                 ('renewed_at', models.DateTimeField(blank=True, null=True)),
@@ -178,12 +482,60 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_renewals_created', to=settings.AUTH_USER_MODEL)),
-                ('decided_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewal_decisions', to=settings.AUTH_USER_MODEL)),
-                ('policy', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='renewals', to='fleet.insurancepolicy')),
-                ('quotation_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewal_quotations', to='documents.document')),
-                ('renewed_policy', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewed_from', to='fleet.insurancepolicy')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='insurance_renewals', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_renewals_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'decided_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewal_decisions',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'policy',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='renewals', to='fleet.insurancepolicy'
+                    ),
+                ),
+                (
+                    'quotation_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewal_quotations',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'renewed_policy',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewed_from',
+                        to='fleet.insurancepolicy',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='insurance_renewals',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -203,8 +555,24 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='insurance_brokers_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='insurance_brokers', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='insurance_brokers_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='insurance_brokers',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'is_active'], name='fleet_insur_tenant__3c8d51_idx')],
@@ -215,11 +583,38 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('settlement_number', models.CharField(max_length=32)),
-                ('settlement_type', models.CharField(choices=[('INTERIM', 'Interim Payment'), ('FINAL', 'Final Settlement'), ('SALVAGE', 'Salvage Sale Proceeds'), ('THIRD_PARTY', 'Third Party Payment'), ('LEGAL', 'Legal/Court Award')], default='FINAL', max_length=12)),
+                (
+                    'settlement_type',
+                    models.CharField(
+                        choices=[
+                            ('INTERIM', 'Interim Payment'),
+                            ('FINAL', 'Final Settlement'),
+                            ('SALVAGE', 'Salvage Sale Proceeds'),
+                            ('THIRD_PARTY', 'Third Party Payment'),
+                            ('LEGAL', 'Legal/Court Award'),
+                        ],
+                        default='FINAL',
+                        max_length=12,
+                    ),
+                ),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('tds_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('net_amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending Approval'), ('APPROVED', 'Approved'), ('PROCESSING', 'Processing Payment'), ('PAID', 'Paid'), ('FAILED', 'Payment Failed'), ('REVERSED', 'Reversed')], default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending Approval'),
+                            ('APPROVED', 'Approved'),
+                            ('PROCESSING', 'Processing Payment'),
+                            ('PAID', 'Paid'),
+                            ('FAILED', 'Payment Failed'),
+                            ('REVERSED', 'Reversed'),
+                        ],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('approved_at', models.DateTimeField(blank=True, null=True)),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
@@ -228,32 +623,127 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claim_settlements_approved', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claim_settlements_created', to=settings.AUTH_USER_MODEL)),
-                ('paid_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claim_settlements_paid', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='claim_settlements', to='tenants.tenant')),
-                ('claim', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='settlements', to='fleet.insuranceclaim')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claim_settlements_approved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claim_settlements_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'paid_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claim_settlements_paid',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='claim_settlements',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'claim',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='settlements',
+                        to='fleet.insuranceclaim',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'claim', 'status'], name='fleet_claim_tenant__5e5990_idx'), models.Index(fields=['tenant', 'paid_at'], name='fleet_claim_tenant__8f7a85_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'settlement_number'), name='uniq_claim_settlement_number')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'claim', 'status'], name='fleet_claim_tenant__5e5990_idx'),
+                    models.Index(fields=['tenant', 'paid_at'], name='fleet_claim_tenant__8f7a85_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'settlement_number'), name='uniq_claim_settlement_number')
+                ],
             },
         ),
         migrations.CreateModel(
             name='ClaimDocument',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('document_type', models.CharField(choices=[('CLAIM_FORM', 'Claim Form'), ('FIR', 'FIR / Police Report'), ('DRIVING_LICENSE', 'Driving License'), ('RC', 'Registration Certificate'), ('POLICY_DOC', 'Policy Document'), ('ESTIMATE', 'Repair Estimate'), ('INVOICE', 'Repair Invoice / Bills'), ('SURVEY_REPORT', 'Survey Report'), ('PHOTOS', 'Damage Photos'), ('MEDICAL', 'Medical Reports / Bills'), ('DEATH_CERT', 'Death Certificate'), ('POSTMORTEM', 'Post-mortem Report'), ('DISCHARGE', 'Discharge Summary'), ('OTHER', 'Other')], max_length=20)),
+                (
+                    'document_type',
+                    models.CharField(
+                        choices=[
+                            ('CLAIM_FORM', 'Claim Form'),
+                            ('FIR', 'FIR / Police Report'),
+                            ('DRIVING_LICENSE', 'Driving License'),
+                            ('RC', 'Registration Certificate'),
+                            ('POLICY_DOC', 'Policy Document'),
+                            ('ESTIMATE', 'Repair Estimate'),
+                            ('INVOICE', 'Repair Invoice / Bills'),
+                            ('SURVEY_REPORT', 'Survey Report'),
+                            ('PHOTOS', 'Damage Photos'),
+                            ('MEDICAL', 'Medical Reports / Bills'),
+                            ('DEATH_CERT', 'Death Certificate'),
+                            ('POSTMORTEM', 'Post-mortem Report'),
+                            ('DISCHARGE', 'Discharge Summary'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('description', models.CharField(blank=True, max_length=240)),
                 ('is_mandatory', models.BooleanField(default=False)),
                 ('uploaded_at', models.DateTimeField(auto_now_add=True)),
-                ('document', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='claim_document_links', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='claim_documents', to='tenants.tenant')),
-                ('uploaded_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claim_documents_uploaded', to=settings.AUTH_USER_MODEL)),
-                ('claim', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='claim_documents', to='fleet.insuranceclaim')),
+                (
+                    'document',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='claim_document_links',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='claim_documents', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'uploaded_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claim_documents_uploaded',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'claim',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='claim_documents',
+                        to='fleet.insuranceclaim',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'claim', 'document_type'], name='fleet_claim_tenant__bbf19a_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'claim', 'document_type'], name='fleet_claim_tenant__bbf19a_idx')
+                ],
             },
         ),
         migrations.AddIndex(

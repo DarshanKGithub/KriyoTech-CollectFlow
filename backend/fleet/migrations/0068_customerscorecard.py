@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0067_ais140device_ais140certificate_ais140alert_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -20,7 +19,20 @@ class Migration(migrations.Migration):
             name='CustomerScoreCard',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('period', models.CharField(choices=[('DAILY', 'Daily'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('YEARLY', 'Yearly')], default='MONTHLY', max_length=12)),
+                (
+                    'period',
+                    models.CharField(
+                        choices=[
+                            ('DAILY', 'Daily'),
+                            ('WEEKLY', 'Weekly'),
+                            ('MONTHLY', 'Monthly'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('YEARLY', 'Yearly'),
+                        ],
+                        default='MONTHLY',
+                        max_length=12,
+                    ),
+                ),
                 ('period_start', models.DateField()),
                 ('period_end', models.DateField()),
                 ('total_orders', models.PositiveIntegerField(default=0)),
@@ -29,22 +41,43 @@ class Migration(migrations.Migration):
                 ('on_time_percentage', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('total_deliveries', models.PositiveIntegerField(default=0)),
                 ('pod_received_count', models.PositiveIntegerField(default=0)),
-                ('pod_turnaround_avg_hours', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
-                ('pod_on_time_percentage', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
+                (
+                    'pod_turnaround_avg_hours',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True),
+                ),
+                (
+                    'pod_on_time_percentage',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5),
+                ),
                 ('total_claims', models.PositiveIntegerField(default=0)),
                 ('claims_resolved', models.PositiveIntegerField(default=0)),
                 ('claims_pending', models.PositiveIntegerField(default=0)),
                 ('claims_rejected', models.PositiveIntegerField(default=0)),
-                ('claims_turnaround_avg_days', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
+                (
+                    'claims_turnaround_avg_days',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True),
+                ),
                 ('claims_value', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('claims_resolved_value', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
+                (
+                    'claims_resolved_value',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18),
+                ),
                 ('total_detention_incidents', models.PositiveIntegerField(default=0)),
-                ('detention_hours_total', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
+                (
+                    'detention_hours_total',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10),
+                ),
                 ('detention_charges', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('detention_recovered', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('avg_detention_hours', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
-                ('invoice_accuracy_percentage', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
-                ('document_accuracy_percentage', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
+                (
+                    'invoice_accuracy_percentage',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5),
+                ),
+                (
+                    'document_accuracy_percentage',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5),
+                ),
                 ('communication_rating', models.DecimalField(blank=True, decimal_places=1, max_digits=3, null=True)),
                 ('on_time_score', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('pod_score', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
@@ -52,15 +85,59 @@ class Migration(migrations.Migration):
                 ('detention_score', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('accuracy_score', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('overall_score', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
-                ('rating', models.CharField(choices=[('AAA', 'Excellent (90-100)'), ('AA', 'Very Good (80-89)'), ('A', 'Good (70-79)'), ('BBB', 'Average (60-69)'), ('BB', 'Below Average (50-59)'), ('B', 'Poor (40-49)'), ('C', 'Critical (<40)')], default='C', max_length=4)),
+                (
+                    'rating',
+                    models.CharField(
+                        choices=[
+                            ('AAA', 'Excellent (90-100)'),
+                            ('AA', 'Very Good (80-89)'),
+                            ('A', 'Good (70-79)'),
+                            ('BBB', 'Average (60-69)'),
+                            ('BB', 'Below Average (50-59)'),
+                            ('B', 'Poor (40-49)'),
+                            ('C', 'Critical (<40)'),
+                        ],
+                        default='C',
+                        max_length=4,
+                    ),
+                ),
                 ('calculated_at', models.DateTimeField(auto_now_add=True)),
-                ('calculated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='customer_scorecards_calculated', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='scorecards', to='fleet.fleetcustomer')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='customer_scorecards', to='tenants.tenant')),
+                (
+                    'calculated_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='customer_scorecards_calculated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='scorecards', to='fleet.fleetcustomer'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='customer_scorecards',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'customer', 'period_start'], name='fleet_custo_tenant__518b29_idx'), models.Index(fields=['tenant', 'period', 'period_start'], name='fleet_custo_tenant__dc6006_idx'), models.Index(fields=['tenant', 'overall_score'], name='fleet_custo_tenant__2f1663_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'customer', 'period', 'period_start'), name='uniq_customer_scorecard')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'customer', 'period_start'], name='fleet_custo_tenant__518b29_idx'),
+                    models.Index(fields=['tenant', 'period', 'period_start'], name='fleet_custo_tenant__dc6006_idx'),
+                    models.Index(fields=['tenant', 'overall_score'], name='fleet_custo_tenant__2f1663_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'customer', 'period', 'period_start'), name='uniq_customer_scorecard'
+                    )
+                ],
             },
         ),
     ]

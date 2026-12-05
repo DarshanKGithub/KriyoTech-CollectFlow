@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('approvals', '0003_alter_approval_approver'),
         ('invoices', '0010_invoice_branch_index'),
@@ -18,27 +17,57 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='approval',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='approvals', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='approvals',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='approvaldelegation',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='approval_delegations', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='approval_delegations',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='approvalrule',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='approval_rules', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='approval_rules',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='approvalstep',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='approval_steps', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='approval_steps',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='autoapprovalrule',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='auto_approval_rules', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='auto_approval_rules',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='approval',

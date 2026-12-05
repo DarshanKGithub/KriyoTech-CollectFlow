@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('inbound_email', '0002_alter_emailingestionlog_status'),
     ]

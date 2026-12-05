@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, useImperativeHandle } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  useImperativeHandle,
+} from "react";
 import { usePWA } from "./PWAProvider";
 import { useOfflineQueue } from "@/lib/offline-api";
 import {
@@ -15,7 +21,16 @@ import {
   UiMain,
   UiTextarea,
 } from "@/components/product-ui";
-import { Camera, Truck, Package, CheckCircle, AlertCircle, WifiOff, Wifi, RefreshCw } from "lucide-react";
+import {
+  Camera,
+  Truck,
+  Package,
+  CheckCircle,
+  AlertCircle,
+  WifiOff,
+  Wifi,
+  RefreshCw,
+} from "lucide-react";
 
 interface PODData {
   tripId: string;
@@ -30,7 +45,11 @@ interface PODData {
 
 export function DriverPWAApp() {
   const { isOnline, isInstallable, installApp } = usePWA();
-  const { queueRequest, pendingCount, isOnline: queueOnline } = useOfflineQueue();
+  const {
+    queueRequest,
+    pendingCount,
+    isOnline: queueOnline,
+  } = useOfflineQueue();
   const [pods, setPods] = useState<PODData[]>([]);
   const [currentPod, setCurrentPod] = useState<Partial<PODData>>({});
   const [showCamera, setShowCamera] = useState(false);
@@ -73,7 +92,13 @@ export function DriverPWAApp() {
   const clearSignature = () => {
     if (signatureCanvas.current) {
       const ctx = signatureCanvas.current.getContext("2d");
-      if (ctx) ctx.clearRect(0, 0, signatureCanvas.current.width, signatureCanvas.current.height);
+      if (ctx)
+        ctx.clearRect(
+          0,
+          0,
+          signatureCanvas.current.width,
+          signatureCanvas.current.height,
+        );
     }
     setSignature(null);
   };
@@ -145,7 +170,13 @@ export function DriverPWAApp() {
       setSignature(null);
       if (signatureCanvas.current) {
         const ctx = signatureCanvas.current.getContext("2d");
-        if (ctx) ctx.clearRect(0, 0, signatureCanvas.current.width, signatureCanvas.current.height);
+        if (ctx)
+          ctx.clearRect(
+            0,
+            0,
+            signatureCanvas.current.width,
+            signatureCanvas.current.height,
+          );
       }
       alert("POD submitted successfully!");
     } catch (error) {
@@ -172,7 +203,7 @@ export function DriverPWAApp() {
         }));
       },
       (err) => console.error("Geolocation error:", err),
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
@@ -197,7 +228,10 @@ export function DriverPWAApp() {
           )}
         </UiBox>
         {isInstallable && (
-          <UiButton onClick={installApp} className="bg-forest text-white px-3 py-2 text-sm">
+          <UiButton
+            onClick={installApp}
+            className="bg-forest text-white px-3 py-2 text-sm"
+          >
             Install App
           </UiButton>
         )}
@@ -211,7 +245,9 @@ export function DriverPWAApp() {
             <UiText className="text-xs font-semibold">Trip ID</UiText>
             <UiInput
               value={currentPod.tripId || ""}
-              onChange={(e) => setCurrentPod((prev) => ({ ...prev, tripId: e.target.value }))}
+              onChange={(e) =>
+                setCurrentPod((prev) => ({ ...prev, tripId: e.target.value }))
+              }
               placeholder="TRIP-12345"
               className="mt-1"
             />
@@ -221,7 +257,12 @@ export function DriverPWAApp() {
             <UiText className="text-xs font-semibold">Delivery ID</UiText>
             <UiInput
               value={currentPod.deliveryId || ""}
-              onChange={(e) => setCurrentPod((prev) => ({ ...prev, deliveryId: e.target.value }))}
+              onChange={(e) =>
+                setCurrentPod((prev) => ({
+                  ...prev,
+                  deliveryId: e.target.value,
+                }))
+              }
               placeholder="DEL-67890"
               className="mt-1"
             />
@@ -231,7 +272,9 @@ export function DriverPWAApp() {
             <UiText className="text-xs font-semibold">Notes</UiText>
             <UiTextarea
               value={currentPod.notes || ""}
-              onChange={(e) => setCurrentPod((prev) => ({ ...prev, notes: e.target.value }))}
+              onChange={(e) =>
+                setCurrentPod((prev) => ({ ...prev, notes: e.target.value }))
+              }
               placeholder="Delivery notes..."
               className="mt-1"
               rows={2}
@@ -245,10 +288,16 @@ export function DriverPWAApp() {
 
           {/* Signature Pad */}
           <UiBox className="border border-line rounded-lg p-4">
-            <UiText className="text-sm font-medium mb-2">Recipient Signature</UiText>
+            <UiText className="text-sm font-medium mb-2">
+              Recipient Signature
+            </UiText>
             {signature ? (
               <UiBox className="relative">
-                <img src={signature} alt="Signature" className="max-w-full h-auto border border-line rounded" />
+                <img
+                  src={signature}
+                  alt="Signature"
+                  className="max-w-full h-auto border border-line rounded"
+                />
                 <UiButton
                   onClick={clearSignature}
                   className="absolute top-2 right-2 text-rose-600 border-rose-600 border"
@@ -272,7 +321,11 @@ export function DriverPWAApp() {
             <UiText className="text-sm font-medium mb-2">Delivery Photo</UiText>
             {capturedPhoto ? (
               <UiBox className="relative">
-                <img src={capturedPhoto} alt="Delivery photo" className="max-w-full h-auto border border-line rounded" />
+                <img
+                  src={capturedPhoto}
+                  alt="Delivery photo"
+                  className="max-w-full h-auto border border-line rounded"
+                />
                 <UiButton
                   onClick={() => setCapturedPhoto(null)}
                   className="absolute top-2 right-2 text-rose-600 border-rose-600 border text-xs"
@@ -281,7 +334,10 @@ export function DriverPWAApp() {
                 </UiButton>
               </UiBox>
             ) : (
-              <UiButton onClick={startCamera} className="w-full border border-line">
+              <UiButton
+                onClick={startCamera}
+                className="w-full border border-line"
+              >
                 <Camera className="h-4 w-4 mr-2" />
                 Capture Photo
               </UiButton>
@@ -290,7 +346,9 @@ export function DriverPWAApp() {
 
           <UiButton
             onClick={submitPOD}
-            disabled={isSubmitting || !currentPod.tripId || !currentPod.deliveryId}
+            disabled={
+              isSubmitting || !currentPod.tripId || !currentPod.deliveryId
+            }
             className="w-full bg-forest text-white py-3"
           >
             {isSubmitting ? "Submitting..." : "Submit POD"}
@@ -301,25 +359,41 @@ export function DriverPWAApp() {
       {/* Pending PODs */}
       {pods.length > 0 && (
         <UiSection>
-          <UiH1 className="text-xl font-bold mb-4">Submitted PODs ({pods.length})</UiH1>
+          <UiH1 className="text-xl font-bold mb-4">
+            Submitted PODs ({pods.length})
+          </UiH1>
           <UiBox className="space-y-2">
-            {pods.slice(-5).reverse().map((pod) => (
-              <UiBox key={pod.timestamp} className="border border-line rounded-lg p-3 bg-white">
-                <UiBox className="flex items-center justify-between">
-                  <UiBox>
-                    <UiText className="font-medium">{pod.tripId} / {pod.deliveryId}</UiText>
-                    <UiText className="text-xs text-slate-500">
-                      {new Date(pod.timestamp).toLocaleString()}
-                    </UiText>
-                  </UiBox>
-                  <UiBox className="flex items-center gap-2">
-                    {pod.signature && <CheckCircle className="h-4 w-4 text-emerald-600" />}
-                    {pod.photo && <Package className="h-4 w-4 text-emerald-600" />}
-                    {pod.latitude && <Truck className="h-4 w-4 text-emerald-600" />}
+            {pods
+              .slice(-5)
+              .reverse()
+              .map((pod) => (
+                <UiBox
+                  key={pod.timestamp}
+                  className="border border-line rounded-lg p-3 bg-white"
+                >
+                  <UiBox className="flex items-center justify-between">
+                    <UiBox>
+                      <UiText className="font-medium">
+                        {pod.tripId} / {pod.deliveryId}
+                      </UiText>
+                      <UiText className="text-xs text-slate-500">
+                        {new Date(pod.timestamp).toLocaleString()}
+                      </UiText>
+                    </UiBox>
+                    <UiBox className="flex items-center gap-2">
+                      {pod.signature && (
+                        <CheckCircle className="h-4 w-4 text-emerald-600" />
+                      )}
+                      {pod.photo && (
+                        <Package className="h-4 w-4 text-emerald-600" />
+                      )}
+                      {pod.latitude && (
+                        <Truck className="h-4 w-4 text-emerald-600" />
+                      )}
+                    </UiBox>
                   </UiBox>
                 </UiBox>
-              </UiBox>
-            ))}
+              ))}
           </UiBox>
         </UiSection>
       )}
@@ -392,4 +466,3 @@ function SignaturePad({
     />
   );
 }
-

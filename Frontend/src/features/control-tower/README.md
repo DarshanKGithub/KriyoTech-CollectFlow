@@ -5,6 +5,7 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 ## Features Implemented
 
 ### 1. Live Fleet Tracking
+
 - Real-time vehicle location monitoring via GPS
 - Vehicle status tracking (in_transit, available, loading, breakdown, maintenance, etc.)
 - Vehicle location history and trails
@@ -12,6 +13,7 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 - Map integration ready (Mapbox/Leaflet/Google Maps)
 
 ### 2. Shipment Visibility
+
 - End-to-end shipment tracking
 - Real-time ETA predictions
 - Progress monitoring
@@ -19,6 +21,7 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 - Delivery proof tracking
 
 ### 3. Exception Management
+
 - Automated exception detection (delays, breakdowns, route deviations, etc.)
 - Severity classification (critical, warning, info)
 - Status workflow (open → acknowledged → in_progress → resolved)
@@ -26,6 +29,7 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 - Resolution tracking with audit trail
 
 ### 4. Alert Management
+
 - Real-time alert generation from multiple sources
 - Severity-based prioritization
 - Bulk acknowledgment
@@ -33,6 +37,7 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 - Read/unread tracking
 
 ### 5. Action Management (Corrective Workflows)
+
 - Action item creation and assignment
 - Multi-step workflow support (manual, automated, approval, notification)
 - Status tracking (pending → assigned → in_progress → completed)
@@ -40,21 +45,25 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 - Cancellation with reason tracking
 
 ### 6. Geofencing
+
 - Geofence creation and management (warehouses, customer sites, fuel stations, etc.)
 - Entry/exit/dwell event detection
 - Polygon and circle geometry support
 
 ### 7. Detention Monitoring
+
 - Loading/unloading time tracking
 - Free time vs chargeable time calculation
 - Cost estimation
 
 ### 8. Route Monitoring
+
 - Planned vs actual route comparison
 - Deviation detection and classification
 - Real-time route tracking
 
 ### 9. Predictive Analytics (AI/ML Foundation)
+
 - **10 Prediction Models** implemented:
   1. Delay Risk Predictor (82% accuracy)
   2. Breakdown Risk Predictor (78% accuracy)
@@ -71,6 +80,7 @@ A comprehensive Logistics Control Tower for the KriyoPay ERP system, providing r
 - Model performance tracking
 
 ### 10. Dashboard & UI
+
 - Real-time KPI dashboard
 - Interactive fleet map
 - Exception/alert/action management tables
@@ -155,48 +165,51 @@ POST   /control-tower/predictions/generate
 
 ## Maturity Levels Supported
 
-| Level | Name | Capabilities | Status |
-|-------|------|-------------|--------|
-| 1 | Visibility | Live locations, status, progress | ✅ Implemented |
-| 2 | Diagnostic | Exception detection, root cause | ✅ Implemented |
-| 3 | Predictive | Delay/breakdown/maintenance prediction | ✅ Foundation Ready |
-| 4 | Prescriptive | Automated recommendations, workflows | 🚧 In Progress |
+| Level | Name         | Capabilities                           | Status              |
+| ----- | ------------ | -------------------------------------- | ------------------- |
+| 1     | Visibility   | Live locations, status, progress       | ✅ Implemented      |
+| 2     | Diagnostic   | Exception detection, root cause        | ✅ Implemented      |
+| 3     | Predictive   | Delay/breakdown/maintenance prediction | ✅ Foundation Ready |
+| 4     | Prescriptive | Automated recommendations, workflows   | 🚧 In Progress      |
 
 ## Usage
 
 ```tsx
-import { ControlTowerPage } from '@/features/control-tower/pages'
+import { ControlTowerPage } from "@/features/control-tower/pages";
 
 // In your routing
-<Route path="/control-tower" element={<ControlTowerPage />} />
+<Route path="/control-tower" element={<ControlTowerPage />} />;
 
 // Or use individual components
-import { 
-  ControlTowerDashboard, 
+import {
+  ControlTowerDashboard,
   ExceptionManagementPage,
   AlertManagementPage,
   ActionManagementPage,
   AnalyticsDashboard,
-} from '@/features/control-tower/components'
+} from "@/features/control-tower/components";
 ```
 
 ## Extending Detection Rules
 
 ```typescript
-import { DetectionRule, DetectionContext } from '@/features/control-tower/utils'
+import {
+  DetectionRule,
+  DetectionContext,
+} from "@/features/control-tower/utils";
 
 const customRule: DetectionRule = {
-  id: 'custom-rule',
-  name: 'Custom Rule',
-  description: 'Description',
-  severity: 'warning',
-  type: 'delay',
+  id: "custom-rule",
+  name: "Custom Rule",
+  description: "Description",
+  severity: "warning",
+  type: "delay",
   enabled: true,
   check: (context: DetectionContext) => {
     // Your detection logic
-    return exceptions
-  }
-}
+    return exceptions;
+  },
+};
 
 // Add to defaultDetectionRules array
 ```
@@ -204,20 +217,20 @@ const customRule: DetectionRule = {
 ## Extending Prediction Models
 
 ```typescript
-import { PredictionModel } from '@/features/control-tower/utils'
+import { PredictionModel } from "@/features/control-tower/utils";
 
 const customModel: PredictionModel = {
-  id: 'custom-model',
-  name: 'Custom Predictor',
-  type: 'custom_type',
-  version: '1.0.0',
-  description: '...',
-  features: ['feature1', 'feature2'],
-  targetVariable: 'target',
-  trainingDataRequirements: ['data1'],
+  id: "custom-model",
+  name: "Custom Predictor",
+  type: "custom_type",
+  version: "1.0.0",
+  description: "...",
+  features: ["feature1", "feature2"],
+  targetVariable: "target",
+  trainingDataRequirements: ["data1"],
   accuracy: 0.8,
   isActive: true,
-}
+};
 
 // Register with predictionEngine
 ```

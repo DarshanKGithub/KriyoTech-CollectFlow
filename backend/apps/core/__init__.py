@@ -1,1 +1,1 @@
-default_app_config = "core.exceptions.apps.ExceptionsConfig"
+default_app_config = 'core.exceptions.apps.ExceptionsConfig'

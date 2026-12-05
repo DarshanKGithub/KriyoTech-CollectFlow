@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0013_alter_driversalaryrecord_status_driveradvance_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -19,7 +18,12 @@ class Migration(migrations.Migration):
             name='DriverPayPolicy',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('basis', models.CharField(choices=[('PER_TRIP', 'Per trip'), ('PER_KILOMETRE', 'Per kilometre')], max_length=20)),
+                (
+                    'basis',
+                    models.CharField(
+                        choices=[('PER_TRIP', 'Per trip'), ('PER_KILOMETRE', 'Per kilometre')], max_length=20
+                    ),
+                ),
                 ('rate', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('effective_from', models.DateField()),
                 ('effective_to', models.DateField(blank=True, null=True)),
@@ -30,7 +34,12 @@ class Migration(migrations.Migration):
             name='DriverTripEarning',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('basis', models.CharField(choices=[('PER_TRIP', 'Per trip'), ('PER_KILOMETRE', 'Per kilometre')], max_length=20)),
+                (
+                    'basis',
+                    models.CharField(
+                        choices=[('PER_TRIP', 'Per trip'), ('PER_KILOMETRE', 'Per kilometre')], max_length=20
+                    ),
+                ),
                 ('trip_date', models.DateField()),
                 ('units', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('rate_snapshot', models.DecimalField(decimal_places=2, max_digits=18)),
@@ -49,47 +58,74 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driversalaryrecord',
-            constraint=models.UniqueConstraint(fields=('tenant', 'driver', 'period_start', 'settlement_number'), name='uniq_fleet_driver_salary_settlement'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'driver', 'period_start', 'settlement_number'),
+                name='uniq_fleet_driver_salary_settlement',
+            ),
         ),
         migrations.AddField(
             model_name='driverpaypolicy',
             name='created_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
             model_name='driverpaypolicy',
             name='driver',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='pay_policies', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='pay_policies', to='fleet.fleetdriver'
+            ),
         ),
         migrations.AddField(
             model_name='driverpaypolicy',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_pay_policies', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='fleet_driver_pay_policies',
+                to='tenants.tenant',
+            ),
         ),
         migrations.AddField(
             model_name='drivertripearning',
             name='driver',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trip_earnings', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='trip_earnings', to='fleet.fleetdriver'
+            ),
         ),
         migrations.AddField(
             model_name='drivertripearning',
             name='policy',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='earnings', to='fleet.driverpaypolicy'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='earnings', to='fleet.driverpaypolicy'
+            ),
         ),
         migrations.AddField(
             model_name='drivertripearning',
             name='salary_record',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='trip_earnings', to='fleet.driversalaryrecord'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='trip_earnings',
+                to='fleet.driversalaryrecord',
+            ),
         ),
         migrations.AddField(
             model_name='drivertripearning',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_trip_earnings', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='fleet_driver_trip_earnings',
+                to='tenants.tenant',
+            ),
         ),
         migrations.AddField(
             model_name='drivertripearning',
             name='trip',
-            field=models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='driver_earning', to='fleet.fleettrip'),
+            field=models.OneToOneField(
+                on_delete=django.db.models.deletion.PROTECT, related_name='driver_earning', to='fleet.fleettrip'
+            ),
         ),
         migrations.AddIndex(
             model_name='driverpaypolicy',
@@ -97,7 +133,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driverpaypolicy',
-            constraint=models.UniqueConstraint(fields=('tenant', 'driver', 'effective_from'), name='uniq_driver_pay_policy_effective_start'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'driver', 'effective_from'), name='uniq_driver_pay_policy_effective_start'
+            ),
         ),
         migrations.AddIndex(
             model_name='drivertripearning',

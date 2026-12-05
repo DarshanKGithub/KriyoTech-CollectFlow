@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0066_lorryreceipttemplate'),
@@ -22,7 +21,18 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('device_imei', models.CharField(max_length=20, unique=True)),
-                ('device_type', models.CharField(choices=[('AIS140', 'AIS-140 Compliant Device'), ('AIS140_IRNSS', 'AIS-140 with IRNSS (NavIC)'), ('OTHER', 'Other GPS Device')], default='AIS140_IRNSS', max_length=16)),
+                (
+                    'device_type',
+                    models.CharField(
+                        choices=[
+                            ('AIS140', 'AIS-140 Compliant Device'),
+                            ('AIS140_IRNSS', 'AIS-140 with IRNSS (NavIC)'),
+                            ('OTHER', 'Other GPS Device'),
+                        ],
+                        default='AIS140_IRNSS',
+                        max_length=16,
+                    ),
+                ),
                 ('manufacturer', models.CharField(blank=True, max_length=120)),
                 ('model', models.CharField(blank=True, max_length=80)),
                 ('firmware_version', models.CharField(blank=True, max_length=40)),
@@ -31,7 +41,20 @@ class Migration(migrations.Migration):
                 ('certificate_expires_at', models.DateField(blank=True, null=True)),
                 ('irnss_enabled', models.BooleanField(default=True)),
                 ('gps_enabled', models.BooleanField(default=True)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('MAINTENANCE', 'Under Maintenance'), ('NON_COMPLIANT', 'Non-Compliant'), ('EXPIRED_CERT', 'Certificate Expired')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('INACTIVE', 'Inactive'),
+                            ('MAINTENANCE', 'Under Maintenance'),
+                            ('NON_COMPLIANT', 'Non-Compliant'),
+                            ('EXPIRED_CERT', 'Certificate Expired'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('last_heartbeat_at', models.DateTimeField(blank=True, null=True)),
                 ('last_location_at', models.DateTimeField(blank=True, null=True)),
                 ('heartbeat_interval_seconds', models.PositiveIntegerField(default=60)),
@@ -42,11 +65,50 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('certificate_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_certificates', to='documents.document')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_devices_created', to=settings.AUTH_USER_MODEL)),
-                ('installed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_devices_installed', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ais140_devices', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ais140_devices', to='fleet.fleetvehicle')),
+                (
+                    'certificate_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_certificates',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_devices_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'installed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_devices_installed',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='ais140_devices', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='ais140_devices',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -60,7 +122,20 @@ class Migration(migrations.Migration):
                 ('device_imei', models.CharField(max_length=20)),
                 ('device_type', models.CharField(max_length=16)),
                 ('firmware_version', models.CharField(max_length=40)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('EXPIRING', 'Expiring Soon'), ('EXPIRED', 'Expired'), ('REVOKED', 'Revoked'), ('PENDING', 'Pending Issuance')], default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('EXPIRING', 'Expiring Soon'),
+                            ('EXPIRED', 'Expired'),
+                            ('REVOKED', 'Revoked'),
+                            ('PENDING', 'Pending Issuance'),
+                        ],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('renewal_initiated', models.BooleanField(default=False)),
                 ('renewal_initiated_at', models.DateTimeField(blank=True, null=True)),
                 ('renewal_notes', models.TextField(blank=True)),
@@ -68,20 +143,97 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('certificate_file', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_certificate_files', to='documents.document')),
-                ('issued_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_certificates_issued', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ais140_certificates', to='tenants.tenant')),
-                ('verified_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_certificates_verified', to=settings.AUTH_USER_MODEL)),
-                ('device', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='certificate', to='fleet.ais140device')),
+                (
+                    'certificate_file',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_certificate_files',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'issued_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_certificates_issued',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='ais140_certificates',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'verified_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_certificates_verified',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'device',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='certificate', to='fleet.ais140device'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='AIS140Alert',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('alert_type', models.CharField(choices=[('EMERGENCY', 'Emergency/Panic Button'), ('SPEED_VIOLATION', 'Speed Violation'), ('GEOFENCE_BREACH', 'Geofence Breach'), ('DEVICE_OFFLINE', 'Device Offline/No Heartbeat'), ('CERTIFICATE_EXPIRY', 'Certificate Expiring/Expired'), ('ROUTE_DEVIATION', 'Route Deviation'), ('IGNITION_TAMPER', 'Ignition Tamper'), ('POWER_LOSS', 'Power Loss/Disconnect'), ('GPS_JAMMING', 'GPS Jamming Detected'), ('TAMPER', 'Device Tamper'), ('OTHER', 'Other')], max_length=24)),
-                ('severity', models.CharField(choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')], default='MEDIUM', max_length=12)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('ACKNOWLEDGED', 'Acknowledged'), ('INVESTIGATING', 'Investigating'), ('RESOLVED', 'Resolved'), ('FALSE_ALARM', 'False Alarm')], default='OPEN', max_length=16)),
+                (
+                    'alert_type',
+                    models.CharField(
+                        choices=[
+                            ('EMERGENCY', 'Emergency/Panic Button'),
+                            ('SPEED_VIOLATION', 'Speed Violation'),
+                            ('GEOFENCE_BREACH', 'Geofence Breach'),
+                            ('DEVICE_OFFLINE', 'Device Offline/No Heartbeat'),
+                            ('CERTIFICATE_EXPIRY', 'Certificate Expiring/Expired'),
+                            ('ROUTE_DEVIATION', 'Route Deviation'),
+                            ('IGNITION_TAMPER', 'Ignition Tamper'),
+                            ('POWER_LOSS', 'Power Loss/Disconnect'),
+                            ('GPS_JAMMING', 'GPS Jamming Detected'),
+                            ('TAMPER', 'Device Tamper'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
+                (
+                    'severity',
+                    models.CharField(
+                        choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')],
+                        default='MEDIUM',
+                        max_length=12,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('ACKNOWLEDGED', 'Acknowledged'),
+                            ('INVESTIGATING', 'Investigating'),
+                            ('RESOLVED', 'Resolved'),
+                            ('FALSE_ALARM', 'False Alarm'),
+                        ],
+                        default='OPEN',
+                        max_length=16,
+                    ),
+                ),
                 ('title', models.CharField(max_length=200)),
                 ('description', models.TextField(blank=True)),
                 ('occurred_at', models.DateTimeField()),
@@ -99,13 +251,66 @@ class Migration(migrations.Migration):
                 ('raw_data', models.JSONField(blank=True, default=dict)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('acknowledged_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_alerts_acknowledged', to=settings.AUTH_USER_MODEL)),
-                ('escalated_to', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_alerts_escalated', to=settings.AUTH_USER_MODEL)),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_alerts_resolved', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ais140_alerts', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_alerts', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='ais140_alerts', to='fleet.fleetvehicle')),
-                ('device', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='alerts', to='fleet.ais140device')),
+                (
+                    'acknowledged_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_alerts_acknowledged',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'escalated_to',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_alerts_escalated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_alerts_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='ais140_alerts', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_alerts',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='ais140_alerts',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
+                (
+                    'device',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='alerts', to='fleet.ais140device'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -113,7 +318,20 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('report_number', models.CharField(max_length=32, unique=True)),
-                ('report_type', models.CharField(choices=[('DAILY', 'Daily'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('ANNUAL', 'Annual'), ('ADHOC', 'Ad-hoc')], max_length=12)),
+                (
+                    'report_type',
+                    models.CharField(
+                        choices=[
+                            ('DAILY', 'Daily'),
+                            ('WEEKLY', 'Weekly'),
+                            ('MONTHLY', 'Monthly'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('ANNUAL', 'Annual'),
+                            ('ADHOC', 'Ad-hoc'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
                 ('period_start', models.DateField()),
                 ('period_end', models.DateField()),
                 ('vehicles_covered', models.PositiveIntegerField(default=0)),
@@ -129,27 +347,84 @@ class Migration(migrations.Migration):
                 ('open_alerts', models.PositiveIntegerField(default=0)),
                 ('emergency_events', models.PositiveIntegerField(default=0)),
                 ('emergency_resolved', models.PositiveIntegerField(default=0)),
-                ('avg_response_time_minutes', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
+                (
+                    'avg_response_time_minutes',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True),
+                ),
                 ('valid_certificates', models.PositiveIntegerField(default=0)),
                 ('expiring_certificates', models.PositiveIntegerField(default=0)),
                 ('expired_certificates', models.PositiveIntegerField(default=0)),
                 ('compliance_score', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('compliance_percentage', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('GENERATED', 'Generated'), ('SUBMITTED', 'Submitted to Authority'), ('ACCEPTED', 'Accepted by Authority'), ('REJECTED', 'Rejected')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('GENERATED', 'Generated'),
+                            ('SUBMITTED', 'Submitted to Authority'),
+                            ('ACCEPTED', 'Accepted by Authority'),
+                            ('REJECTED', 'Rejected'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('generated_at', models.DateTimeField(auto_now_add=True)),
                 ('submitted_at', models.DateTimeField(blank=True, null=True)),
                 ('submitted_to', models.CharField(blank=True, max_length=120)),
                 ('acknowledgment_number', models.CharField(blank=True, max_length=64)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('generated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_reports_generated', to=settings.AUTH_USER_MODEL)),
-                ('report_file', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_report_files', to='documents.document')),
-                ('submitted_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_reports_submitted', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ais140_compliance_reports', to='tenants.tenant')),
+                (
+                    'generated_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_reports_generated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'report_file',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_report_files',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'submitted_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='ais140_reports_submitted',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='ais140_compliance_reports',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'period_start', 'period_end'], name='fleet_ais14_tenant__03ce93_idx'), models.Index(fields=['tenant', 'status'], name='fleet_ais14_tenant__dc0a86_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'report_number'), name='uniq_ais140_report_number')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'period_start', 'period_end'], name='fleet_ais14_tenant__03ce93_idx'
+                    ),
+                    models.Index(fields=['tenant', 'status'], name='fleet_ais14_tenant__dc0a86_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'report_number'), name='uniq_ais140_report_number')
+                ],
             },
         ),
         migrations.AddIndex(
@@ -178,15 +453,21 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='ais140alert',
-            index=models.Index(fields=['tenant', 'device', 'status', 'occurred_at'], name='fleet_ais14_tenant__ddaca4_idx'),
+            index=models.Index(
+                fields=['tenant', 'device', 'status', 'occurred_at'], name='fleet_ais14_tenant__ddaca4_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='ais140alert',
-            index=models.Index(fields=['tenant', 'vehicle', 'status', 'occurred_at'], name='fleet_ais14_tenant__fe94d3_idx'),
+            index=models.Index(
+                fields=['tenant', 'vehicle', 'status', 'occurred_at'], name='fleet_ais14_tenant__fe94d3_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='ais140alert',
-            index=models.Index(fields=['tenant', 'alert_type', 'severity', 'status'], name='fleet_ais14_tenant__0776d2_idx'),
+            index=models.Index(
+                fields=['tenant', 'alert_type', 'severity', 'status'], name='fleet_ais14_tenant__0776d2_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='ais140alert',

@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -25,15 +24,43 @@ class Migration(migrations.Migration):
                 ('code', models.CharField(max_length=40)),
                 ('severity', models.CharField(default='HIGH', max_length=20)),
                 ('blocking', models.BooleanField(default=True)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('ASSIGNED', 'Assigned'), ('RESOLVED', 'Resolved'), ('OVERRIDDEN', 'Overridden')], db_index=True, default='OPEN', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('ASSIGNED', 'Assigned'),
+                            ('RESOLVED', 'Resolved'),
+                            ('OVERRIDDEN', 'Overridden'),
+                        ],
+                        db_index=True,
+                        default='OPEN',
+                        max_length=20,
+                    ),
+                ),
                 ('details', models.JSONField(default=dict)),
                 ('resolution_note', models.TextField(blank=True)),
                 ('override_reason', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('resolved_at', models.DateTimeField(blank=True, null=True)),
-                ('assigned_to', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='exceptions', to='invoices.invoice')),
-                ('match_result', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to='matching.matchresult')),
+                (
+                    'assigned_to',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='exceptions', to='invoices.invoice'
+                    ),
+                ),
+                (
+                    'match_result',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to='matching.matchresult'
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),

@@ -8,15 +8,14 @@ from django.db import migrations, models
 
 
 def set_existing_followup_deadlines(apps, schema_editor):
-    FleetFollowUp = apps.get_model("fleet", "FleetFollowUp")
-    rows = FleetFollowUp.objects.filter(status__in=["OPEN", "IN_PROGRESS"], due_at__isnull=True)
+    FleetFollowUp = apps.get_model('fleet', 'FleetFollowUp')
+    rows = FleetFollowUp.objects.filter(status__in=['OPEN', 'IN_PROGRESS'], due_at__isnull=True)
     for item in rows.iterator():
         item.due_at = item.created_at + datetime.timedelta(hours=24)
-        item.save(update_fields=["due_at"])
+        item.save(update_fields=['due_at'])
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0003_alter_fleettrip_status_driversalaryrecord_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -31,11 +30,30 @@ class Migration(migrations.Migration):
                 ('reminder_key', models.CharField(max_length=100)),
                 ('reminder_date', models.DateField()),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('recipient', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_reminder_deliveries', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_reminder_deliveries', to='tenants.tenant')),
+                (
+                    'recipient',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_reminder_deliveries',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_reminder_deliveries',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'recipient', 'reminder_key', 'reminder_date'), name='uniq_fleet_reminder_delivery')],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'recipient', 'reminder_key', 'reminder_date'),
+                        name='uniq_fleet_reminder_delivery',
+                    )
+                ],
             },
         ),
         migrations.RunPython(set_existing_followup_deadlines, migrations.RunPython.noop),

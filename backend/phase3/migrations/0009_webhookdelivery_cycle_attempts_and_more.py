@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 def copy_existing_attempt_counters(apps, schema_editor):
-    Delivery = apps.get_model("phase3", "WebhookDelivery")
+    Delivery = apps.get_model('phase3', 'WebhookDelivery')
     alias = schema_editor.connection.alias
-    for delivery in Delivery.objects.using(alias).only("id", "attempts").iterator(chunk_size=500):
+    for delivery in Delivery.objects.using(alias).only('id', 'attempts').iterator(chunk_size=500):
         delivery.cycle_attempts = min(delivery.attempts, 6)
-        delivery.save(update_fields=["cycle_attempts"], using=alias)
+        delivery.save(update_fields=['cycle_attempts'], using=alias)
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('phase3', '0008_googlesigninstate'),
     ]

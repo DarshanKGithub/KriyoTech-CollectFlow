@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0015_alter_driverpaypolicy_basis_driversalaryadjustment'),
     ]

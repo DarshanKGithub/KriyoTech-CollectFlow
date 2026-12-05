@@ -12,7 +12,8 @@ import { brandColors } from "@/lib/brand-colors";
 
 export const metadata: Metadata = {
   title: "KriyoPay · Business Operations",
-  description: "Finance and fleet operations control center for growing businesses",
+  description:
+    "Finance and fleet operations control center for growing businesses",
 };
 
 export const viewport: Viewport = { themeColor: brandColors.green };

@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0001_initial'),
         ('fleet', '0005_safe_retry_keys'),
@@ -20,7 +19,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleettrip',
             name='delivery_proof',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_trip_delivery_proofs', to='documents.document'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='fleet_trip_delivery_proofs',
+                to='documents.document',
+            ),
         ),
         migrations.AddField(
             model_name='fleettrip',
@@ -35,7 +40,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetvehicle',
             name='expected_km_per_litre',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Expected fuel efficiency used for trip alerts', max_digits=7, null=True),
+            field=models.DecimalField(
+                blank=True,
+                decimal_places=2,
+                help_text='Expected fuel efficiency used for trip alerts',
+                max_digits=7,
+                null=True,
+            ),
         ),
         migrations.AddField(
             model_name='tripexpenseline',

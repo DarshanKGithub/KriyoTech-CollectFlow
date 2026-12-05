@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0015_alter_driverpaypolicy_basis_driversalaryadjustment'),
         ('payments', '0002_payment_idempotency_key'),
@@ -19,23 +18,45 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='banktransaction',
             name='driver_salary_payment',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='bank_transactions', to='fleet.driversalarypayment'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='bank_transactions',
+                to='fleet.driversalarypayment',
+            ),
         ),
         migrations.AddField(
             model_name='banktransaction',
             name='transport_collection',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='bank_transactions', to='fleet.transportcollection'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='bank_transactions',
+                to='fleet.transportcollection',
+            ),
         ),
         migrations.AddConstraint(
             model_name='banktransaction',
-            constraint=models.UniqueConstraint(condition=models.Q(('payment__isnull', False)), fields=('payment',), name='uniq_bank_txn_vendor_payment'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('payment__isnull', False)), fields=('payment',), name='uniq_bank_txn_vendor_payment'
+            ),
         ),
         migrations.AddConstraint(
             model_name='banktransaction',
-            constraint=models.UniqueConstraint(condition=models.Q(('transport_collection__isnull', False)), fields=('transport_collection',), name='uniq_bank_txn_transport_collection'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('transport_collection__isnull', False)),
+                fields=('transport_collection',),
+                name='uniq_bank_txn_transport_collection',
+            ),
         ),
         migrations.AddConstraint(
             model_name='banktransaction',
-            constraint=models.UniqueConstraint(condition=models.Q(('driver_salary_payment__isnull', False)), fields=('driver_salary_payment',), name='uniq_bank_txn_driver_salary_payment'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('driver_salary_payment__isnull', False)),
+                fields=('driver_salary_payment',),
+                name='uniq_bank_txn_driver_salary_payment',
+            ),
         ),
     ]

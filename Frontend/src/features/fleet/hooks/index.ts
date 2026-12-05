@@ -1,2 +1,2 @@
 // Fleet Hooks Barrel Exports
-export * from './useVehicles'
+export * from "./useVehicles";

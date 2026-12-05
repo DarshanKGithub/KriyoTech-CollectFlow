@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -23,24 +22,98 @@ class Migration(migrations.Migration):
                 ('code', models.CharField(max_length=20)),
                 ('name', models.CharField(max_length=200)),
                 ('description', models.TextField(blank=True)),
-                ('account_type', models.CharField(choices=[('ASSET', 'Asset'), ('LIABILITY', 'Liability'), ('EQUITY', 'Equity'), ('REVENUE', 'Revenue'), ('EXPENSE', 'Expense'), ('COGS', 'Cost of Goods Sold')], max_length=20)),
-                ('sub_type', models.CharField(blank=True, choices=[('CURRENT_ASSET', 'Current Asset'), ('FIXED_ASSET', 'Fixed Asset'), ('INTANGIBLE_ASSET', 'Intangible Asset'), ('CURRENT_LIABILITY', 'Current Liability'), ('LONG_TERM_LIABILITY', 'Long-term Liability'), ('OWNER_EQUITY', "Owner's Equity"), ('RETAINED_EARNINGS', 'Retained Earnings'), ('OPERATING_REVENUE', 'Operating Revenue'), ('NON_OPERATING_REVENUE', 'Non-operating Revenue'), ('OPERATING_EXPENSE', 'Operating Expense'), ('NON_OPERATING_EXPENSE', 'Non-operating Expense'), ('DEPRECIATION', 'Depreciation & Amortization')], max_length=30)),
+                (
+                    'account_type',
+                    models.CharField(
+                        choices=[
+                            ('ASSET', 'Asset'),
+                            ('LIABILITY', 'Liability'),
+                            ('EQUITY', 'Equity'),
+                            ('REVENUE', 'Revenue'),
+                            ('EXPENSE', 'Expense'),
+                            ('COGS', 'Cost of Goods Sold'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'sub_type',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('CURRENT_ASSET', 'Current Asset'),
+                            ('FIXED_ASSET', 'Fixed Asset'),
+                            ('INTANGIBLE_ASSET', 'Intangible Asset'),
+                            ('CURRENT_LIABILITY', 'Current Liability'),
+                            ('LONG_TERM_LIABILITY', 'Long-term Liability'),
+                            ('OWNER_EQUITY', "Owner's Equity"),
+                            ('RETAINED_EARNINGS', 'Retained Earnings'),
+                            ('OPERATING_REVENUE', 'Operating Revenue'),
+                            ('NON_OPERATING_REVENUE', 'Non-operating Revenue'),
+                            ('OPERATING_EXPENSE', 'Operating Expense'),
+                            ('NON_OPERATING_EXPENSE', 'Non-operating Expense'),
+                            ('DEPRECIATION', 'Depreciation & Amortization'),
+                        ],
+                        max_length=30,
+                    ),
+                ),
                 ('level', models.PositiveSmallIntegerField(default=1)),
                 ('is_active', models.BooleanField(default=True)),
                 ('is_system', models.BooleanField(default=False)),
                 ('allow_manual_entry', models.BooleanField(default=True)),
-                ('normal_balance', models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], help_text='Normal balance side for this account type', max_length=6)),
+                (
+                    'normal_balance',
+                    models.CharField(
+                        choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')],
+                        help_text='Normal balance side for this account type',
+                        max_length=6,
+                    ),
+                ),
                 ('gst_applicable', models.BooleanField(default=False)),
                 ('gst_rate', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('opening_balance', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('opening_balance_date', models.DateField(blank=True, null=True)),
-                ('opening_balance_side', models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], default='DEBIT', max_length=6)),
+                (
+                    'opening_balance_side',
+                    models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], default='DEBIT', max_length=6),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='ledger_accounts', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_accounts', to=settings.AUTH_USER_MODEL)),
-                ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='children', to='ledger.account')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ledger_accounts', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='ledger_accounts',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_accounts',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'parent',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='children',
+                        to='ledger.account',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='ledger_accounts', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['tenant', 'branch', 'code'],
@@ -50,23 +123,67 @@ class Migration(migrations.Migration):
             name='AccountBalance',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('period_type', models.CharField(choices=[('DAILY', 'Daily'), ('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('YEARLY', 'Yearly')], default='MONTHLY', max_length=12)),
+                (
+                    'period_type',
+                    models.CharField(
+                        choices=[
+                            ('DAILY', 'Daily'),
+                            ('MONTHLY', 'Monthly'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('YEARLY', 'Yearly'),
+                        ],
+                        default='MONTHLY',
+                        max_length=12,
+                    ),
+                ),
                 ('period_start', models.DateField()),
                 ('period_end', models.DateField()),
                 ('opening_balance', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
-                ('opening_balance_side', models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], default='DEBIT', max_length=6)),
+                (
+                    'opening_balance_side',
+                    models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], default='DEBIT', max_length=6),
+                ),
                 ('period_debit', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('period_credit', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('closing_balance', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
-                ('closing_balance_side', models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], default='DEBIT', max_length=6)),
+                (
+                    'closing_balance_side',
+                    models.CharField(choices=[('DEBIT', 'Debit'), ('CREDIT', 'Credit')], default='DEBIT', max_length=6),
+                ),
                 ('is_finalized', models.BooleanField(default=False)),
                 ('finalized_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('account', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='balances', to='ledger.account')),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='account_balances', to='tenants.branch')),
-                ('finalized_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='account_balances', to='tenants.tenant')),
+                (
+                    'account',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='balances', to='ledger.account'
+                    ),
+                ),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='account_balances',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'finalized_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='account_balances',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -79,13 +196,44 @@ class Migration(migrations.Migration):
                 ('fiscal_year', models.PositiveSmallIntegerField()),
                 ('quarter', models.PositiveSmallIntegerField(blank=True, null=True)),
                 ('month', models.PositiveSmallIntegerField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('CLOSED', 'Closed'), ('LOCKED', 'Locked')], db_index=True, default='OPEN', max_length=10)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('OPEN', 'Open'), ('CLOSED', 'Closed'), ('LOCKED', 'Locked')],
+                        db_index=True,
+                        default='OPEN',
+                        max_length=10,
+                    ),
+                ),
                 ('closed_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fiscal_periods', to='tenants.branch')),
-                ('closed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='closed_fiscal_periods', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fiscal_periods', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fiscal_periods',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'closed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='closed_fiscal_periods',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='fiscal_periods', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-period_start'],
@@ -99,10 +247,42 @@ class Migration(migrations.Migration):
                 ('date', models.DateField()),
                 ('reference', models.CharField(blank=True, max_length=200)),
                 ('description', models.TextField()),
-                ('source', models.CharField(choices=[('MANUAL', 'Manual Entry'), ('INVOICE', 'From Invoice'), ('PAYMENT', 'From Payment'), ('PAYROLL', 'From Payroll'), ('BANK_RECONCILIATION', 'From Bank Reconciliation'), ('ASSET', 'From Asset'), ('DEPRECIATION', 'Depreciation'), ('ACCRUAL', 'Accrual'), ('ADJUSTMENT', 'Adjustment'), ('OPENING_BALANCE', 'Opening Balance'), ('IMPORT', 'Imported')], default='MANUAL', max_length=30)),
+                (
+                    'source',
+                    models.CharField(
+                        choices=[
+                            ('MANUAL', 'Manual Entry'),
+                            ('INVOICE', 'From Invoice'),
+                            ('PAYMENT', 'From Payment'),
+                            ('PAYROLL', 'From Payroll'),
+                            ('BANK_RECONCILIATION', 'From Bank Reconciliation'),
+                            ('ASSET', 'From Asset'),
+                            ('DEPRECIATION', 'Depreciation'),
+                            ('ACCRUAL', 'Accrual'),
+                            ('ADJUSTMENT', 'Adjustment'),
+                            ('OPENING_BALANCE', 'Opening Balance'),
+                            ('IMPORT', 'Imported'),
+                        ],
+                        default='MANUAL',
+                        max_length=30,
+                    ),
+                ),
                 ('source_object_type', models.CharField(blank=True, max_length=100)),
                 ('source_object_id', models.UUIDField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('POSTED', 'Posted'), ('REVERSED', 'Reversed'), ('VOIDED', 'Voided')], db_index=True, default='DRAFT', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('POSTED', 'Posted'),
+                            ('REVERSED', 'Reversed'),
+                            ('VOIDED', 'Voided'),
+                        ],
+                        db_index=True,
+                        default='DRAFT',
+                        max_length=12,
+                    ),
+                ),
                 ('total_debit', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('total_credit', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('period', models.CharField(db_index=True, max_length=7)),
@@ -112,12 +292,61 @@ class Migration(migrations.Migration):
                 ('reversal_reason', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='journal_entries', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_journal_entries', to=settings.AUTH_USER_MODEL)),
-                ('original_entry', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reversal_entries', to='ledger.journalentry')),
-                ('posted_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='posted_journal_entries', to=settings.AUTH_USER_MODEL)),
-                ('reversed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reversed_journal_entries', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='journal_entries', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='journal_entries',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_journal_entries',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'original_entry',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reversal_entries',
+                        to='ledger.journalentry',
+                    ),
+                ),
+                (
+                    'posted_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='posted_journal_entries',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'reversed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reversed_journal_entries',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='journal_entries', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-date', '-entry_number'],
@@ -138,10 +367,32 @@ class Migration(migrations.Migration):
                 ('reconciled_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('account', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='journal_lines', to='ledger.account')),
-                ('journal_entry', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='ledger.journalentry')),
-                ('reconciled_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='journal_entry_lines', to='tenants.tenant')),
+                (
+                    'account',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='journal_lines', to='ledger.account'
+                    ),
+                ),
+                (
+                    'journal_entry',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='ledger.journalentry'
+                    ),
+                ),
+                (
+                    'reconciled_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='journal_entry_lines',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'ordering': ['journal_entry', 'line_number'],
@@ -149,7 +400,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='account',
-            index=models.Index(fields=['tenant', 'branch', 'account_type', 'code'], name='ledger_acco_tenant__6aadd0_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'account_type', 'code'], name='ledger_acco_tenant__6aadd0_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='account',
@@ -161,27 +414,41 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='account',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'code'), name='uniq_tenant_branch_account_code'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'code'), name='uniq_tenant_branch_account_code'
+            ),
         ),
         migrations.AddConstraint(
             model_name='account',
-            constraint=models.CheckConstraint(condition=models.Q(('parent', models.F('id')), _negated=True), name='account_no_self_parent'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('parent', models.F('id')), _negated=True), name='account_no_self_parent'
+            ),
         ),
         migrations.AddIndex(
             model_name='accountbalance',
-            index=models.Index(fields=['tenant', 'branch', 'period_type', 'period_start', 'period_end'], name='ledger_acco_tenant__90186e_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'period_type', 'period_start', 'period_end'],
+                name='ledger_acco_tenant__90186e_idx',
+            ),
         ),
         migrations.AddIndex(
             model_name='accountbalance',
-            index=models.Index(fields=['tenant', 'branch', 'account', 'period_start'], name='ledger_acco_tenant__b11783_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'account', 'period_start'], name='ledger_acco_tenant__b11783_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='accountbalance',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'account', 'period_type', 'period_start'), name='uniq_account_balance_period'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'account', 'period_type', 'period_start'),
+                name='uniq_account_balance_period',
+            ),
         ),
         migrations.AddIndex(
             model_name='fiscalperiod',
-            index=models.Index(fields=['tenant', 'branch', 'fiscal_year', 'period_start'], name='ledger_fisc_tenant__98cfb2_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'fiscal_year', 'period_start'], name='ledger_fisc_tenant__98cfb2_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fiscalperiod',
@@ -193,7 +460,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fiscalperiod',
-            constraint=models.CheckConstraint(condition=models.Q(('period_end__gte', models.F('period_start'))), name='fiscal_period_valid_dates'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('period_end__gte', models.F('period_start'))), name='fiscal_period_valid_dates'
+            ),
         ),
         migrations.AddIndex(
             model_name='journalentry',
@@ -205,15 +474,22 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='journalentry',
-            index=models.Index(fields=['tenant', 'branch', 'source_object_type', 'source_object_id'], name='ledger_jour_tenant__82f9ce_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'source_object_type', 'source_object_id'],
+                name='ledger_jour_tenant__82f9ce_idx',
+            ),
         ),
         migrations.AddIndex(
             model_name='journalentry',
-            index=models.Index(fields=['tenant', 'branch', 'created_by', 'created_at'], name='ledger_jour_tenant__108a9f_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'created_by', 'created_at'], name='ledger_jour_tenant__108a9f_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='journalentry',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'entry_number'), name='uniq_tenant_branch_journal_number'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'entry_number'), name='uniq_tenant_branch_journal_number'
+            ),
         ),
         migrations.AddIndex(
             model_name='journalentryline',
@@ -225,18 +501,31 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='journalentryline',
-            index=models.Index(fields=['tenant', 'journal_entry', 'line_number'], name='ledger_jour_tenant__f163be_idx'),
+            index=models.Index(
+                fields=['tenant', 'journal_entry', 'line_number'], name='ledger_jour_tenant__f163be_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='journalentryline',
-            constraint=models.UniqueConstraint(fields=('journal_entry', 'line_number'), name='uniq_journal_line_number'),
+            constraint=models.UniqueConstraint(
+                fields=('journal_entry', 'line_number'), name='uniq_journal_line_number'
+            ),
         ),
         migrations.AddConstraint(
             model_name='journalentryline',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('credit', 0), ('debit__gt', 0)), models.Q(('credit__gt', 0), ('debit', 0)), _connector='OR'), name='journal_line_one_sided'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('credit', 0), ('debit__gt', 0)),
+                    models.Q(('credit__gt', 0), ('debit', 0)),
+                    _connector='OR',
+                ),
+                name='journal_line_one_sided',
+            ),
         ),
         migrations.AddConstraint(
             model_name='journalentryline',
-            constraint=models.CheckConstraint(condition=models.Q(('credit__gte', 0), ('debit__gte', 0)), name='journal_line_nonnegative'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('credit__gte', 0), ('debit__gte', 0)), name='journal_line_nonnegative'
+            ),
         ),
     ]

@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0068_customerscorecard'),
         ('tenants', '0006_productbrandprofile'),
@@ -22,7 +21,12 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('measured_at', models.DateTimeField()),
                 ('soh_pct', models.DecimalField(decimal_places=2, help_text='State of Health %', max_digits=5)),
-                ('soh_confidence', models.DecimalField(blank=True, decimal_places=2, help_text='Confidence in SOH measurement', max_digits=5, null=True)),
+                (
+                    'soh_confidence',
+                    models.DecimalField(
+                        blank=True, decimal_places=2, help_text='Confidence in SOH measurement', max_digits=5, null=True
+                    ),
+                ),
                 ('cycle_count', models.PositiveIntegerField(blank=True, null=True)),
                 ('equivalent_full_cycles', models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True)),
                 ('nominal_capacity_kwh', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
@@ -38,12 +42,31 @@ class Migration(migrations.Migration):
                 ('pack_temp_min_c', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('pack_temp_max_c', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('pack_temp_avg_c', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
-                ('internal_resistance_mohm', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
+                (
+                    'internal_resistance_mohm',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True),
+                ),
                 ('dc_resistance_mohm', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
-                ('measurement_type', models.CharField(choices=[('MANUAL', 'Manual Inspection'), ('BMS_REPORT', 'BMS Report'), ('DIAGNOSTIC_TOOL', 'Diagnostic Tool'), ('OBD', 'OBD Scanner'), ('FLEET_ANALYTICS', 'Fleet Analytics Estimate')], default='BMS_REPORT', max_length=16)),
+                (
+                    'measurement_type',
+                    models.CharField(
+                        choices=[
+                            ('MANUAL', 'Manual Inspection'),
+                            ('BMS_REPORT', 'BMS Report'),
+                            ('DIAGNOSTIC_TOOL', 'Diagnostic Tool'),
+                            ('OBD', 'OBD Scanner'),
+                            ('FLEET_ANALYTICS', 'Fleet Analytics Estimate'),
+                        ],
+                        default='BMS_REPORT',
+                        max_length=16,
+                    ),
+                ),
                 ('source_device', models.CharField(blank=True, max_length=120)),
                 ('source_reference', models.CharField(blank=True, max_length=120)),
-                ('degradation_rate_pct_per_year', models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True)),
+                (
+                    'degradation_rate_pct_per_year',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True),
+                ),
                 ('projected_eol_date', models.DateField(blank=True, help_text='Projected End of Life date', null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
@@ -54,7 +77,19 @@ class Migration(migrations.Migration):
             name='EVChargingCost',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('cost_type', models.CharField(choices=[('CHARGING', 'Charging Session'), ('SUBSCRIPTION', 'Subscription Fee'), ('DEMAND_CHARGE', 'Demand Charge'), ('TIME_OF_USE', 'Time-of-Use Rate'), ('NETWORK_FEE', 'Network Fee')], max_length=16)),
+                (
+                    'cost_type',
+                    models.CharField(
+                        choices=[
+                            ('CHARGING', 'Charging Session'),
+                            ('SUBSCRIPTION', 'Subscription Fee'),
+                            ('DEMAND_CHARGE', 'Demand Charge'),
+                            ('TIME_OF_USE', 'Time-of-Use Rate'),
+                            ('NETWORK_FEE', 'Network Fee'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('cost_date', models.DateField()),
                 ('cost_time', models.TimeField(blank=True, null=True)),
                 ('energy_kwh', models.DecimalField(decimal_places=3, default=Decimal('0.000'), max_digits=10)),
@@ -82,7 +117,10 @@ class Migration(migrations.Migration):
                 ('session_id', models.CharField(help_text='External session ID from charging network', max_length=64)),
                 ('session_start', models.DateTimeField()),
                 ('session_end', models.DateTimeField(blank=True, null=True)),
-                ('energy_delivered_kwh', models.DecimalField(decimal_places=3, default=Decimal('0.000'), max_digits=10)),
+                (
+                    'energy_delivered_kwh',
+                    models.DecimalField(decimal_places=3, default=Decimal('0.000'), max_digits=10),
+                ),
                 ('energy_start_kwh', models.DecimalField(blank=True, decimal_places=3, max_digits=10, null=True)),
                 ('energy_end_kwh', models.DecimalField(blank=True, decimal_places=3, max_digits=10, null=True)),
                 ('initial_soc_pct', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
@@ -96,10 +134,39 @@ class Migration(migrations.Migration):
                 ('session_fee', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
                 ('total_cost', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('currency', models.CharField(default='INR', max_length=3)),
-                ('payment_method', models.CharField(blank=True, choices=[('WALLET', 'Wallet Balance'), ('CARD', 'Credit/Debit Card'), ('UPI', 'UPI'), ('RFID', 'RFID Card/Tag'), ('APP', 'Mobile App'), ('POSTPAID', 'Postpaid/Invoice')], max_length=16)),
+                (
+                    'payment_method',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('WALLET', 'Wallet Balance'),
+                            ('CARD', 'Credit/Debit Card'),
+                            ('UPI', 'UPI'),
+                            ('RFID', 'RFID Card/Tag'),
+                            ('APP', 'Mobile App'),
+                            ('POSTPAID', 'Postpaid/Invoice'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('INITIATED', 'Initiated'), ('AUTHORIZING', 'Authorizing'), ('CHARGING', 'Charging'), ('COMPLETED', 'Completed'), ('INTERRUPTED', 'Interrupted'), ('FAILED', 'Failed'), ('CANCELLED', 'Cancelled')], default='INITIATED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('INITIATED', 'Initiated'),
+                            ('AUTHORIZING', 'Authorizing'),
+                            ('CHARGING', 'Charging'),
+                            ('COMPLETED', 'Completed'),
+                            ('INTERRUPTED', 'Interrupted'),
+                            ('FAILED', 'Failed'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='INITIATED',
+                        max_length=16,
+                    ),
+                ),
                 ('failure_reason', models.TextField(blank=True)),
                 ('start_latitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
                 ('start_longitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
@@ -118,7 +185,12 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('station_id', models.CharField(help_text='External station ID from provider', max_length=64)),
                 ('name', models.CharField(max_length=180)),
-                ('network', models.CharField(blank=True, help_text='Charging network name (e.g., ChargeZone, Statiq, Zeon)', max_length=120)),
+                (
+                    'network',
+                    models.CharField(
+                        blank=True, help_text='Charging network name (e.g., ChargeZone, Statiq, Zeon)', max_length=120
+                    ),
+                ),
                 ('latitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('longitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('address', models.TextField(blank=True)),
@@ -134,9 +206,32 @@ class Migration(migrations.Migration):
                 ('pricing_per_minute', models.DecimalField(blank=True, decimal_places=4, max_digits=8, null=True)),
                 ('session_fee', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
                 ('currency', models.CharField(default='INR', max_length=3)),
-                ('access_type', models.CharField(choices=[('PUBLIC', 'Public'), ('PRIVATE', 'Private/Depot'), ('SEMI_PUBLIC', 'Semi-Public (App/Card Required)')], default='PUBLIC', max_length=20)),
+                (
+                    'access_type',
+                    models.CharField(
+                        choices=[
+                            ('PUBLIC', 'Public'),
+                            ('PRIVATE', 'Private/Depot'),
+                            ('SEMI_PUBLIC', 'Semi-Public (App/Card Required)'),
+                        ],
+                        default='PUBLIC',
+                        max_length=20,
+                    ),
+                ),
                 ('access_restrictions', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('MAINTENANCE', 'Under Maintenance'), ('OFFLINE', 'Offline'), ('PLANNED', 'Planned')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('MAINTENANCE', 'Under Maintenance'),
+                            ('OFFLINE', 'Offline'),
+                            ('PLANNED', 'Planned'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('is_24x7', models.BooleanField(default=True)),
                 ('operating_hours', models.JSONField(blank=True, default=dict)),
                 ('provider', models.CharField(blank=True, max_length=64)),
@@ -157,7 +252,19 @@ class Migration(migrations.Migration):
                 ('estimated_at', models.DateTimeField(auto_now_add=True)),
                 ('range_km', models.DecimalField(decimal_places=2, max_digits=8)),
                 ('confidence_pct', models.DecimalField(decimal_places=2, max_digits=5)),
-                ('method', models.CharField(choices=[('WLTP', 'WLTP Rated'), ('REAL_WORLD', 'Real World Average'), ('ML_PREDICTION', 'ML Prediction'), ('DRIVER_BEHAVIOR', 'Driver Behavior Based'), ('COMBINED', 'Combined Model')], max_length=16)),
+                (
+                    'method',
+                    models.CharField(
+                        choices=[
+                            ('WLTP', 'WLTP Rated'),
+                            ('REAL_WORLD', 'Real World Average'),
+                            ('ML_PREDICTION', 'ML Prediction'),
+                            ('DRIVER_BEHAVIOR', 'Driver Behavior Based'),
+                            ('COMBINED', 'Combined Model'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('current_soc_pct', models.DecimalField(decimal_places=2, max_digits=5)),
                 ('current_temp_c', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('payload_weight_kg', models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True)),
@@ -185,21 +292,50 @@ class Migration(migrations.Migration):
                 ('destination_latitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('destination_longitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('waypoints', models.JSONField(blank=True, default=list)),
-                ('optimization_goal', models.CharField(choices=[('MIN_TIME', 'Minimum Time'), ('MIN_ENERGY', 'Minimum Energy Consumption'), ('MIN_COST', 'Minimum Cost'), ('BALANCED', 'Balanced (Time/Energy/Cost)')], default='BALANCED', max_length=16)),
+                (
+                    'optimization_goal',
+                    models.CharField(
+                        choices=[
+                            ('MIN_TIME', 'Minimum Time'),
+                            ('MIN_ENERGY', 'Minimum Energy Consumption'),
+                            ('MIN_COST', 'Minimum Cost'),
+                            ('BALANCED', 'Balanced (Time/Energy/Cost)'),
+                        ],
+                        default='BALANCED',
+                        max_length=16,
+                    ),
+                ),
                 ('min_soc_buffer_pct', models.DecimalField(decimal_places=2, default=Decimal('15.00'), max_digits=5)),
                 ('max_charging_stops', models.PositiveIntegerField(default=3)),
                 ('preferred_networks', models.JSONField(blank=True, default=list)),
                 ('start_soc_pct', models.DecimalField(decimal_places=2, max_digits=5)),
                 ('min_soc_pct', models.DecimalField(decimal_places=2, default=Decimal('10.00'), max_digits=5)),
                 ('total_distance_km', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
-                ('estimated_energy_kwh', models.DecimalField(decimal_places=3, default=Decimal('0.000'), max_digits=10)),
+                (
+                    'estimated_energy_kwh',
+                    models.DecimalField(decimal_places=3, default=Decimal('0.000'), max_digits=10),
+                ),
                 ('estimated_cost', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('estimated_duration_minutes', models.PositiveIntegerField(default=0)),
                 ('charging_stops', models.JSONField(blank=True, default=list)),
                 ('avoid_tolls', models.BooleanField(default=False)),
                 ('avoid_highways', models.BooleanField(default=False)),
                 ('max_detour_km', models.PositiveIntegerField(default=0)),
-                ('status', models.CharField(choices=[('PLANNED', 'Planned'), ('ACTIVE', 'Active'), ('IN_PROGRESS', 'In Progress'), ('COMPLETED', 'Completed'), ('REPLANNED', 'Replanned'), ('CANCELLED', 'Cancelled')], default='PLANNED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PLANNED', 'Planned'),
+                            ('ACTIVE', 'Active'),
+                            ('IN_PROGRESS', 'In Progress'),
+                            ('COMPLETED', 'Completed'),
+                            ('REPLANNED', 'Replanned'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='PLANNED',
+                        max_length=16,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('started_at', models.DateTimeField(blank=True, null=True)),
@@ -214,7 +350,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetvehicle',
             name='battery_capacity_kwh',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Total battery capacity in kWh', max_digits=8, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, help_text='Total battery capacity in kWh', max_digits=8, null=True
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
@@ -229,7 +367,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetvehicle',
             name='battery_health_pct',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Current battery health percentage', max_digits=5, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, help_text='Current battery health percentage', max_digits=5, null=True
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
@@ -264,12 +404,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetvehicle',
             name='electricity_cost_per_kwh',
-            field=models.DecimalField(blank=True, decimal_places=4, help_text='Cost per kWh for charging', max_digits=8, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=4, help_text='Cost per kWh for charging', max_digits=8, null=True
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
             name='energy_consumption_wh_per_km',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Energy consumption in Wh/km', max_digits=7, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, help_text='Energy consumption in Wh/km', max_digits=7, null=True
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
@@ -284,17 +428,33 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetvehicle',
             name='max_ac_charging_power_kw',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Maximum AC charging power in kW', max_digits=7, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, help_text='Maximum AC charging power in kW', max_digits=7, null=True
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
             name='max_charging_power_kw',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Maximum DC charging power in kW', max_digits=7, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, help_text='Maximum DC charging power in kW', max_digits=7, null=True
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
             name='powertrain_type',
-            field=models.CharField(choices=[('DIESEL', 'Diesel'), ('PETROL', 'Petrol'), ('CNG', 'CNG'), ('LNG', 'LNG'), ('ELECTRIC', 'Electric (BEV)'), ('HYBRID', 'Hybrid (HEV/PHEV)'), ('HYDROGEN', 'Hydrogen Fuel Cell')], default='DIESEL', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('DIESEL', 'Diesel'),
+                    ('PETROL', 'Petrol'),
+                    ('CNG', 'CNG'),
+                    ('LNG', 'LNG'),
+                    ('ELECTRIC', 'Electric (BEV)'),
+                    ('HYBRID', 'Hybrid (HEV/PHEV)'),
+                    ('HYDROGEN', 'Hydrogen Fuel Cell'),
+                ],
+                default='DIESEL',
+                max_length=16,
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
@@ -319,7 +479,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetvehicle',
             name='usable_battery_capacity_kwh',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Usable battery capacity in kWh', max_digits=8, null=True),
+            field=models.DecimalField(
+                blank=True, decimal_places=2, help_text='Usable battery capacity in kWh', max_digits=8, null=True
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetvehicle',
@@ -328,97 +490,164 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='evbatteryhealthlog',
             name='measured_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='battery_health_measured', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='battery_health_measured',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='evbatteryhealthlog',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ev_battery_health_logs', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='ev_battery_health_logs', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='evbatteryhealthlog',
             name='vehicle',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='battery_health_logs', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='battery_health_logs', to='fleet.fleetvehicle'
+            ),
         ),
         migrations.AddField(
             model_name='evchargingcost',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ev_charging_costs', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='ev_charging_costs', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='evchargingcost',
             name='vehicle',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='charging_costs', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='charging_costs', to='fleet.fleetvehicle'
+            ),
         ),
         migrations.AddField(
             model_name='evchargingsession',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ev_charging_sessions', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='ev_charging_sessions', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='evchargingsession',
             name='trip',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='charging_sessions', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='charging_sessions',
+                to='fleet.fleettrip',
+            ),
         ),
         migrations.AddField(
             model_name='evchargingsession',
             name='vehicle',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='charging_sessions', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='charging_sessions', to='fleet.fleetvehicle'
+            ),
         ),
         migrations.AddField(
             model_name='evchargingcost',
             name='charging_session',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cost_records', to='fleet.evchargingsession'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='cost_records',
+                to='fleet.evchargingsession',
+            ),
         ),
         migrations.AddField(
             model_name='evchargingstation',
             name='created_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ev_stations_created', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='ev_stations_created',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='evchargingstation',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ev_charging_stations', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='ev_charging_stations', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='evchargingsession',
             name='charging_station',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='charging_sessions', to='fleet.evchargingstation'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='charging_sessions',
+                to='fleet.evchargingstation',
+            ),
         ),
         migrations.AddField(
             model_name='evchargingcost',
             name='charging_station',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cost_records', to='fleet.evchargingstation'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='cost_records',
+                to='fleet.evchargingstation',
+            ),
         ),
         migrations.AddField(
             model_name='evrangeestimate',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ev_range_estimates', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='ev_range_estimates', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='evrangeestimate',
             name='vehicle',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='range_estimates', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='range_estimates', to='fleet.fleetvehicle'
+            ),
         ),
         migrations.AddField(
             model_name='evrouteplan',
             name='created_by',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ev_routes_created', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='ev_routes_created',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='evrouteplan',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ev_route_plans', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='ev_route_plans', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='evrouteplan',
             name='trip',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ev_route_plans', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='ev_route_plans',
+                to='fleet.fleettrip',
+            ),
         ),
         migrations.AddField(
             model_name='evrouteplan',
             name='vehicle',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='ev_route_plans', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='ev_route_plans', to='fleet.fleetvehicle'
+            ),
         ),
         migrations.AddIndex(
             model_name='evbatteryhealthlog',
@@ -446,7 +675,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='evchargingsession',
-            index=models.Index(fields=['tenant', 'charging_station', 'session_start'], name='fleet_evcha_tenant__883c8c_idx'),
+            index=models.Index(
+                fields=['tenant', 'charging_station', 'session_start'], name='fleet_evcha_tenant__883c8c_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='evchargingsession',

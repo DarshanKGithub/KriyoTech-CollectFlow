@@ -13,28 +13,66 @@ def backfill_dispatch_records(apps, schema_editor):
     Reservation = apps.get_model('fleet', 'FleetResourceReservation')
     for trip in Trip.objects.exclude(transport_order_id=None).select_related('transport_order').iterator():
         order = trip.transport_order
-        Manifest.objects.get_or_create(tenant_id=trip.tenant_id, trip_id=trip.pk, order_id=order.pk,
-            defaults={'quantity': order.load_quantity, 'load_unit': order.load_unit,
-                      'status': 'DELIVERED' if trip.delivery_at else 'IN_TRANSIT' if trip.loaded_at else 'ASSIGNED'})
-        Stop.objects.get_or_create(tenant_id=trip.tenant_id, trip_id=trip.pk, sequence=1,
-            defaults={'order_id': order.pk, 'kind': 'PICKUP', 'address': order.origin,
-                      'latitude': order.origin_latitude, 'longitude': order.origin_longitude,
-                      'window_end': order.pickup_due_at, 'service_minutes': 30,
-                      'planned_at': trip.pickup_at})
-        Stop.objects.get_or_create(tenant_id=trip.tenant_id, trip_id=trip.pk, sequence=2,
-            defaults={'order_id': order.pk, 'kind': 'DELIVERY', 'address': order.destination,
-                      'latitude': order.destination_latitude, 'longitude': order.destination_longitude,
-                      'window_end': order.delivery_due_at, 'service_minutes': 30,
-                      'planned_at': trip.delivery_at})
-        if trip.starts_at and trip.ends_at and trip.ends_at > trip.starts_at and trip.status in ('DRAFT', 'IN_PROGRESS', 'SUBMITTED'):
-            Reservation.objects.get_or_create(trip_id=trip.pk, defaults={'tenant_id': trip.tenant_id,
-                'vehicle_id': trip.vehicle_id, 'driver_id': trip.driver_id,
-                'starts_at': trip.starts_at, 'ends_at': trip.ends_at,
-                'released_at': trip.delivery_at})
+        Manifest.objects.get_or_create(
+            tenant_id=trip.tenant_id,
+            trip_id=trip.pk,
+            order_id=order.pk,
+            defaults={
+                'quantity': order.load_quantity,
+                'load_unit': order.load_unit,
+                'status': 'DELIVERED' if trip.delivery_at else 'IN_TRANSIT' if trip.loaded_at else 'ASSIGNED',
+            },
+        )
+        Stop.objects.get_or_create(
+            tenant_id=trip.tenant_id,
+            trip_id=trip.pk,
+            sequence=1,
+            defaults={
+                'order_id': order.pk,
+                'kind': 'PICKUP',
+                'address': order.origin,
+                'latitude': order.origin_latitude,
+                'longitude': order.origin_longitude,
+                'window_end': order.pickup_due_at,
+                'service_minutes': 30,
+                'planned_at': trip.pickup_at,
+            },
+        )
+        Stop.objects.get_or_create(
+            tenant_id=trip.tenant_id,
+            trip_id=trip.pk,
+            sequence=2,
+            defaults={
+                'order_id': order.pk,
+                'kind': 'DELIVERY',
+                'address': order.destination,
+                'latitude': order.destination_latitude,
+                'longitude': order.destination_longitude,
+                'window_end': order.delivery_due_at,
+                'service_minutes': 30,
+                'planned_at': trip.delivery_at,
+            },
+        )
+        if (
+            trip.starts_at
+            and trip.ends_at
+            and trip.ends_at > trip.starts_at
+            and trip.status in ('DRAFT', 'IN_PROGRESS', 'SUBMITTED')
+        ):
+            Reservation.objects.get_or_create(
+                trip_id=trip.pk,
+                defaults={
+                    'tenant_id': trip.tenant_id,
+                    'vehicle_id': trip.vehicle_id,
+                    'driver_id': trip.driver_id,
+                    'starts_at': trip.starts_at,
+                    'ends_at': trip.ends_at,
+                    'released_at': trip.delivery_at,
+                },
+            )
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0035_fleettriplocation_source_provider_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -48,7 +86,19 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('request_key', models.UUIDField()),
                 ('input_fingerprint', models.CharField(max_length=64)),
-                ('status', models.CharField(choices=[('PROPOSED', 'Awaiting confirmation'), ('CONFIRMED', 'Confirmed'), ('EXPIRED', 'Expired'), ('FAILED', 'Failed')], default='PROPOSED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PROPOSED', 'Awaiting confirmation'),
+                            ('CONFIRMED', 'Confirmed'),
+                            ('EXPIRED', 'Expired'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        default='PROPOSED',
+                        max_length=12,
+                    ),
+                ),
                 ('snapshot', models.JSONField(default=dict)),
                 ('selected_option', models.JSONField(blank=True, default=dict)),
                 ('starts_at', models.DateTimeField()),
@@ -61,7 +111,13 @@ class Migration(migrations.Migration):
             name='FleetDriverSchedule',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('kind', models.CharField(choices=[('SHIFT', 'Available shift'), ('LEAVE', 'Leave'), ('UNAVAILABLE', 'Unavailable')], max_length=12)),
+                (
+                    'kind',
+                    models.CharField(
+                        choices=[('SHIFT', 'Available shift'), ('LEAVE', 'Leave'), ('UNAVAILABLE', 'Unavailable')],
+                        max_length=12,
+                    ),
+                ),
                 ('starts_at', models.DateTimeField()),
                 ('ends_at', models.DateTimeField()),
                 ('note', models.CharField(blank=True, max_length=240)),
@@ -91,7 +147,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleettripmanifestitem',
             name='status',
-            field=models.CharField(choices=[('ASSIGNED', 'Assigned'), ('IN_TRANSIT', 'In transit'), ('DELIVERED', 'Delivered'), ('CANCELLED', 'Cancelled')], default='ASSIGNED', max_length=12),
+            field=models.CharField(
+                choices=[
+                    ('ASSIGNED', 'Assigned'),
+                    ('IN_TRANSIT', 'In transit'),
+                    ('DELIVERED', 'Delivered'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                default='ASSIGNED',
+                max_length=12,
+            ),
         ),
         migrations.CreateModel(
             name='FleetTripStop',
@@ -107,7 +172,19 @@ class Migration(migrations.Migration):
                 ('service_minutes', models.PositiveSmallIntegerField(default=30)),
                 ('planned_at', models.DateTimeField(blank=True, null=True)),
                 ('actual_at', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('PLANNED', 'Planned'), ('ARRIVED', 'Arrived'), ('COMPLETED', 'Completed'), ('SKIPPED', 'Skipped')], default='PLANNED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PLANNED', 'Planned'),
+                            ('ARRIVED', 'Arrived'),
+                            ('COMPLETED', 'Completed'),
+                            ('SKIPPED', 'Skipped'),
+                        ],
+                        default='PLANNED',
+                        max_length=12,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
             ],
         ),
@@ -134,105 +211,189 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='transportinvoice',
             name='trip',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='customer_invoices', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='customer_invoices', to='fleet.fleettrip'
+            ),
         ),
         migrations.AlterField(
             model_name='transportorder',
             name='status',
-            field=models.CharField(choices=[('OPEN', 'Open'), ('ASSIGNED', 'Assigned'), ('PARTIALLY_ASSIGNED', 'Partially assigned'), ('LOADING', 'At pickup'), ('IN_TRANSIT', 'In transit'), ('PARTIALLY_DELIVERED', 'Partially delivered'), ('DELIVERED', 'Delivered'), ('CANCELLED', 'Cancelled')], default='OPEN', max_length=24),
+            field=models.CharField(
+                choices=[
+                    ('OPEN', 'Open'),
+                    ('ASSIGNED', 'Assigned'),
+                    ('PARTIALLY_ASSIGNED', 'Partially assigned'),
+                    ('LOADING', 'At pickup'),
+                    ('IN_TRANSIT', 'In transit'),
+                    ('PARTIALLY_DELIVERED', 'Partially delivered'),
+                    ('DELIVERED', 'Delivered'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                default='OPEN',
+                max_length=24,
+            ),
         ),
         migrations.AddConstraint(
             model_name='transportorder',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('origin_latitude__isnull', True), ('origin_longitude__isnull', True)), models.Q(('origin_latitude__isnull', False), ('origin_longitude__isnull', False)), _connector='OR'), name='order_origin_coordinates_pair'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('origin_latitude__isnull', True), ('origin_longitude__isnull', True)),
+                    models.Q(('origin_latitude__isnull', False), ('origin_longitude__isnull', False)),
+                    _connector='OR',
+                ),
+                name='order_origin_coordinates_pair',
+            ),
         ),
         migrations.AddConstraint(
             model_name='transportorder',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('destination_latitude__isnull', True), ('destination_longitude__isnull', True)), models.Q(('destination_latitude__isnull', False), ('destination_longitude__isnull', False)), _connector='OR'), name='order_destination_coordinates_pair'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('destination_latitude__isnull', True), ('destination_longitude__isnull', True)),
+                    models.Q(('destination_latitude__isnull', False), ('destination_longitude__isnull', False)),
+                    _connector='OR',
+                ),
+                name='order_destination_coordinates_pair',
+            ),
         ),
         migrations.AddField(
             model_name='fleetdispatchplan',
             name='confirmed_by',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_dispatch_plans_confirmed_by', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='fleet_dispatch_plans_confirmed_by',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='fleetdispatchplan',
             name='confirmed_trip',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='dispatch_plans_confirmed', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='dispatch_plans_confirmed',
+                to='fleet.fleettrip',
+            ),
         ),
         migrations.AddField(
             model_name='fleetdispatchplan',
             name='created_by',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_dispatch_plans_created', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='fleet_dispatch_plans_created',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='fleetdispatchplan',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_dispatch_plans', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='fleet_dispatch_plans', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriverschedule',
             name='created_by',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_driver_schedules_created', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='fleet_driver_schedules_created',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriverschedule',
             name='driver',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='schedule_entries', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='schedule_entries', to='fleet.fleetdriver'
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriverschedule',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_schedules', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_schedules', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='fleetresourcereservation',
             name='driver',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='dispatch_reservations', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='dispatch_reservations',
+                to='fleet.fleetdriver',
+            ),
         ),
         migrations.AddField(
             model_name='fleetresourcereservation',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_resource_reservations', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='fleet_resource_reservations',
+                to='tenants.tenant',
+            ),
         ),
         migrations.AddField(
             model_name='fleetresourcereservation',
             name='trip',
-            field=models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='dispatch_reservation', to='fleet.fleettrip'),
+            field=models.OneToOneField(
+                on_delete=django.db.models.deletion.CASCADE, related_name='dispatch_reservation', to='fleet.fleettrip'
+            ),
         ),
         migrations.AddField(
             model_name='fleetresourcereservation',
             name='vehicle',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='dispatch_reservations', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='dispatch_reservations',
+                to='fleet.fleetvehicle',
+            ),
         ),
         migrations.AddField(
             model_name='fleettripmanifestitem',
             name='order',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='manifest_items', to='fleet.transportorder'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='manifest_items', to='fleet.transportorder'
+            ),
         ),
         migrations.AddField(
             model_name='fleettripmanifestitem',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_trip_manifest_items', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='fleet_trip_manifest_items',
+                to='tenants.tenant',
+            ),
         ),
         migrations.AddField(
             model_name='fleettripmanifestitem',
             name='trip',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='manifest_items', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='manifest_items', to='fleet.fleettrip'
+            ),
         ),
         migrations.AddField(
             model_name='fleettripstop',
             name='order',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trip_stops', to='fleet.transportorder'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='trip_stops', to='fleet.transportorder'
+            ),
         ),
         migrations.AddField(
             model_name='fleettripstop',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_trip_stops', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='fleet_trip_stops', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='fleettripstop',
             name='trip',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='stops', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='stops', to='fleet.fleettrip'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdispatchplan',
@@ -244,23 +405,35 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetdriverschedule',
-            index=models.Index(fields=['tenant', 'driver', 'kind', 'starts_at', 'ends_at'], name='fleet_fleet_tenant__ec52c6_idx'),
+            index=models.Index(
+                fields=['tenant', 'driver', 'kind', 'starts_at', 'ends_at'], name='fleet_fleet_tenant__ec52c6_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='fleetdriverschedule',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='driver_schedule_end_after_start'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='driver_schedule_end_after_start'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetresourcereservation',
-            index=models.Index(fields=['tenant', 'vehicle', 'released_at', 'starts_at', 'ends_at'], name='fleet_fleet_tenant__aa8b6e_idx'),
+            index=models.Index(
+                fields=['tenant', 'vehicle', 'released_at', 'starts_at', 'ends_at'],
+                name='fleet_fleet_tenant__aa8b6e_idx',
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetresourcereservation',
-            index=models.Index(fields=['tenant', 'driver', 'released_at', 'starts_at', 'ends_at'], name='fleet_fleet_tenant__12e50c_idx'),
+            index=models.Index(
+                fields=['tenant', 'driver', 'released_at', 'starts_at', 'ends_at'],
+                name='fleet_fleet_tenant__12e50c_idx',
+            ),
         ),
         migrations.AddConstraint(
             model_name='fleetresourcereservation',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='resource_reservation_end_after_start'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='resource_reservation_end_after_start'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleettripmanifestitem',
@@ -272,7 +445,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleettripmanifestitem',
-            constraint=models.CheckConstraint(condition=models.Q(('quantity__isnull', True), ('quantity__gt', 0), _connector='OR'), name='manifest_quantity_positive'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('quantity__isnull', True), ('quantity__gt', 0), _connector='OR'),
+                name='manifest_quantity_positive',
+            ),
         ),
         migrations.AddIndex(
             model_name='fleettripstop',
@@ -288,11 +464,26 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleettripstop',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('latitude__isnull', True), ('longitude__isnull', True)), models.Q(('latitude__isnull', False), ('longitude__isnull', False)), _connector='OR'), name='trip_stop_coordinates_pair'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('latitude__isnull', True), ('longitude__isnull', True)),
+                    models.Q(('latitude__isnull', False), ('longitude__isnull', False)),
+                    _connector='OR',
+                ),
+                name='trip_stop_coordinates_pair',
+            ),
         ),
         migrations.AddConstraint(
             model_name='fleettripstop',
-            constraint=models.CheckConstraint(condition=models.Q(('window_end__isnull', True), ('window_start__isnull', True), ('window_end__gte', models.F('window_start')), _connector='OR'), name='trip_stop_window_valid'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ('window_end__isnull', True),
+                    ('window_start__isnull', True),
+                    ('window_end__gte', models.F('window_start')),
+                    _connector='OR',
+                ),
+                name='trip_stop_window_valid',
+            ),
         ),
         migrations.RunPython(backfill_dispatch_records, migrations.RunPython.noop),
     ]

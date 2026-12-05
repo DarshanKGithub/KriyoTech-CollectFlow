@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('phase3', '0011_bankstatement_currency_bankstatement_original_file_and_more'),
         ('settlements', '0001_initial'),
@@ -15,6 +14,8 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='bankstatement',
             name='source_account',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='settlements.sourceaccount'),
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='settlements.sourceaccount'
+            ),
         ),
     ]

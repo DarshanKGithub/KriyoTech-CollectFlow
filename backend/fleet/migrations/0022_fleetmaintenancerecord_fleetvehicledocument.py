@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0001_initial'),
         ('fleet', '0021_fleettriplocation'),
@@ -21,7 +20,22 @@ class Migration(migrations.Migration):
             name='FleetMaintenanceRecord',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('category', models.CharField(choices=[('SERVICE', 'Routine service'), ('REPAIR', 'Repair'), ('TYRE', 'Tyres'), ('ENGINE', 'Engine'), ('BRAKES', 'Brakes'), ('ELECTRICAL', 'Electrical'), ('OTHER', 'Other')], default='SERVICE', max_length=16)),
+                (
+                    'category',
+                    models.CharField(
+                        choices=[
+                            ('SERVICE', 'Routine service'),
+                            ('REPAIR', 'Repair'),
+                            ('TYRE', 'Tyres'),
+                            ('ENGINE', 'Engine'),
+                            ('BRAKES', 'Brakes'),
+                            ('ELECTRICAL', 'Electrical'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='SERVICE',
+                        max_length=16,
+                    ),
+                ),
                 ('description', models.CharField(max_length=240)),
                 ('service_date', models.DateField()),
                 ('odometer_km', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
@@ -31,32 +45,110 @@ class Migration(migrations.Migration):
                 ('next_due_odometer_km', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_maintenance_records_created', to=settings.AUTH_USER_MODEL)),
-                ('receipt', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_maintenance_receipts', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_maintenance_records', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_records', to='fleet.fleetvehicle')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fleet_maintenance_records_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'receipt',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_maintenance_receipts',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_maintenance_records',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_records',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vehicle', 'service_date'], name='fleet_fleet_tenant__3dfd53_idx'), models.Index(fields=['tenant', 'next_due_date'], name='fleet_fleet_tenant__37f91e_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'vehicle', 'service_date'], name='fleet_fleet_tenant__3dfd53_idx'),
+                    models.Index(fields=['tenant', 'next_due_date'], name='fleet_fleet_tenant__37f91e_idx'),
+                ],
             },
         ),
         migrations.CreateModel(
             name='FleetVehicleDocument',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('kind', models.CharField(choices=[('PUC', 'PUC certificate'), ('INSURANCE', 'Insurance'), ('REGISTRATION', 'Registration certificate'), ('PERMIT', 'Permit'), ('FITNESS', 'Fitness certificate'), ('TAX', 'Road tax'), ('OTHER', 'Other')], max_length=20)),
+                (
+                    'kind',
+                    models.CharField(
+                        choices=[
+                            ('PUC', 'PUC certificate'),
+                            ('INSURANCE', 'Insurance'),
+                            ('REGISTRATION', 'Registration certificate'),
+                            ('PERMIT', 'Permit'),
+                            ('FITNESS', 'Fitness certificate'),
+                            ('TAX', 'Road tax'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('document_number', models.CharField(blank=True, max_length=100)),
                 ('issued_on', models.DateField(blank=True, null=True)),
                 ('expires_on', models.DateField(blank=True, null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('document', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fleet_vehicle_records', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_vehicle_documents', to='tenants.tenant')),
-                ('uploaded_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='uploaded_vehicle_documents', to=settings.AUTH_USER_MODEL)),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='documents', to='fleet.fleetvehicle')),
+                (
+                    'document',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_vehicle_records',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_vehicle_documents',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'uploaded_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='uploaded_vehicle_documents',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='documents', to='fleet.fleetvehicle'
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vehicle', 'kind'], name='fleet_fleet_tenant__66feb9_idx'), models.Index(fields=['tenant', 'expires_on'], name='fleet_fleet_tenant__2039b1_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'vehicle', 'kind'], name='fleet_fleet_tenant__66feb9_idx'),
+                    models.Index(fields=['tenant', 'expires_on'], name='fleet_fleet_tenant__2039b1_idx'),
+                ],
             },
         ),
     ]

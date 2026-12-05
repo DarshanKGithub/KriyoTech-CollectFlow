@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0002_razorpaywebhookevent_billinginvoice_currency_and_more'),
         ('tenants', '0004_branch'),
@@ -23,7 +22,18 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='payment',
             name='status',
-            field=models.CharField(choices=[('CREATED', 'Created'), ('PENDING', 'Pending'), ('PAID', 'Paid'), ('FAILED', 'Failed'), ('PARTIALLY_REFUNDED', 'Partially refunded'), ('REFUNDED', 'Refunded')], default='PENDING', max_length=24),
+            field=models.CharField(
+                choices=[
+                    ('CREATED', 'Created'),
+                    ('PENDING', 'Pending'),
+                    ('PAID', 'Paid'),
+                    ('FAILED', 'Failed'),
+                    ('PARTIALLY_REFUNDED', 'Partially refunded'),
+                    ('REFUNDED', 'Refunded'),
+                ],
+                default='PENDING',
+                max_length=24,
+            ),
         ),
         migrations.CreateModel(
             name='PaymentRefund',
@@ -31,14 +41,36 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('razorpay_refund_id', models.CharField(max_length=120, unique=True)),
                 ('amount', models.PositiveBigIntegerField(help_text='Amount in paise')),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('PROCESSED', 'Processed'), ('FAILED', 'Failed')], default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('PENDING', 'Pending'), ('PROCESSED', 'Processed'), ('FAILED', 'Failed')],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('reason', models.CharField(max_length=500)),
                 ('raw_gateway_payload', models.JSONField(blank=True, default=dict)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('processed_at', models.DateTimeField(blank=True, null=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('payment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='refunds', to='admin_console.payment')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='admin_refunds', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'payment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='refunds', to='admin_console.payment'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='admin_refunds', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-created_at'],

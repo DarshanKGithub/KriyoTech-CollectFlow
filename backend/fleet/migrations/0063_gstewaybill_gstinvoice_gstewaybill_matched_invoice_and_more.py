@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0062_vendortdsprofile_tdsreconciliation_tdsdeduction_and_more'),
@@ -53,17 +52,90 @@ class Migration(migrations.Migration):
                 ('sgst', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('igst', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('cess', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
-                ('source', models.CharField(choices=[('MANUAL', 'Manual Entry'), ('PORTAL', 'E-Way Bill Portal'), ('API', 'API Integration')], default='MANUAL', max_length=16)),
+                (
+                    'source',
+                    models.CharField(
+                        choices=[
+                            ('MANUAL', 'Manual Entry'),
+                            ('PORTAL', 'E-Way Bill Portal'),
+                            ('API', 'API Integration'),
+                        ],
+                        default='MANUAL',
+                        max_length=16,
+                    ),
+                ),
                 ('mismatch_reasons', models.JSONField(default=list)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('CANCELLED', 'Cancelled'), ('EXPIRED', 'Expired'), ('EXTENDED', 'Extended')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('EXPIRED', 'Expired'),
+                            ('EXTENDED', 'Extended'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_ewaybills_created', to=settings.AUTH_USER_MODEL)),
-                ('matched_freight_bill', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_ewaybills', to='fleet.freightimportrow')),
-                ('matched_lorry_receipt', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_ewaybills', to='fleet.lorryreceipt')),
-                ('pdf_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_ewaybill_pdfs', to='documents.document')),
-                ('source_file', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_ewaybill_sources', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gst_ewaybills', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_ewaybills_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'matched_freight_bill',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='matched_ewaybills',
+                        to='fleet.freightimportrow',
+                    ),
+                ),
+                (
+                    'matched_lorry_receipt',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='matched_ewaybills',
+                        to='fleet.lorryreceipt',
+                    ),
+                ),
+                (
+                    'pdf_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_ewaybill_pdfs',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'source_file',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_ewaybill_sources',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='gst_ewaybills', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -84,7 +156,19 @@ class Migration(migrations.Migration):
                 ('recipient_address', models.TextField(blank=True)),
                 ('recipient_state', models.CharField(blank=True, max_length=2)),
                 ('place_of_supply', models.CharField(blank=True, max_length=2)),
-                ('supply_type', models.CharField(choices=[('INTRA', 'Intra-state'), ('INTER', 'Inter-state'), ('EXPORT', 'Export'), ('IMPORT', 'Import')], default='INTRA', max_length=16)),
+                (
+                    'supply_type',
+                    models.CharField(
+                        choices=[
+                            ('INTRA', 'Intra-state'),
+                            ('INTER', 'Inter-state'),
+                            ('EXPORT', 'Export'),
+                            ('IMPORT', 'Import'),
+                        ],
+                        default='INTRA',
+                        max_length=16,
+                    ),
+                ),
                 ('taxable_value', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('cgst_rate', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('cgst_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
@@ -102,47 +186,219 @@ class Migration(migrations.Migration):
                 ('vehicle_number', models.CharField(blank=True, max_length=24)),
                 ('eway_bill_number', models.CharField(blank=True, max_length=80)),
                 ('eway_bill_date', models.DateField(blank=True, null=True)),
-                ('source', models.CharField(choices=[('MANUAL', 'Manual Entry'), ('GSTR1', 'GSTR-1 Upload'), ('GSTR2A', 'GSTR-2A Auto-fetch'), ('GSTR2B', 'GSTR-2B Auto-fetch'), ('EINVOICE', 'E-Invoice Portal'), ('SUPPLIER_PORTAL', 'Supplier Portal')], default='MANUAL', max_length=16)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('VALIDATED', 'Validated'), ('MATCHED', 'Matched with E-way bill/Freight bill'), ('MISMATCH', 'Mismatch Detected'), ('RECONCILED', 'Fully Reconciled'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16)),
+                (
+                    'source',
+                    models.CharField(
+                        choices=[
+                            ('MANUAL', 'Manual Entry'),
+                            ('GSTR1', 'GSTR-1 Upload'),
+                            ('GSTR2A', 'GSTR-2A Auto-fetch'),
+                            ('GSTR2B', 'GSTR-2B Auto-fetch'),
+                            ('EINVOICE', 'E-Invoice Portal'),
+                            ('SUPPLIER_PORTAL', 'Supplier Portal'),
+                        ],
+                        default='MANUAL',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('VALIDATED', 'Validated'),
+                            ('MATCHED', 'Matched with E-way bill/Freight bill'),
+                            ('MISMATCH', 'Mismatch Detected'),
+                            ('RECONCILED', 'Fully Reconciled'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('mismatch_reasons', models.JSONField(default=list)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_invoices_created', to=settings.AUTH_USER_MODEL)),
-                ('matched_ewaybill', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_invoices', to='fleet.gstewaybill')),
-                ('matched_freight_bill', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_gst_invoices', to='fleet.freightimportrow')),
-                ('matched_lorry_receipt', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_gst_invoices', to='fleet.lorryreceipt')),
-                ('pdf_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_invoice_pdfs', to='documents.document')),
-                ('source_file', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_invoice_sources', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gst_invoices', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_invoices_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'matched_ewaybill',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='matched_invoices',
+                        to='fleet.gstewaybill',
+                    ),
+                ),
+                (
+                    'matched_freight_bill',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='matched_gst_invoices',
+                        to='fleet.freightimportrow',
+                    ),
+                ),
+                (
+                    'matched_lorry_receipt',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='matched_gst_invoices',
+                        to='fleet.lorryreceipt',
+                    ),
+                ),
+                (
+                    'pdf_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_invoice_pdfs',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'source_file',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_invoice_sources',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='gst_invoices', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
             model_name='gstewaybill',
             name='matched_invoice',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matched_ewaybills', to='fleet.gstinvoice'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='matched_ewaybills',
+                to='fleet.gstinvoice',
+            ),
         ),
         migrations.CreateModel(
             name='GSTReconciliation',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('reconciliation_type', models.CharField(choices=[('INVOICE_EWAYBILL', 'Invoice ↔ E-Way Bill'), ('INVOICE_FREIGHT', 'Invoice ↔ Freight Bill'), ('INVOICE_LR', 'Invoice ↔ Lorry Receipt'), ('EWAYBILL_FREIGHT', 'E-Way Bill ↔ Freight Bill'), ('INVOICE_GSTR2B', 'Invoice ↔ GSTR-2B'), ('INVOICE_EINVOICE', 'Invoice ↔ E-Invoice')], max_length=20)),
+                (
+                    'reconciliation_type',
+                    models.CharField(
+                        choices=[
+                            ('INVOICE_EWAYBILL', 'Invoice ↔ E-Way Bill'),
+                            ('INVOICE_FREIGHT', 'Invoice ↔ Freight Bill'),
+                            ('INVOICE_LR', 'Invoice ↔ Lorry Receipt'),
+                            ('EWAYBILL_FREIGHT', 'E-Way Bill ↔ Freight Bill'),
+                            ('INVOICE_GSTR2B', 'Invoice ↔ GSTR-2B'),
+                            ('INVOICE_EINVOICE', 'Invoice ↔ E-Invoice'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('financial_year', models.CharField(max_length=7)),
                 ('month', models.PositiveSmallIntegerField()),
                 ('mismatched_fields', models.JSONField(default=list)),
                 ('amount_difference', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('gst_difference', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('MATCHED', 'Fully Matched'), ('PARTIAL', 'Partially Matched'), ('MISMATCH', 'Mismatch Found'), ('MANUAL_REVIEW', 'Requires Manual Review'), ('RESOLVED', 'Resolved')], default='PENDING', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('MATCHED', 'Fully Matched'),
+                            ('PARTIAL', 'Partially Matched'),
+                            ('MISMATCH', 'Mismatch Found'),
+                            ('MANUAL_REVIEW', 'Requires Manual Review'),
+                            ('RESOLVED', 'Resolved'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
                 ('auto_resolved', models.BooleanField(default=False)),
                 ('resolution_notes', models.TextField(blank=True)),
                 ('resolved_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('ewaybill', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reconciliations', to='fleet.gstewaybill')),
-                ('freight_bill', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_reconciliations', to='fleet.freightimportrow')),
-                ('invoice', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reconciliations', to='fleet.gstinvoice')),
-                ('lorry_receipt', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_reconciliations', to='fleet.lorryreceipt')),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_reconciliations_resolved', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gst_reconciliations', to='tenants.tenant')),
+                (
+                    'ewaybill',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reconciliations',
+                        to='fleet.gstewaybill',
+                    ),
+                ),
+                (
+                    'freight_bill',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_reconciliations',
+                        to='fleet.freightimportrow',
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reconciliations',
+                        to='fleet.gstinvoice',
+                    ),
+                ),
+                (
+                    'lorry_receipt',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_reconciliations',
+                        to='fleet.lorryreceipt',
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_reconciliations_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='gst_reconciliations',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -166,8 +422,24 @@ class Migration(migrations.Migration):
                 ('mismatch_alert_threshold', models.PositiveIntegerField(default=10)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_configs_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='gst_recon_config', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_configs_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='gst_recon_config',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -187,20 +459,64 @@ class Migration(migrations.Migration):
                 ('ewaybills_received', models.PositiveIntegerField(default=0)),
                 ('ewaybills_matched', models.PositiveIntegerField(default=0)),
                 ('ewaybills_mismatched', models.PositiveIntegerField(default=0)),
-                ('late_filing_penalties', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
+                (
+                    'late_filing_penalties',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14),
+                ),
                 ('interest_paid', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
-                ('rating', models.CharField(choices=[('AAA', 'Excellent (90-100)'), ('AA', 'Very Good (80-89)'), ('A', 'Good (70-79)'), ('BBB', 'Average (60-69)'), ('BB', 'Below Average (50-59)'), ('B', 'Poor (40-49)'), ('C', 'Critical (<40)')], default='C', max_length=4)),
+                (
+                    'rating',
+                    models.CharField(
+                        choices=[
+                            ('AAA', 'Excellent (90-100)'),
+                            ('AA', 'Very Good (80-89)'),
+                            ('A', 'Good (70-79)'),
+                            ('BBB', 'Average (60-69)'),
+                            ('BB', 'Below Average (50-59)'),
+                            ('B', 'Poor (40-49)'),
+                            ('C', 'Critical (<40)'),
+                        ],
+                        default='C',
+                        max_length=4,
+                    ),
+                ),
                 ('calculated_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gst_vendor_scores', to='tenants.tenant')),
-                ('vendor', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gst_scores', to='vendors.vendor')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='gst_vendor_scores',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='gst_scores', to='vendors.vendor'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='GSTComplianceReport',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('report_type', models.CharField(choices=[('GSTR1', 'GSTR-1'), ('GSTR2A', 'GSTR-2A Reconciliation'), ('GSTR2B', 'GSTR-2B Reconciliation'), ('GSTR3B', 'GSTR-3B'), ('GSTR9', 'GSTR-9 Annual'), ('EWAYBILL', 'E-Way Bill Compliance'), ('EINVOICE', 'E-Invoice Compliance')], max_length=16)),
+                (
+                    'report_type',
+                    models.CharField(
+                        choices=[
+                            ('GSTR1', 'GSTR-1'),
+                            ('GSTR2A', 'GSTR-2A Reconciliation'),
+                            ('GSTR2B', 'GSTR-2B Reconciliation'),
+                            ('GSTR3B', 'GSTR-3B'),
+                            ('GSTR9', 'GSTR-9 Annual'),
+                            ('EWAYBILL', 'E-Way Bill Compliance'),
+                            ('EINVOICE', 'E-Invoice Compliance'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('financial_year', models.CharField(max_length=7)),
                 ('period', models.CharField(max_length=20)),
                 ('total_invoices', models.PositiveIntegerField(default=0)),
@@ -220,28 +536,74 @@ class Migration(migrations.Migration):
                 ('matched_count', models.PositiveIntegerField(default=0)),
                 ('mismatched_count', models.PositiveIntegerField(default=0)),
                 ('pending_review_count', models.PositiveIntegerField(default=0)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('GENERATED', 'Generated'), ('FILED', 'Filed'), ('ERROR', 'Error')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('GENERATED', 'Generated'),
+                            ('FILED', 'Filed'),
+                            ('ERROR', 'Error'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('file_path', models.CharField(blank=True, max_length=500)),
                 ('filed_at', models.DateTimeField(blank=True, null=True)),
                 ('acknowledgment_number', models.CharField(blank=True, max_length=64)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_compliance_created', to=settings.AUTH_USER_MODEL)),
-                ('filed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gst_compliance_filed', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gst_compliance_reports', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_compliance_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'filed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='gst_compliance_filed',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='gst_compliance_reports',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'financial_year', 'report_type'], name='fleet_gstco_tenant__e45bc5_idx'), models.Index(fields=['tenant', 'status', 'created_at'], name='fleet_gstco_tenant__772dfc_idx')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'financial_year', 'report_type'], name='fleet_gstco_tenant__e45bc5_idx'
+                    ),
+                    models.Index(fields=['tenant', 'status', 'created_at'], name='fleet_gstco_tenant__772dfc_idx'),
+                ],
             },
         ),
         migrations.AddIndex(
             model_name='gstinvoice',
-            index=models.Index(fields=['tenant', 'supplier_gstin', 'invoice_date'], name='fleet_gstin_tenant__ebdf14_idx'),
+            index=models.Index(
+                fields=['tenant', 'supplier_gstin', 'invoice_date'], name='fleet_gstin_tenant__ebdf14_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstinvoice',
-            index=models.Index(fields=['tenant', 'recipient_gstin', 'invoice_date'], name='fleet_gstin_tenant__4518c3_idx'),
+            index=models.Index(
+                fields=['tenant', 'recipient_gstin', 'invoice_date'], name='fleet_gstin_tenant__4518c3_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstinvoice',
@@ -257,11 +619,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='gstinvoice',
-            constraint=models.UniqueConstraint(fields=('tenant', 'invoice_number', 'supplier_gstin', 'invoice_date'), name='uniq_gst_invoice'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'invoice_number', 'supplier_gstin', 'invoice_date'), name='uniq_gst_invoice'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstewaybill',
-            index=models.Index(fields=['tenant', 'generator_gstin', 'eway_bill_date'], name='fleet_gstew_tenant__16688a_idx'),
+            index=models.Index(
+                fields=['tenant', 'generator_gstin', 'eway_bill_date'], name='fleet_gstew_tenant__16688a_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstewaybill',
@@ -269,7 +635,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='gstewaybill',
-            index=models.Index(fields=['tenant', 'vehicle_number', 'eway_bill_date'], name='fleet_gstew_tenant__549f68_idx'),
+            index=models.Index(
+                fields=['tenant', 'vehicle_number', 'eway_bill_date'], name='fleet_gstew_tenant__549f68_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstewaybill',
@@ -281,11 +649,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='gstreconciliation',
-            index=models.Index(fields=['tenant', 'financial_year', 'month', 'status'], name='fleet_gstre_tenant__930912_idx'),
+            index=models.Index(
+                fields=['tenant', 'financial_year', 'month', 'status'], name='fleet_gstre_tenant__930912_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstreconciliation',
-            index=models.Index(fields=['tenant', 'reconciliation_type', 'status'], name='fleet_gstre_tenant__660660_idx'),
+            index=models.Index(
+                fields=['tenant', 'reconciliation_type', 'status'], name='fleet_gstre_tenant__660660_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='gstreconciliation',
@@ -305,6 +677,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='gstvendorscore',
-            constraint=models.UniqueConstraint(fields=('tenant', 'vendor', 'financial_year', 'month'), name='uniq_gst_vendor_score'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'vendor', 'financial_year', 'month'), name='uniq_gst_vendor_score'
+            ),
         ),
     ]

@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('approvals', '0001_initial'),
         ('invoices', '0003_invoice_category_invoice_duplicate_review_complete_and_more'),
@@ -19,7 +18,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='approval',
             name='method',
-            field=models.CharField(choices=[('HUMAN', 'Human'), ('AUTO_RULE', 'Auto rule')], default='HUMAN', max_length=20),
+            field=models.CharField(
+                choices=[('HUMAN', 'Human'), ('AUTO_RULE', 'Auto rule')], default='HUMAN', max_length=20
+            ),
         ),
         migrations.AddField(
             model_name='approval',
@@ -36,8 +37,20 @@ class Migration(migrations.Migration):
                 ('allowed_vendor_ids', models.JSONField(blank=True, default=list)),
                 ('conditions', models.JSONField(blank=True, default=dict)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='auto_approval_rules', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='auto_approval_rules',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -48,13 +61,43 @@ class Migration(migrations.Migration):
                 ('ends_at', models.DateTimeField()),
                 ('active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('delegate', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='delegated_approvals', to=settings.AUTH_USER_MODEL)),
-                ('delegator', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='approval_delegations', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='approval_delegations', to='tenants.tenant')),
+                (
+                    'delegate',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='delegated_approvals',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'delegator',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='approval_delegations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='approval_delegations',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'delegator', 'active', 'starts_at', 'ends_at'], name='approvals_a_tenant__4f7ef3_idx')],
-                'constraints': [models.CheckConstraint(condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='delegation_end_after_start')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'delegator', 'active', 'starts_at', 'ends_at'],
+                        name='approvals_a_tenant__4f7ef3_idx',
+                    )
+                ],
+                'constraints': [
+                    models.CheckConstraint(
+                        condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='delegation_end_after_start'
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
@@ -68,13 +111,36 @@ class Migration(migrations.Migration):
                 ('active', models.BooleanField(db_index=True, default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_approval_rules', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='approval_rules', to='tenants.tenant')),
-                ('updated_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='updated_approval_rules', to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_approval_rules',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='approval_rules', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'updated_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='updated_approval_rules',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 'ordering': ['priority', 'created_at'],
-                'indexes': [models.Index(fields=['tenant', 'active', 'priority'], name='approvals_a_tenant__932afd_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'active', 'priority'], name='approvals_a_tenant__932afd_idx')
+                ],
             },
         ),
         migrations.CreateModel(
@@ -84,20 +150,67 @@ class Migration(migrations.Migration):
                 ('workflow_version', models.PositiveIntegerField(default=1)),
                 ('sequence', models.PositiveSmallIntegerField()),
                 ('approver_role', models.CharField(blank=True, max_length=20)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('SKIPPED', 'Skipped')], db_index=True, default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('SKIPPED', 'Skipped'),
+                        ],
+                        db_index=True,
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('evaluation', models.JSONField(default=dict)),
                 ('comments', models.TextField(blank=True)),
                 ('requested_at', models.DateTimeField(auto_now_add=True)),
                 ('due_at', models.DateTimeField(blank=True, null=True)),
                 ('decided_at', models.DateTimeField(blank=True, null=True)),
-                ('approver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='assigned_approval_steps', to=settings.AUTH_USER_MODEL)),
-                ('delegated_from', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='delegated_approval_steps', to=settings.AUTH_USER_MODEL)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='approval_steps', to='invoices.invoice')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='approval_steps', to='tenants.tenant')),
+                (
+                    'approver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='assigned_approval_steps',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'delegated_from',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='delegated_approval_steps',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='approval_steps',
+                        to='invoices.invoice',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='approval_steps', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'status', 'due_at'], name='approvals_a_tenant__a7c8c5_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'invoice', 'workflow_version', 'sequence'), name='uniq_approval_step_sequence')],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'invoice', 'workflow_version', 'sequence'), name='uniq_approval_step_sequence'
+                    )
+                ],
             },
         ),
     ]

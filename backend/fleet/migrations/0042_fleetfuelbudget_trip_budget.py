@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0041_freightimportrow_is_refund_tripexpenseline_is_refund_and_more'),
     ]

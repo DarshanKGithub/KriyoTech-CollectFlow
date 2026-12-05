@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0051_driverscorecard_driverbonus_incident_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -36,7 +35,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='tripdeliveryproof',
             name='delivery_method',
-            field=models.CharField(choices=[('DRIVER_APP', 'Driver Mobile App'), ('DRIVER_LINK', 'Secure Driver Link'), ('CUSTOMER_PORTAL', 'Customer Portal'), ('MANUAL', 'Manual Entry')], default='DRIVER_APP', max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('DRIVER_APP', 'Driver Mobile App'),
+                    ('DRIVER_LINK', 'Secure Driver Link'),
+                    ('CUSTOMER_PORTAL', 'Customer Portal'),
+                    ('MANUAL', 'Manual Entry'),
+                ],
+                default='DRIVER_APP',
+                max_length=20,
+            ),
         ),
         migrations.AddField(
             model_name='tripdeliveryproof',
@@ -46,7 +54,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='tripdeliveryproof',
             name='generated_invoice',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='source_pod', to='fleet.transportinvoice'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='source_pod',
+                to='fleet.transportinvoice',
+            ),
         ),
         migrations.AddField(
             model_name='tripdeliveryproof',
@@ -91,7 +105,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='tripdeliveryproof',
             name='otp_status',
-            field=models.CharField(choices=[('PENDING', 'OTP Pending'), ('VERIFIED', 'OTP Verified'), ('EXPIRED', 'OTP Expired'), ('FAILED', 'OTP Failed')], default='PENDING', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('PENDING', 'OTP Pending'),
+                    ('VERIFIED', 'OTP Verified'),
+                    ('EXPIRED', 'OTP Expired'),
+                    ('FAILED', 'OTP Failed'),
+                ],
+                default='PENDING',
+                max_length=16,
+            ),
         ),
         migrations.AddField(
             model_name='tripdeliveryproof',

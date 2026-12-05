@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0065_remove_lorryreceipt_created_at_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -44,13 +43,34 @@ class Migration(migrations.Migration):
                 ('default_package_type', models.CharField(blank=True, max_length=40)),
                 ('default_freight_charges', models.JSONField(default=dict)),
                 ('default_additional_charges', models.JSONField(default=dict)),
-                ('default_payment_type', models.CharField(choices=[('TO_PAY', 'To Pay'), ('PAID', 'Paid'), ('TO_BE_BILLED', 'To Be Billed')], default='TO_BE_BILLED', max_length=16)),
+                (
+                    'default_payment_type',
+                    models.CharField(
+                        choices=[('TO_PAY', 'To Pay'), ('PAID', 'Paid'), ('TO_BE_BILLED', 'To Be Billed')],
+                        default='TO_BE_BILLED',
+                        max_length=16,
+                    ),
+                ),
                 ('default_delivery_instructions', models.TextField(blank=True)),
                 ('is_active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='lr_templates_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lr_templates', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='lr_templates_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='lr_templates', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'is_active'], name='fleet_lorry_tenant__5acc28_idx')],

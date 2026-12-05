@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0001_initial'),
         ('fleet', '0014_driverpaypolicy_drivertripearning_and_more'),
@@ -20,32 +19,109 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='driverpaypolicy',
             name='basis',
-            field=models.CharField(choices=[('MONTHLY', 'Monthly salary'), ('PER_TRIP', 'Per trip'), ('PER_KILOMETRE', 'Per kilometre')], max_length=20),
+            field=models.CharField(
+                choices=[('MONTHLY', 'Monthly salary'), ('PER_TRIP', 'Per trip'), ('PER_KILOMETRE', 'Per kilometre')],
+                max_length=20,
+            ),
         ),
         migrations.CreateModel(
             name='DriverSalaryAdjustment',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('kind', models.CharField(choices=[('DEDUCTION', 'Deduction'), ('PAYMENT_REVERSAL', 'Payment reversal')], max_length=24)),
+                (
+                    'kind',
+                    models.CharField(
+                        choices=[('DEDUCTION', 'Deduction'), ('PAYMENT_REVERSAL', 'Payment reversal')], max_length=24
+                    ),
+                ),
                 ('category', models.CharField(blank=True, max_length=60)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('reason', models.CharField(max_length=240)),
                 ('adjustment_date', models.DateField(default=django.utils.timezone.localdate)),
-                ('status', models.CharField(choices=[('SUBMITTED', 'Awaiting approval'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected')], default='SUBMITTED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('SUBMITTED', 'Awaiting approval'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                        ],
+                        default='SUBMITTED',
+                        max_length=16,
+                    ),
+                ),
                 ('reviewed_at', models.DateTimeField(blank=True, null=True)),
                 ('review_note', models.CharField(blank=True, max_length=240)),
                 ('idempotency_key', models.UUIDField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_salary_adjustments_approved', to=settings.AUTH_USER_MODEL)),
-                ('evidence', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_salary_adjustments', to='documents.document')),
-                ('original_payment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='reversals', to='fleet.driversalarypayment')),
-                ('salary_record', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='adjustments', to='fleet.driversalaryrecord')),
-                ('submitted_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_salary_adjustments_submitted', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_salary_adjustments', to='tenants.tenant')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='driver_salary_adjustments_approved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'evidence',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='driver_salary_adjustments',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'original_payment',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='reversals',
+                        to='fleet.driversalarypayment',
+                    ),
+                ),
+                (
+                    'salary_record',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='adjustments',
+                        to='fleet.driversalaryrecord',
+                    ),
+                ),
+                (
+                    'submitted_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='driver_salary_adjustments_submitted',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_salary_adjustments',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'status', 'adjustment_date'], name='fleet_drive_tenant__8b9f58_idx')],
-                'constraints': [models.UniqueConstraint(condition=models.Q(('idempotency_key__isnull', False)), fields=('tenant', 'idempotency_key'), name='uniq_fleet_salary_adjustment_idempotency')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'status', 'adjustment_date'], name='fleet_drive_tenant__8b9f58_idx')
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        condition=models.Q(('idempotency_key__isnull', False)),
+                        fields=('tenant', 'idempotency_key'),
+                        name='uniq_fleet_salary_adjustment_idempotency',
+                    )
+                ],
             },
         ),
     ]

@@ -9,7 +9,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0049_fleettrip_branch_lorryreceipt_branch_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -67,17 +66,63 @@ class Migration(migrations.Migration):
                 ('transaction_time', models.DateTimeField()),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('lane', models.CharField(blank=True, max_length=40)),
-                ('match_status', models.CharField(choices=[('MATCHED', 'Matched to Trip'), ('UNMATCHED', 'Unmatched'), ('IGNORED', 'Ignored')], default='UNMATCHED', max_length=16)),
+                (
+                    'match_status',
+                    models.CharField(
+                        choices=[('MATCHED', 'Matched to Trip'), ('UNMATCHED', 'Unmatched'), ('IGNORED', 'Ignored')],
+                        default='UNMATCHED',
+                        max_length=16,
+                    ),
+                ),
                 ('raw_payload', models.JSONField(blank=True, default=dict)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('expense_line', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='toll_transactions', to='fleet.tripexpenseline')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_toll_transactions', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='toll_transactions', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='toll_transactions', to='fleet.fleetvehicle')),
+                (
+                    'expense_line',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='toll_transactions',
+                        to='fleet.tripexpenseline',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_toll_transactions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='toll_transactions',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='toll_transactions',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vehicle', 'transaction_time'], name='fleet_fleet_tenant__f86acd_idx'), models.Index(fields=['tenant', 'match_status'], name='fleet_fleet_tenant__ccc495_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'transaction_id'), name='uniq_fleet_toll_tx_id')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'vehicle', 'transaction_time'], name='fleet_fleet_tenant__f86acd_idx'
+                    ),
+                    models.Index(fields=['tenant', 'match_status'], name='fleet_fleet_tenant__ccc495_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'transaction_id'), name='uniq_fleet_toll_tx_id')
+                ],
             },
         ),
         migrations.CreateModel(
@@ -92,15 +137,47 @@ class Migration(migrations.Migration):
                 ('sgst_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('igst_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('reason', models.CharField(max_length=300)),
-                ('status', models.CharField(choices=[('ISSUED', 'Issued'), ('CANCELLED', 'Cancelled')], default='ISSUED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('ISSUED', 'Issued'), ('CANCELLED', 'Cancelled')], default='ISSUED', max_length=16
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='credit_notes', to='fleet.transportinvoice')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transport_credit_notes', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='credit_notes',
+                        to='fleet.transportinvoice',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='transport_credit_notes',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'invoice', 'credit_note_date'], name='fleet_trans_tenant__806781_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'credit_note_number'), name='uniq_transport_credit_note_number')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'invoice', 'credit_note_date'], name='fleet_trans_tenant__806781_idx'
+                    )
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'credit_note_number'), name='uniq_transport_credit_note_number'
+                    )
+                ],
             },
         ),
     ]

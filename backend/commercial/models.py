@@ -7,15 +7,15 @@ from django.utils import timezone
 
 class Lead(models.Model):
     class Stage(models.TextChoices):
-        NEW = "NEW", "New"
-        QUALIFIED = "QUALIFIED", "Qualified"
-        PROPOSAL = "PROPOSAL", "Proposal"
-        WON = "WON", "Won"
-        LOST = "LOST", "Lost"
+        NEW = 'NEW', 'New'
+        QUALIFIED = 'QUALIFIED', 'Qualified'
+        PROPOSAL = 'PROPOSAL', 'Proposal'
+        WON = 'WON', 'Won'
+        LOST = 'LOST', 'Lost'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT)
-    branch = models.ForeignKey("tenants.Branch", on_delete=models.PROTECT)
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.PROTECT)
+    branch = models.ForeignKey('tenants.Branch', on_delete=models.PROTECT)
     title = models.CharField(max_length=200)
     company_name = models.CharField(max_length=200)
     contact_name = models.CharField(max_length=160, blank=True)
@@ -28,20 +28,20 @@ class Lead(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ("-updated_at", "id")
-        indexes = [models.Index(fields=("tenant", "branch", "stage"))]
+        ordering = ('-updated_at', 'id')
+        indexes = [models.Index(fields=('tenant', 'branch', 'stage'))]
 
 
 class Quotation(models.Model):
     class Status(models.TextChoices):
-        DRAFT = "DRAFT", "Draft"
-        SENT = "SENT", "Sent"
-        ACCEPTED = "ACCEPTED", "Accepted"
-        DECLINED = "DECLINED", "Declined"
-        CANCELLED = "CANCELLED", "Cancelled"
+        DRAFT = 'DRAFT', 'Draft'
+        SENT = 'SENT', 'Sent'
+        ACCEPTED = 'ACCEPTED', 'Accepted'
+        DECLINED = 'DECLINED', 'Declined'
+        CANCELLED = 'CANCELLED', 'Cancelled'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    lead = models.ForeignKey(Lead, on_delete=models.PROTECT, related_name="quotations")
+    lead = models.ForeignKey(Lead, on_delete=models.PROTECT, related_name='quotations')
     reference = models.CharField(max_length=36, unique=True, editable=False)
     title = models.CharField(max_length=200)
     company_name = models.CharField(max_length=200)
@@ -60,16 +60,20 @@ class Quotation(models.Model):
     @property
     def tracking_status(self):
         if self.status in {self.Status.DRAFT, self.Status.SENT} and self.valid_until < timezone.localdate():
-            return "EXPIRED"
+            return 'EXPIRED'
         return self.status
 
     class Meta:
-        ordering = ("-updated_at", "id")
-        constraints = [models.UniqueConstraint(fields=("lead",), condition=models.Q(status="ACCEPTED"), name="one_accepted_quotation_per_lead")]
+        ordering = ('-updated_at', 'id')
+        constraints = [
+            models.UniqueConstraint(
+                fields=('lead',), condition=models.Q(status='ACCEPTED'), name='one_accepted_quotation_per_lead'
+            )
+        ]
 
 
 class QuotationLine(models.Model):
-    quotation = models.ForeignKey(Quotation, on_delete=models.CASCADE, related_name="lines")
+    quotation = models.ForeignKey(Quotation, on_delete=models.CASCADE, related_name='lines')
     position = models.PositiveSmallIntegerField()
     description = models.CharField(max_length=300)
     quantity = models.DecimalField(max_digits=9, decimal_places=3)
@@ -77,8 +81,10 @@ class QuotationLine(models.Model):
     amount = models.DecimalField(max_digits=18, decimal_places=2)
 
     class Meta:
-        ordering = ("position",)
+        ordering = ('position',)
         constraints = [
-            models.UniqueConstraint(fields=("quotation", "position"), name="unique_quotation_line_position"),
-            models.CheckConstraint(condition=models.Q(quantity__gt=0, unit_price__gte=0), name="valid_quotation_line_pricing"),
+            models.UniqueConstraint(fields=('quotation', 'position'), name='unique_quotation_line_position'),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0, unit_price__gte=0), name='valid_quotation_line_pricing'
+            ),
         ]

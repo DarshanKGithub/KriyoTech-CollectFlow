@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('accounts', '0001_initial'),
         ('tenants', '0004_branch'),
@@ -24,12 +23,28 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('is_active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('branch', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='membership_assignments', to='tenants.branch')),
-                ('membership', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='branch_assignments', to='accounts.membership')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='membership_assignments',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'membership',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='branch_assignments',
+                        to='accounts.membership',
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['membership', 'is_active'], name='accounts_br_members_775a11_idx')],
-                'constraints': [models.UniqueConstraint(fields=('membership', 'branch'), name='uniq_membership_branch')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('membership', 'branch'), name='uniq_membership_branch')
+                ],
             },
         ),
     ]

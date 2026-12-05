@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0059_maintenanceprediction_maintenancerule_and_more'),
@@ -23,7 +22,20 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('device_id', models.CharField(max_length=64, unique=True)),
                 ('name', models.CharField(max_length=120)),
-                ('device_type', models.CharField(choices=[('DATA_LOGGER', 'Data Logger (USB/Bluetooth)'), ('GSM_GPS', 'GSM + GPS Real-time Tracker'), ('LORA', 'LoRaWAN Long-range Sensor'), ('NB_IOT', 'NB-IoT Cellular Sensor'), ('RFID', 'RFID Temperature Tag'), ('WIRED', 'Wired Probe')], max_length=16)),
+                (
+                    'device_type',
+                    models.CharField(
+                        choices=[
+                            ('DATA_LOGGER', 'Data Logger (USB/Bluetooth)'),
+                            ('GSM_GPS', 'GSM + GPS Real-time Tracker'),
+                            ('LORA', 'LoRaWAN Long-range Sensor'),
+                            ('NB_IOT', 'NB-IoT Cellular Sensor'),
+                            ('RFID', 'RFID Temperature Tag'),
+                            ('WIRED', 'Wired Probe'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('temperature_min', models.DecimalField(decimal_places=2, default=Decimal('-40.00'), max_digits=6)),
                 ('temperature_max', models.DecimalField(decimal_places=2, default=Decimal('85.00'), max_digits=6)),
                 ('humidity_min', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
@@ -33,7 +45,21 @@ class Migration(migrations.Migration):
                 ('last_calibrated_at', models.DateTimeField(blank=True, null=True)),
                 ('calibration_due_at', models.DateTimeField(blank=True, null=True)),
                 ('container', models.CharField(blank=True, max_length=80)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active & Reporting'), ('INACTIVE', 'Inactive'), ('LOW_BATTERY', 'Low Battery'), ('NO_SIGNAL', 'No Signal'), ('MAINTENANCE', 'Under Maintenance'), ('CALIBRATION_DUE', 'Calibration Due')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active & Reporting'),
+                            ('INACTIVE', 'Inactive'),
+                            ('LOW_BATTERY', 'Low Battery'),
+                            ('NO_SIGNAL', 'No Signal'),
+                            ('MAINTENANCE', 'Under Maintenance'),
+                            ('CALIBRATION_DUE', 'Calibration Due'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('battery_level', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('last_seen_at', models.DateTimeField(blank=True, null=True)),
                 ('firmware_version', models.CharField(blank=True, max_length=40)),
@@ -43,10 +69,44 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('calibration_certificate', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_calibrations', to='documents.document')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_devices_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cold_chain_devices', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_devices', to='fleet.fleetvehicle')),
+                (
+                    'calibration_certificate',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_calibrations',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_devices_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='cold_chain_devices',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_devices',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -54,7 +114,25 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('shipment_number', models.CharField(max_length=32)),
-                ('commodity_category', models.CharField(choices=[('PHARMACEUTICAL', 'Pharmaceuticals/Vaccines'), ('FROZEN_FOOD', 'Frozen Food (-18°C or below)'), ('CHILLED_FOOD', 'Chilled Food (0-4°C)'), ('DAIRY', 'Dairy Products'), ('MEAT_POULTRY', 'Meat & Poultry'), ('SEAFOOD', 'Seafood'), ('FRUITS_VEGETABLES', 'Fruits & Vegetables'), ('FLOWERS', 'Flowers/Plants'), ('CHEMICALS', 'Temperature-sensitive Chemicals'), ('BIOTECH', 'Biotech/Lab Samples'), ('OTHER', 'Other')], max_length=20)),
+                (
+                    'commodity_category',
+                    models.CharField(
+                        choices=[
+                            ('PHARMACEUTICAL', 'Pharmaceuticals/Vaccines'),
+                            ('FROZEN_FOOD', 'Frozen Food (-18°C or below)'),
+                            ('CHILLED_FOOD', 'Chilled Food (0-4°C)'),
+                            ('DAIRY', 'Dairy Products'),
+                            ('MEAT_POULTRY', 'Meat & Poultry'),
+                            ('SEAFOOD', 'Seafood'),
+                            ('FRUITS_VEGETABLES', 'Fruits & Vegetables'),
+                            ('FLOWERS', 'Flowers/Plants'),
+                            ('CHEMICALS', 'Temperature-sensitive Chemicals'),
+                            ('BIOTECH', 'Biotech/Lab Samples'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('commodity_name', models.CharField(max_length=180)),
                 ('commodity_description', models.TextField(blank=True)),
                 ('batch_number', models.CharField(blank=True, max_length=80)),
@@ -67,7 +145,10 @@ class Migration(migrations.Migration):
                 ('humidity_min_required', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('humidity_max_required', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('max_excursion_duration_minutes', models.PositiveIntegerField(default=30)),
-                ('max_excursion_temp_deviation', models.DecimalField(decimal_places=2, default=Decimal('2.00'), max_digits=5)),
+                (
+                    'max_excursion_temp_deviation',
+                    models.DecimalField(decimal_places=2, default=Decimal('2.00'), max_digits=5),
+                ),
                 ('origin', models.CharField(max_length=180)),
                 ('origin_latitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
                 ('origin_longitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
@@ -78,7 +159,24 @@ class Migration(migrations.Migration):
                 ('departed_at', models.DateTimeField(blank=True, null=True)),
                 ('eta_at_destination', models.DateTimeField(blank=True, null=True)),
                 ('delivered_at', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('PLANNED', 'Planned'), ('LOADED', 'Loaded & Monitoring'), ('IN_TRANSIT', 'In Transit'), ('ARRIVED', 'Arrived at Destination'), ('DELIVERED', 'Delivered & Verified'), ('EXCURSION', 'Temperature Excursion Detected'), ('COMPLETED', 'Completed Successfully'), ('REJECTED', 'Rejected due to Excursion'), ('CANCELLED', 'Cancelled')], default='PLANNED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PLANNED', 'Planned'),
+                            ('LOADED', 'Loaded & Monitoring'),
+                            ('IN_TRANSIT', 'In Transit'),
+                            ('ARRIVED', 'Arrived at Destination'),
+                            ('DELIVERED', 'Delivered & Verified'),
+                            ('EXCURSION', 'Temperature Excursion Detected'),
+                            ('COMPLETED', 'Completed Successfully'),
+                            ('REJECTED', 'Rejected due to Excursion'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='PLANNED',
+                        max_length=16,
+                    ),
+                ),
                 ('has_excursion', models.BooleanField(default=False)),
                 ('excursion_count', models.PositiveIntegerField(default=0)),
                 ('total_excursion_duration_minutes', models.PositiveIntegerField(default=0)),
@@ -90,11 +188,54 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('compliance_report', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_compliance_reports', to='documents.document')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_shipments_created', to=settings.AUTH_USER_MODEL)),
-                ('device', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='shipments', to='fleet.coldchaindevice')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cold_chain_shipments', to='tenants.tenant')),
-                ('trip', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='cold_chain_shipment', to='fleet.fleettrip')),
+                (
+                    'compliance_report',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_compliance_reports',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_shipments_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'device',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='shipments',
+                        to='fleet.coldchaindevice',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='cold_chain_shipments',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='cold_chain_shipment',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -113,13 +254,68 @@ class Migration(migrations.Migration):
                 ('humidity_at_end', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('max_humidity_during', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('min_humidity_during', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
-                ('severity', models.CharField(choices=[('MINOR', 'Minor (Brief, Small Deviation)'), ('MAJOR', 'Major (Extended or Large Deviation)'), ('CRITICAL', 'Critical (Product Safety Risk)')], max_length=12)),
-                ('status', models.CharField(choices=[('OPEN', 'Open - Under Investigation'), ('ACKNOWLEDGED', 'Acknowledged'), ('INVESTIGATING', 'Investigating Root Cause'), ('RESOLVED', 'Resolved - Corrective Action Taken'), ('PRODUCT_QUARANTINED', 'Product Quarantined'), ('PRODUCT_REJECTED', 'Product Rejected/Destroyed'), ('CLOSED', 'Closed')], default='OPEN', max_length=20)),
+                (
+                    'severity',
+                    models.CharField(
+                        choices=[
+                            ('MINOR', 'Minor (Brief, Small Deviation)'),
+                            ('MAJOR', 'Major (Extended or Large Deviation)'),
+                            ('CRITICAL', 'Critical (Product Safety Risk)'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open - Under Investigation'),
+                            ('ACKNOWLEDGED', 'Acknowledged'),
+                            ('INVESTIGATING', 'Investigating Root Cause'),
+                            ('RESOLVED', 'Resolved - Corrective Action Taken'),
+                            ('PRODUCT_QUARANTINED', 'Product Quarantined'),
+                            ('PRODUCT_REJECTED', 'Product Rejected/Destroyed'),
+                            ('CLOSED', 'Closed'),
+                        ],
+                        default='OPEN',
+                        max_length=20,
+                    ),
+                ),
                 ('affected_quantity', models.DecimalField(decimal_places=3, default=Decimal('0.00'), max_digits=12)),
                 ('estimated_loss_value', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
-                ('product_disposition', models.CharField(choices=[('RELEASE', 'Release - No Impact'), ('QUARANTINE', 'Quarantine for Testing'), ('REWORK', 'Rework/Reprocess'), ('REJECT', 'Reject/Destroy'), ('RETURN', 'Return to Sender'), ('PENDING', 'Pending Assessment')], default='PENDING', max_length=40)),
+                (
+                    'product_disposition',
+                    models.CharField(
+                        choices=[
+                            ('RELEASE', 'Release - No Impact'),
+                            ('QUARANTINE', 'Quarantine for Testing'),
+                            ('REWORK', 'Rework/Reprocess'),
+                            ('REJECT', 'Reject/Destroy'),
+                            ('RETURN', 'Return to Sender'),
+                            ('PENDING', 'Pending Assessment'),
+                        ],
+                        default='PENDING',
+                        max_length=40,
+                    ),
+                ),
                 ('root_cause', models.TextField(blank=True)),
-                ('root_cause_category', models.CharField(blank=True, choices=[('DEVICE_FAILURE', 'Device/Sensor Failure'), ('POWER_LOSS', 'Power Loss / Battery Dead'), ('DOOR_OPEN', 'Door Left Open / Seal Failure'), ('REFRIGERATION_FAILURE', 'Refrigeration Unit Failure'), ('LOADING_ERROR', 'Incorrect Loading / Pre-cooling'), ('AMBIENT_EXTREME', 'Extreme Ambient Conditions'), ('HANDLING_ERROR', 'Improper Handling'), ('UNKNOWN', 'Unknown')], max_length=40)),
+                (
+                    'root_cause_category',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('DEVICE_FAILURE', 'Device/Sensor Failure'),
+                            ('POWER_LOSS', 'Power Loss / Battery Dead'),
+                            ('DOOR_OPEN', 'Door Left Open / Seal Failure'),
+                            ('REFRIGERATION_FAILURE', 'Refrigeration Unit Failure'),
+                            ('LOADING_ERROR', 'Incorrect Loading / Pre-cooling'),
+                            ('AMBIENT_EXTREME', 'Extreme Ambient Conditions'),
+                            ('HANDLING_ERROR', 'Improper Handling'),
+                            ('UNKNOWN', 'Unknown'),
+                        ],
+                        max_length=40,
+                    ),
+                ),
                 ('corrective_action', models.TextField(blank=True)),
                 ('preventive_action', models.TextField(blank=True)),
                 ('resolved_at', models.DateTimeField(blank=True, null=True)),
@@ -127,10 +323,40 @@ class Migration(migrations.Migration):
                 ('documents', models.JSONField(default=list)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('device', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='excursions', to='fleet.coldchaindevice')),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_excursions_resolved', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cold_chain_excursions', to='tenants.tenant')),
-                ('shipment', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='excursions', to='fleet.coldchainshipment')),
+                (
+                    'device',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='excursions',
+                        to='fleet.coldchaindevice',
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_excursions_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='cold_chain_excursions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'shipment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='excursions',
+                        to='fleet.coldchainshipment',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -138,14 +364,43 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('report_number', models.CharField(max_length=32)),
-                ('report_type', models.CharField(choices=[('TRANSIT', 'Transit Temperature Report'), ('DELIVERY', 'Delivery Compliance Certificate'), ('EXCURSION', 'Excursion Investigation Report'), ('PERIODIC', 'Periodic Compliance Summary'), ('REGULATORY', 'Regulatory Submission (CDSCO/FDA/EMA)')], max_length=16)),
-                ('standard', models.CharField(choices=[('GDP', 'Good Distribution Practice (EU GDP)'), ('GMP', 'Good Manufacturing Practice'), ('WHO', 'WHO TRS 961 / Annex 9'), ('FDA', 'FDA 21 CFR Part 11'), ('CDSCO', 'CDSCO (India)'), ('CUSTOM', 'Custom Standard')], default='GDP', max_length=16)),
+                (
+                    'report_type',
+                    models.CharField(
+                        choices=[
+                            ('TRANSIT', 'Transit Temperature Report'),
+                            ('DELIVERY', 'Delivery Compliance Certificate'),
+                            ('EXCURSION', 'Excursion Investigation Report'),
+                            ('PERIODIC', 'Periodic Compliance Summary'),
+                            ('REGULATORY', 'Regulatory Submission (CDSCO/FDA/EMA)'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'standard',
+                    models.CharField(
+                        choices=[
+                            ('GDP', 'Good Distribution Practice (EU GDP)'),
+                            ('GMP', 'Good Manufacturing Practice'),
+                            ('WHO', 'WHO TRS 961 / Annex 9'),
+                            ('FDA', 'FDA 21 CFR Part 11'),
+                            ('CDSCO', 'CDSCO (India)'),
+                            ('CUSTOM', 'Custom Standard'),
+                        ],
+                        default='GDP',
+                        max_length=16,
+                    ),
+                ),
                 ('period_start', models.DateTimeField()),
                 ('period_end', models.DateTimeField()),
                 ('total_readings', models.PositiveIntegerField(default=0)),
                 ('compliant_readings', models.PositiveIntegerField(default=0)),
                 ('excursion_readings', models.PositiveIntegerField(default=0)),
-                ('compliance_percentage', models.DecimalField(decimal_places=2, default=Decimal('100.00'), max_digits=6)),
+                (
+                    'compliance_percentage',
+                    models.DecimalField(decimal_places=2, default=Decimal('100.00'), max_digits=6),
+                ),
                 ('avg_temperature', models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True)),
                 ('min_temperature', models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True)),
                 ('max_temperature', models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True)),
@@ -160,11 +415,52 @@ class Migration(migrations.Migration):
                 ('signed_at', models.DateTimeField(blank=True, null=True)),
                 ('signature_hash', models.CharField(blank=True, max_length=128)),
                 ('generated_at', models.DateTimeField(auto_now_add=True)),
-                ('generated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_reports_generated', to=settings.AUTH_USER_MODEL)),
-                ('pdf_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_report_pdfs', to='documents.document')),
-                ('signed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cold_chain_reports_signed', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cold_chain_compliance_reports', to='tenants.tenant')),
-                ('shipment', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='compliance_reports', to='fleet.coldchainshipment')),
+                (
+                    'generated_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_reports_generated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'pdf_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_report_pdfs',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'signed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='cold_chain_reports_signed',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='cold_chain_compliance_reports',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'shipment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='compliance_reports',
+                        to='fleet.coldchainshipment',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -177,15 +473,48 @@ class Migration(migrations.Migration):
                 ('longitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
                 ('altitude_meters', models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
                 ('is_excursion', models.BooleanField(default=False)),
-                ('excursion_type', models.CharField(blank=True, choices=[('TEMP_HIGH', 'Temperature Above Max'), ('TEMP_LOW', 'Temperature Below Min'), ('HUMIDITY_HIGH', 'Humidity Above Max'), ('HUMIDITY_LOW', 'Humidity Below Min')], max_length=20)),
+                (
+                    'excursion_type',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('TEMP_HIGH', 'Temperature Above Max'),
+                            ('TEMP_LOW', 'Temperature Below Min'),
+                            ('HUMIDITY_HIGH', 'Humidity Above Max'),
+                            ('HUMIDITY_LOW', 'Humidity Below Min'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('excursion_duration_minutes', models.PositiveIntegerField(default=0)),
                 ('battery_level', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('signal_strength', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('recorded_at', models.DateTimeField()),
                 ('received_at', models.DateTimeField(auto_now_add=True)),
-                ('device', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='temperature_readings', to='fleet.coldchaindevice')),
-                ('shipment', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='temperature_readings', to='fleet.coldchainshipment')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cold_chain_temperature_readings', to='tenants.tenant')),
+                (
+                    'device',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='temperature_readings',
+                        to='fleet.coldchaindevice',
+                    ),
+                ),
+                (
+                    'shipment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='temperature_readings',
+                        to='fleet.coldchainshipment',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='cold_chain_temperature_readings',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -214,7 +543,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='coldchainshipment',
-            constraint=models.UniqueConstraint(fields=('tenant', 'shipment_number'), name='uniq_cold_chain_shipment_number'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'shipment_number'), name='uniq_cold_chain_shipment_number'
+            ),
         ),
         migrations.AddIndex(
             model_name='coldchainexcursion',
@@ -250,6 +581,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='coldchaintemperaturereading',
-            constraint=models.UniqueConstraint(fields=('tenant', 'shipment', 'device', 'recorded_at'), name='uniq_cold_chain_reading'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'shipment', 'device', 'recorded_at'), name='uniq_cold_chain_reading'
+            ),
         ),
     ]

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0046_ar_automation'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -23,8 +22,18 @@ class Migration(migrations.Migration):
                 ('photo_count', models.PositiveSmallIntegerField()),
                 ('pdf', models.BinaryField()),
                 ('captured_at', models.DateTimeField(auto_now_add=True)),
-                ('captured_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('trip', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='epod', to='fleet.fleettrip')),
+                (
+                    'captured_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'trip',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='epod', to='fleet.fleettrip'
+                    ),
+                ),
             ],
         ),
     ]

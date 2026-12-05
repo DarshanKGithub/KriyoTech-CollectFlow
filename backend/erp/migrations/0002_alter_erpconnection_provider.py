@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('erp', '0001_initial'),
     ]
@@ -13,6 +12,15 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='erpconnection',
             name='provider',
-            field=models.CharField(choices=[('DYNAMICS_FINANCE', 'Microsoft Dynamics 365 Finance'), ('ERPNEXT', 'ERPNext'), ('TALLY', 'TallyPrime'), ('ZOHO_BOOKS', 'Zoho Books'), ('ZOHO_INVENTORY', 'Zoho Inventory')], max_length=24),
+            field=models.CharField(
+                choices=[
+                    ('DYNAMICS_FINANCE', 'Microsoft Dynamics 365 Finance'),
+                    ('ERPNEXT', 'ERPNext'),
+                    ('TALLY', 'TallyPrime'),
+                    ('ZOHO_BOOKS', 'Zoho Books'),
+                    ('ZOHO_INVENTORY', 'Zoho Inventory'),
+                ],
+                max_length=24,
+            ),
         ),
     ]

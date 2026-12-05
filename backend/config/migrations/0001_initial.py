@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -20,8 +19,34 @@ class Migration(migrations.Migration):
             name='ConsentRecord',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('purpose', models.CharField(choices=[('marketing', 'Marketing Communications'), ('analytics', 'Analytics & Tracking'), ('processing', 'Data Processing for Services'), ('third_party', 'Third Party Sharing'), ('legal', 'Legal Compliance')], max_length=50)),
-                ('legal_basis', models.CharField(choices=[('consent', 'Consent'), ('contract', 'Contractual Necessity'), ('legal_obligation', 'Legal Obligation'), ('vital_interests', 'Vital Interests'), ('public_task', 'Public Task'), ('legitimate_interests', 'Legitimate Interests')], default='consent', max_length=30)),
+                (
+                    'purpose',
+                    models.CharField(
+                        choices=[
+                            ('marketing', 'Marketing Communications'),
+                            ('analytics', 'Analytics & Tracking'),
+                            ('processing', 'Data Processing for Services'),
+                            ('third_party', 'Third Party Sharing'),
+                            ('legal', 'Legal Compliance'),
+                        ],
+                        max_length=50,
+                    ),
+                ),
+                (
+                    'legal_basis',
+                    models.CharField(
+                        choices=[
+                            ('consent', 'Consent'),
+                            ('contract', 'Contractual Necessity'),
+                            ('legal_obligation', 'Legal Obligation'),
+                            ('vital_interests', 'Vital Interests'),
+                            ('public_task', 'Public Task'),
+                            ('legitimate_interests', 'Legitimate Interests'),
+                        ],
+                        default='consent',
+                        max_length=30,
+                    ),
+                ),
                 ('granted', models.BooleanField(default=False)),
                 ('granted_at', models.DateTimeField(blank=True, null=True)),
                 ('revoked_at', models.DateTimeField(blank=True, null=True)),
@@ -33,7 +58,10 @@ class Migration(migrations.Migration):
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'user', 'purpose'], name='config_cons_tenant__af3612_idx'), models.Index(fields=['tenant', 'granted', 'revoked_at'], name='config_cons_tenant__94aac6_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'user', 'purpose'], name='config_cons_tenant__af3612_idx'),
+                    models.Index(fields=['tenant', 'granted', 'revoked_at'], name='config_cons_tenant__94aac6_idx'),
+                ],
                 'unique_together': {('tenant', 'user', 'purpose')},
             },
         ),
@@ -43,7 +71,13 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('model_name', models.CharField(max_length=100)),
                 ('field_name', models.CharField(max_length=100)),
-                ('action', models.CharField(choices=[('deleted', 'Deleted'), ('anonymized', 'Anonymized'), ('archived', 'Archived')], max_length=20)),
+                (
+                    'action',
+                    models.CharField(
+                        choices=[('deleted', 'Deleted'), ('anonymized', 'Anonymized'), ('archived', 'Archived')],
+                        max_length=20,
+                    ),
+                ),
                 ('records_affected', models.PositiveIntegerField()),
                 ('cutoff_date', models.DateTimeField()),
                 ('dry_run', models.BooleanField(default=False)),
@@ -53,25 +87,66 @@ class Migration(migrations.Migration):
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'run_at'], name='config_data_tenant__5e2e78_idx'), models.Index(fields=['model_name', 'action'], name='config_data_model_n_a1cb61_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'run_at'], name='config_data_tenant__5e2e78_idx'),
+                    models.Index(fields=['model_name', 'action'], name='config_data_model_n_a1cb61_idx'),
+                ],
             },
         ),
         migrations.CreateModel(
             name='DataSubjectRequestRecord',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('request_type', models.CharField(choices=[('access', 'Right of Access'), ('erasure', 'Right to Erasure'), ('portability', 'Right to Data Portability'), ('rectification', 'Right to Rectification'), ('restriction', 'Right to Restriction of Processing'), ('objection', 'Right to Object')], max_length=20)),
-                ('status', models.CharField(choices=[('pending', 'Pending'), ('processing', 'Processing'), ('completed', 'Completed'), ('rejected', 'Rejected'), ('expired', 'Expired')], default='pending', max_length=20)),
+                (
+                    'request_type',
+                    models.CharField(
+                        choices=[
+                            ('access', 'Right of Access'),
+                            ('erasure', 'Right to Erasure'),
+                            ('portability', 'Right to Data Portability'),
+                            ('rectification', 'Right to Rectification'),
+                            ('restriction', 'Right to Restriction of Processing'),
+                            ('objection', 'Right to Object'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('pending', 'Pending'),
+                            ('processing', 'Processing'),
+                            ('completed', 'Completed'),
+                            ('rejected', 'Rejected'),
+                            ('expired', 'Expired'),
+                        ],
+                        default='pending',
+                        max_length=20,
+                    ),
+                ),
                 ('requested_at', models.DateTimeField(auto_now_add=True)),
                 ('completed_at', models.DateTimeField(blank=True, null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('export_file', models.FileField(blank=True, null=True, upload_to='dsar_exports/')),
-                ('responded_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='dsar_responses', to=settings.AUTH_USER_MODEL)),
+                (
+                    'responded_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='dsar_responses',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'user', 'request_type'], name='config_data_tenant__499d77_idx'), models.Index(fields=['tenant', 'status', 'requested_at'], name='config_data_tenant__5c6eb4_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'user', 'request_type'], name='config_data_tenant__499d77_idx'),
+                    models.Index(fields=['tenant', 'status', 'requested_at'], name='config_data_tenant__5c6eb4_idx'),
+                ],
             },
         ),
     ]

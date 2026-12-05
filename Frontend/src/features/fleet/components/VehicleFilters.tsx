@@ -1,36 +1,44 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Button } from '@/components/ui/button'
-import { Filter, X } from 'lucide-react'
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Filter, X } from "lucide-react";
 
 interface VehicleFiltersProps {
-  onFilterChange?: (filters: { status?: string; search?: string }) => void
+  onFilterChange?: (filters: { status?: string; search?: string }) => void;
 }
 
-export function VehicleFilters({ onFilterChange = () => {} }: VehicleFiltersProps) {
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+export function VehicleFilters({
+  onFilterChange = () => {},
+}: VehicleFiltersProps) {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
 
   const handleSearchChange = (value: string) => {
-    setSearch(value)
-    onFilterChange({ status: status || undefined, search: value || undefined })
-  }
+    setSearch(value);
+    onFilterChange({ status: status || undefined, search: value || undefined });
+  };
 
   const handleStatusChange = (value: string) => {
-    setStatus(value)
-    onFilterChange({ status: value || undefined, search: search || undefined })
-  }
+    setStatus(value);
+    onFilterChange({ status: value || undefined, search: search || undefined });
+  };
 
   const handleClear = () => {
-    setSearch('')
-    setStatus('')
-    onFilterChange({})
-  }
+    setSearch("");
+    setStatus("");
+    onFilterChange({});
+  };
 
-  const hasFilters = search || status
+  const hasFilters = search || status;
 
   return (
     <div className="flex flex-col sm:flex-row gap-4">
@@ -60,5 +68,5 @@ export function VehicleFilters({ onFilterChange = () => {} }: VehicleFiltersProp
         </Button>
       )}
     </div>
-  )
+  );
 }

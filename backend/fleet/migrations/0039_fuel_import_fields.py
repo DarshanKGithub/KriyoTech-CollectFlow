@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0038_fuel_fill_evidence'),
     ]
@@ -13,7 +12,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='freightimportrow',
             name='fuel_fill_type',
-            field=models.CharField(choices=[('UNKNOWN', 'Fill type not recorded'), ('FULL', 'Full tank'), ('PARTIAL', 'Partial fill')], default='UNKNOWN', max_length=10),
+            field=models.CharField(
+                choices=[('UNKNOWN', 'Fill type not recorded'), ('FULL', 'Full tank'), ('PARTIAL', 'Partial fill')],
+                default='UNKNOWN',
+                max_length=10,
+            ),
         ),
         migrations.AddField(
             model_name='freightimportrow',

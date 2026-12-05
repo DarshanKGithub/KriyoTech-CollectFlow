@@ -25,7 +25,9 @@ src/
 ## Detailed Structure
 
 ### 1. `app/` - Next.js App Router
+
 Pages and layouts organized by route segments:
+
 ```
 app/
 ├── layout.tsx              # Root layout
@@ -50,7 +52,9 @@ app/
 ```
 
 ### 2. `components/` - Shared/UI Components
+
 Reusable components not tied to specific features:
+
 ```
 components/
 ├── ui/                     # Base UI components (buttons, inputs, etc.)
@@ -64,7 +68,9 @@ components/
 ```
 
 ### 3. `features/` - Feature Modules (Domain-Driven)
+
 Each feature is a self-contained module with its own components, hooks, services, types, and utils:
+
 ```
 features/
 ├── auth/
@@ -90,7 +96,9 @@ features/
 ```
 
 ### 4. `hooks/` - Shared Custom Hooks
+
 Hooks organized by domain/functionality:
+
 ```
 hooks/
 ├── auth/                   # Authentication hooks
@@ -103,7 +111,9 @@ hooks/
 ```
 
 ### 5. `lib/` - Core Libraries & Configurations
+
 Core utilities, configurations, and third-party integrations:
+
 ```
 lib/
 ├── api/                    # API client configuration
@@ -118,7 +128,9 @@ lib/
 ```
 
 ### 6. `types/` - TypeScript Definitions
+
 Type definitions organized by domain:
+
 ```
 types/
 ├── api/                    # API response/request types
@@ -131,7 +143,9 @@ types/
 ```
 
 ### 7. `contexts/` - React Contexts
+
 Global state management organized by domain:
+
 ```
 contexts/
 ├── auth/                   # Authentication context
@@ -144,7 +158,9 @@ contexts/
 ```
 
 ### 8. `services/` - Business Logic Services
+
 Business logic separated from components:
+
 ```
 services/
 ├── api/                    # Base API service
@@ -158,7 +174,9 @@ services/
 ```
 
 ### 9. `utils/` - Pure Utility Functions
+
 Categorized utility functions:
+
 ```
 utils/
 ├── date/                   # Date manipulation utilities
@@ -173,6 +191,7 @@ utils/
 ```
 
 ### 10. `styles/` - Styling System
+
 ```
 styles/
 ├── globals/                # Global styles, resets, CSS variables
@@ -182,6 +201,7 @@ styles/
 ```
 
 ### 11. `constants/` - Application Constants
+
 ```
 constants/
 ├── app/                    # Application-wide constants
@@ -206,20 +226,20 @@ constants/
 
 ```typescript
 // Feature imports (preferred)
-import { FleetVehicleCard } from '@/features/fleet/components/FleetVehicleCard'
-import { useFleetVehicles } from '@/features/fleet/hooks/useFleetVehicles'
+import { FleetVehicleCard } from "@/features/fleet/components/FleetVehicleCard";
+import { useFleetVehicles } from "@/features/fleet/hooks/useFleetVehicles";
 
 // Shared component imports
-import { Button } from '@/components/ui/Button'
-import { useAuth } from '@/hooks/auth/useAuth'
+import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/hooks/auth/useAuth";
 
 // Utility imports
-import { formatCurrency } from '@/utils/formatting/currency'
-import { validateEmail } from '@/utils/validation/email'
+import { formatCurrency } from "@/utils/formatting/currency";
+import { validateEmail } from "@/utils/validation/email";
 
 // Type imports
-import type { FleetVehicle } from '@/types/fleet/vehicle'
-import type { ApiResponse } from '@/types/api/response'
+import type { FleetVehicle } from "@/types/fleet/vehicle";
+import type { ApiResponse } from "@/types/api/response";
 ```
 
 ## Best Practices

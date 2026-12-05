@@ -1,5 +1,7 @@
 import uuid
+
 from django.db import models
+
 
 class Tenant(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -10,12 +12,14 @@ class Tenant(models.Model):
     is_deleted = models.BooleanField(default=False)
     deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    def __str__(self): return self.name
+
+    def __str__(self):
+        return self.name
 
 
 class Branch(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="branches")
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name='branches')
     name = models.CharField(max_length=120)
     code = models.SlugField(max_length=80)
     active = models.BooleanField(default=True)
@@ -24,12 +28,15 @@ class Branch(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["tenant", "code"], name="uniq_tenant_branch_code"),
-            models.UniqueConstraint(fields=["tenant"], condition=models.Q(is_default=True), name="uniq_tenant_default_branch"),
+            models.UniqueConstraint(fields=['tenant', 'code'], name='uniq_tenant_branch_code'),
+            models.UniqueConstraint(
+                fields=['tenant'], condition=models.Q(is_default=True), name='uniq_tenant_default_branch'
+            ),
         ]
-        indexes = [models.Index(fields=["tenant", "active", "name"])]
+        indexes = [models.Index(fields=['tenant', 'active', 'name'])]
 
-    def __str__(self): return f"{self.tenant.name} · {self.name}"
+    def __str__(self):
+        return f'{self.tenant.name} · {self.name}'
 
 
 def default_branch_for(tenant_id):
@@ -38,17 +45,18 @@ def default_branch_for(tenant_id):
         return existing
     branch, _ = Branch.objects.get_or_create(
         tenant_id=tenant_id,
-        code="main",
-        defaults={"name": "Main branch", "active": True, "is_default": True},
+        code='main',
+        defaults={'name': 'Main branch', 'active': True, 'is_default': True},
     )
     if not branch.is_default and not Branch.objects.filter(tenant_id=tenant_id, is_default=True).exists():
         branch.is_default = True
-        branch.save(update_fields=["is_default"])
+        branch.save(update_fields=['is_default'])
     return branch
 
 
 class ProductBrandProfile(models.Model):
     """Schema-local presentation overrides. Does not contain deployment identity or secrets."""
-    key = models.CharField(primary_key=True, max_length=80, default="brand")
+
+    key = models.CharField(primary_key=True, max_length=80, default='brand')
     values = models.JSONField(default=dict)
     updated_at = models.DateTimeField(auto_now=True)

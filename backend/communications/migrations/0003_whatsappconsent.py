@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('communications', '0002_alter_whatsappmessagedraft_status'),
         ('tenants', '0003_alter_tenant_invoice_intake_token'),
@@ -21,18 +20,53 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('phone', models.CharField(max_length=24)),
-                ('status', models.CharField(choices=[('OPTED_IN', 'Opted In'), ('OPTED_OUT', 'Opted Out')], db_index=True, max_length=10)),
-                ('source', models.CharField(choices=[('MANUAL', 'Manual'), ('INBOUND_KEYWORD', 'Inbound Keyword')], max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('OPTED_IN', 'Opted In'), ('OPTED_OUT', 'Opted Out')], db_index=True, max_length=10
+                    ),
+                ),
+                (
+                    'source',
+                    models.CharField(
+                        choices=[('MANUAL', 'Manual'), ('INBOUND_KEYWORD', 'Inbound Keyword')], max_length=20
+                    ),
+                ),
                 ('evidence_note', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='whatsapp_consents', to='tenants.tenant')),
-                ('updated_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('vendor', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='whatsapp_consents', to='vendors.vendor')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='whatsapp_consents',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'updated_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='whatsapp_consents',
+                        to='vendors.vendor',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'status', 'updated_at'], name='communicati_tenant__5f8fab_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'phone'), name='uniq_tenant_whatsapp_consent_phone')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'status', 'updated_at'], name='communicati_tenant__5f8fab_idx')
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'phone'), name='uniq_tenant_whatsapp_consent_phone')
+                ],
             },
         ),
     ]

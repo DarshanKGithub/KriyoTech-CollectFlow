@@ -19,7 +19,6 @@ def preserve_paid_salary_states(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0010_transportinvoice_transportcollection_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -35,12 +34,28 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='driversalaryrecord',
             name='approved_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_salaries_approved', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='driver_salaries_approved',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='driversalaryrecord',
             name='status',
-            field=models.CharField(choices=[('DRAFT', 'Draft'), ('SUBMITTED', 'Awaiting approval'), ('APPROVED', 'Approved'), ('PARTIALLY_PAID', 'Partially paid'), ('PAID', 'Paid')], default='DRAFT', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('DRAFT', 'Draft'),
+                    ('SUBMITTED', 'Awaiting approval'),
+                    ('APPROVED', 'Approved'),
+                    ('PARTIALLY_PAID', 'Partially paid'),
+                    ('PAID', 'Paid'),
+                ],
+                default='DRAFT',
+                max_length=16,
+            ),
         ),
         migrations.AddField(
             model_name='driversalaryrecord',
@@ -50,7 +65,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='driversalaryrecord',
             name='submitted_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_salaries_submitted', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='driver_salaries_submitted',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddIndex(
             model_name='driversalaryrecord',

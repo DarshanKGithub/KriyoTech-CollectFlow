@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('phase3', '0014_banktransaction_revision_reconciliationgroup_and_more'),
     ]

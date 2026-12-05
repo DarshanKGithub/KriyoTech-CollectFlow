@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0064_vehicledocumentcompliance_vehicledocumentreminder_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -195,7 +194,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='lorryreceipt',
             name='parent_lr',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='amendments', to='fleet.lorryreceipt'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='amendments',
+                to='fleet.lorryreceipt',
+            ),
         ),
         migrations.AddField(
             model_name='lorryreceipt',
@@ -240,10 +245,16 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='lorryreceipt',
             name='status',
-            field=models.CharField(choices=[('DRAFT', 'Draft'), ('ISSUED', 'Issued'), ('CANCELLED', 'Cancelled'), ('AMENDED', 'Amended')], default='DRAFT', max_length=12),
+            field=models.CharField(
+                choices=[('DRAFT', 'Draft'), ('ISSUED', 'Issued'), ('CANCELLED', 'Cancelled'), ('AMENDED', 'Amended')],
+                default='DRAFT',
+                max_length=12,
+            ),
         ),
         migrations.AddIndex(
             model_name='lorryreceipt',
-            index=models.Index(fields=['tenant', 'lr_number_prefix', 'lr_number'], name='fleet_lorry_tenant__e9ba3e_idx'),
+            index=models.Index(
+                fields=['tenant', 'lr_number_prefix', 'lr_number'], name='fleet_lorry_tenant__e9ba3e_idx'
+            ),
         ),
     ]

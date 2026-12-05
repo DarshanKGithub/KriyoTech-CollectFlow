@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('phase3', '0004_aireviewsuggestion'),
         ('tenants', '0003_alter_tenant_invoice_intake_token'),
@@ -25,8 +24,20 @@ class Migration(migrations.Migration):
                 ('events', models.JSONField(default=list)),
                 ('active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='webhook_endpoints', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='webhook_endpoints',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -36,7 +47,20 @@ class Migration(migrations.Migration):
                 ('event_id', models.UUIDField(default=uuid.uuid4)),
                 ('event_type', models.CharField(max_length=80)),
                 ('payload', models.JSONField(default=dict)),
-                ('status', models.CharField(choices=[('QUEUED', 'Queued'), ('DELIVERED', 'Delivered'), ('RETRY', 'Retry'), ('FAILED', 'Failed')], db_index=True, default='QUEUED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('QUEUED', 'Queued'),
+                            ('DELIVERED', 'Delivered'),
+                            ('RETRY', 'Retry'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        db_index=True,
+                        default='QUEUED',
+                        max_length=12,
+                    ),
+                ),
                 ('attempts', models.PositiveSmallIntegerField(default=0)),
                 ('response_code', models.PositiveSmallIntegerField(blank=True, null=True)),
                 ('error', models.CharField(blank=True, max_length=500)),
@@ -44,7 +68,14 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('delivered_at', models.DateTimeField(blank=True, null=True)),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
-                ('endpoint', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='deliveries', to='phase3.webhookendpoint')),
+                (
+                    'endpoint',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='deliveries',
+                        to='phase3.webhookendpoint',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -58,8 +89,18 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('last_used_at', models.DateTimeField(blank=True, null=True)),
                 ('revoked_at', models.DateTimeField(blank=True, null=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='api_keys', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='api_keys', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'revoked_at'], name='phase3_tena_tenant__ae3bce_idx')],

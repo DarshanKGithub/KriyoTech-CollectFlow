@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -25,12 +24,69 @@ class Migration(migrations.Migration):
                 ('code', models.CharField(max_length=50)),
                 ('name', models.CharField(max_length=200)),
                 ('description', models.TextField(blank=True)),
-                ('category', models.CharField(choices=[('SPARE_PART', 'Spare Part'), ('TYRE', 'Tyre'), ('TUBE', 'Tube'), ('FLAP', 'Flap'), ('LUBRICANT', 'Lubricant/Oil'), ('FILTER', 'Filter'), ('BELT_HOSE', 'Belt/Hose'), ('ELECTRICAL', 'Electrical Component'), ('BRAKE', 'Brake Component'), ('SUSPENSION', 'Suspension Component'), ('ENGINE', 'Engine Component'), ('TRANSMISSION', 'Transmission Component'), ('COOLING', 'Cooling System'), ('FUEL_SYSTEM', 'Fuel System'), ('CHASSIS', 'Chassis/Body'), ('CONSUMABLE', 'Consumable'), ('TOOL', 'Tool/Equipment'), ('SAFETY', 'Safety Equipment'), ('OTHER', 'Other')], default='SPARE_PART', max_length=20)),
+                (
+                    'category',
+                    models.CharField(
+                        choices=[
+                            ('SPARE_PART', 'Spare Part'),
+                            ('TYRE', 'Tyre'),
+                            ('TUBE', 'Tube'),
+                            ('FLAP', 'Flap'),
+                            ('LUBRICANT', 'Lubricant/Oil'),
+                            ('FILTER', 'Filter'),
+                            ('BELT_HOSE', 'Belt/Hose'),
+                            ('ELECTRICAL', 'Electrical Component'),
+                            ('BRAKE', 'Brake Component'),
+                            ('SUSPENSION', 'Suspension Component'),
+                            ('ENGINE', 'Engine Component'),
+                            ('TRANSMISSION', 'Transmission Component'),
+                            ('COOLING', 'Cooling System'),
+                            ('FUEL_SYSTEM', 'Fuel System'),
+                            ('CHASSIS', 'Chassis/Body'),
+                            ('CONSUMABLE', 'Consumable'),
+                            ('TOOL', 'Tool/Equipment'),
+                            ('SAFETY', 'Safety Equipment'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='SPARE_PART',
+                        max_length=20,
+                    ),
+                ),
                 ('part_number', models.CharField(blank=True, max_length=100)),
                 ('oem_number', models.CharField(blank=True, max_length=100)),
                 ('compatible_vehicles', models.JSONField(blank=True, default=list)),
-                ('base_unit', models.CharField(choices=[('PCS', 'Pieces'), ('LTR', 'Litres'), ('KG', 'Kilograms'), ('MTR', 'Meters'), ('SET', 'Set'), ('BOX', 'Box'), ('ROLL', 'Roll')], default='PCS', max_length=10)),
-                ('purchase_unit', models.CharField(choices=[('PCS', 'Pieces'), ('LTR', 'Litres'), ('KG', 'Kilograms'), ('MTR', 'Meters'), ('SET', 'Set'), ('BOX', 'Box'), ('ROLL', 'Roll')], default='PCS', max_length=10)),
+                (
+                    'base_unit',
+                    models.CharField(
+                        choices=[
+                            ('PCS', 'Pieces'),
+                            ('LTR', 'Litres'),
+                            ('KG', 'Kilograms'),
+                            ('MTR', 'Meters'),
+                            ('SET', 'Set'),
+                            ('BOX', 'Box'),
+                            ('ROLL', 'Roll'),
+                        ],
+                        default='PCS',
+                        max_length=10,
+                    ),
+                ),
+                (
+                    'purchase_unit',
+                    models.CharField(
+                        choices=[
+                            ('PCS', 'Pieces'),
+                            ('LTR', 'Litres'),
+                            ('KG', 'Kilograms'),
+                            ('MTR', 'Meters'),
+                            ('SET', 'Set'),
+                            ('BOX', 'Box'),
+                            ('ROLL', 'Roll'),
+                        ],
+                        default='PCS',
+                        max_length=10,
+                    ),
+                ),
                 ('units_per_purchase', models.DecimalField(decimal_places=2, default=1, max_digits=10)),
                 ('reorder_level', models.DecimalField(decimal_places=2, default=0, max_digits=12)),
                 ('reorder_quantity', models.DecimalField(decimal_places=2, default=0, max_digits=12)),
@@ -51,11 +107,45 @@ class Migration(migrations.Migration):
                 ('expiry_tracking', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('alternate_vendors', models.ManyToManyField(blank=True, related_name='alternate_stock_items', to='vendors.vendor')),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_items', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_stock_items', to=settings.AUTH_USER_MODEL)),
-                ('preferred_vendor', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='preferred_stock_items', to='vendors.vendor')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='stock_items', to='tenants.tenant')),
+                (
+                    'alternate_vendors',
+                    models.ManyToManyField(blank=True, related_name='alternate_stock_items', to='vendors.vendor'),
+                ),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_items',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_stock_items',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'preferred_vendor',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='preferred_stock_items',
+                        to='vendors.vendor',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='stock_items', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['tenant', 'branch', 'code'],
@@ -67,7 +157,21 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('code', models.CharField(max_length=30)),
                 ('name', models.CharField(max_length=100)),
-                ('location_type', models.CharField(choices=[('WAREHOUSE', 'Main Warehouse'), ('SUB_STORE', 'Sub Store'), ('BIN', 'Bin/Rack'), ('VEHICLE', 'Vehicle Mounted'), ('WORKSHOP', 'Workshop'), ('CONSIGNMENT', 'Consignment Stock')], default='BIN', max_length=20)),
+                (
+                    'location_type',
+                    models.CharField(
+                        choices=[
+                            ('WAREHOUSE', 'Main Warehouse'),
+                            ('SUB_STORE', 'Sub Store'),
+                            ('BIN', 'Bin/Rack'),
+                            ('VEHICLE', 'Vehicle Mounted'),
+                            ('WORKSHOP', 'Workshop'),
+                            ('CONSIGNMENT', 'Consignment Stock'),
+                        ],
+                        default='BIN',
+                        max_length=20,
+                    ),
+                ),
                 ('max_capacity', models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True)),
                 ('current_utilization', models.DecimalField(decimal_places=2, default=0, max_digits=12)),
                 ('address', models.TextField(blank=True)),
@@ -77,10 +181,42 @@ class Migration(migrations.Migration):
                 ('is_active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_locations', to='tenants.branch')),
-                ('manager', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='managed_stock_locations', to=settings.AUTH_USER_MODEL)),
-                ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='children', to='inventory.stocklocation')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='stock_locations', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_locations',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'manager',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='managed_stock_locations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'parent',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='children',
+                        to='inventory.stocklocation',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='stock_locations', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['tenant', 'branch', 'code'],
@@ -105,11 +241,44 @@ class Migration(migrations.Migration):
                 ('finalized_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_balances', to='tenants.branch')),
-                ('finalized_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='stock_balances', to='tenants.tenant')),
-                ('stock_item', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='balances', to='inventory.stockitem')),
-                ('location', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_balances', to='inventory.stocklocation')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_balances',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'finalized_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='stock_balances', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'stock_item',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='balances', to='inventory.stockitem'
+                    ),
+                ),
+                (
+                    'location',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_balances',
+                        to='inventory.stocklocation',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -118,10 +287,63 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('movement_number', models.CharField(max_length=50)),
                 ('date', models.DateField()),
-                ('movement_type', models.CharField(choices=[('GRN_RECEIPT', 'GRN Receipt'), ('PURCHASE_RECEIPT', 'Direct Purchase Receipt'), ('TRANSFER_IN', 'Transfer In'), ('RETURN_IN', 'Customer/Supplier Return In'), ('PRODUCTION_IN', 'Production/Assembly In'), ('ADJUSTMENT_IN', 'Positive Adjustment'), ('OPENING_STOCK', 'Opening Stock'), ('ISSUE', 'Issue/Consumption'), ('TRANSFER_OUT', 'Transfer Out'), ('RETURN_OUT', 'Return to Supplier'), ('SALE', 'Sale/Delivery'), ('PRODUCTION_OUT', 'Production Consumption'), ('ADJUSTMENT_OUT', 'Negative Adjustment'), ('WRITE_OFF', 'Write-off/Scrap'), ('EXPIRY', 'Expiry/Damage'), ('THEFT_LOSS', 'Theft/Loss'), ('TRANSFER', 'Branch Transfer'), ('CONVERSION', 'Unit Conversion'), ('RECLASSIFICATION', 'Reclassification')], max_length=20)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('POSTED', 'Posted'), ('CANCELLED', 'Cancelled'), ('REVERSED', 'Reversed')], db_index=True, default='DRAFT', max_length=12)),
+                (
+                    'movement_type',
+                    models.CharField(
+                        choices=[
+                            ('GRN_RECEIPT', 'GRN Receipt'),
+                            ('PURCHASE_RECEIPT', 'Direct Purchase Receipt'),
+                            ('TRANSFER_IN', 'Transfer In'),
+                            ('RETURN_IN', 'Customer/Supplier Return In'),
+                            ('PRODUCTION_IN', 'Production/Assembly In'),
+                            ('ADJUSTMENT_IN', 'Positive Adjustment'),
+                            ('OPENING_STOCK', 'Opening Stock'),
+                            ('ISSUE', 'Issue/Consumption'),
+                            ('TRANSFER_OUT', 'Transfer Out'),
+                            ('RETURN_OUT', 'Return to Supplier'),
+                            ('SALE', 'Sale/Delivery'),
+                            ('PRODUCTION_OUT', 'Production Consumption'),
+                            ('ADJUSTMENT_OUT', 'Negative Adjustment'),
+                            ('WRITE_OFF', 'Write-off/Scrap'),
+                            ('EXPIRY', 'Expiry/Damage'),
+                            ('THEFT_LOSS', 'Theft/Loss'),
+                            ('TRANSFER', 'Branch Transfer'),
+                            ('CONVERSION', 'Unit Conversion'),
+                            ('RECLASSIFICATION', 'Reclassification'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('POSTED', 'Posted'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('REVERSED', 'Reversed'),
+                        ],
+                        db_index=True,
+                        default='DRAFT',
+                        max_length=12,
+                    ),
+                ),
                 ('quantity', models.DecimalField(decimal_places=6, max_digits=18)),
-                ('unit', models.CharField(choices=[('PCS', 'Pieces'), ('LTR', 'Litres'), ('KG', 'Kilograms'), ('MTR', 'Meters'), ('SET', 'Set'), ('BOX', 'Box'), ('ROLL', 'Roll')], max_length=10)),
+                (
+                    'unit',
+                    models.CharField(
+                        choices=[
+                            ('PCS', 'Pieces'),
+                            ('LTR', 'Litres'),
+                            ('KG', 'Kilograms'),
+                            ('MTR', 'Meters'),
+                            ('SET', 'Set'),
+                            ('BOX', 'Box'),
+                            ('ROLL', 'Roll'),
+                        ],
+                        max_length=10,
+                    ),
+                ),
                 ('unit_cost', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('total_cost', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('reference_type', models.CharField(blank=True, max_length=30)),
@@ -139,20 +361,140 @@ class Migration(migrations.Migration):
                 ('reversal_reason', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='approved_inventory_stock_movements', to=settings.AUTH_USER_MODEL)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='inventory_stock_movements', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_inventory_stock_movements', to=settings.AUTH_USER_MODEL)),
-                ('document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='inventory_stock_movements', to='documents.document')),
-                ('from_branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='inventory_stock_movements_out', to='tenants.branch')),
-                ('from_location', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='inventory_movements_out', to='inventory.stocklocation')),
-                ('original_movement', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reversal_inventory_movements', to='inventory.stockmovement')),
-                ('posted_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='posted_inventory_stock_movements', to=settings.AUTH_USER_MODEL)),
-                ('requested_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='requested_inventory_stock_movements', to=settings.AUTH_USER_MODEL)),
-                ('reversed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reversed_inventory_stock_movements', to=settings.AUTH_USER_MODEL)),
-                ('stock_item', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='inventory_movements', to='inventory.stockitem')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='inventory_stock_movements', to='tenants.tenant')),
-                ('to_branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='inventory_stock_movements_in', to='tenants.branch')),
-                ('to_location', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='inventory_movements_in', to='inventory.stocklocation')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='approved_inventory_stock_movements',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='inventory_stock_movements',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_inventory_stock_movements',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='inventory_stock_movements',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'from_branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='inventory_stock_movements_out',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'from_location',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='inventory_movements_out',
+                        to='inventory.stocklocation',
+                    ),
+                ),
+                (
+                    'original_movement',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reversal_inventory_movements',
+                        to='inventory.stockmovement',
+                    ),
+                ),
+                (
+                    'posted_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='posted_inventory_stock_movements',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'requested_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='requested_inventory_stock_movements',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'reversed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reversed_inventory_stock_movements',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'stock_item',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='inventory_movements',
+                        to='inventory.stockitem',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='inventory_stock_movements',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'to_branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='inventory_stock_movements_in',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'to_location',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='inventory_movements_in',
+                        to='inventory.stocklocation',
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-date', '-movement_number'],
@@ -164,7 +506,22 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('name', models.CharField(max_length=100)),
                 ('take_number', models.CharField(max_length=50)),
-                ('status', models.CharField(choices=[('PLANNED', 'Planned'), ('IN_PROGRESS', 'In Progress'), ('COMPLETED', 'Completed'), ('VARIANCE_REVIEW', 'Variance Review'), ('APPROVED', 'Approved'), ('CANCELLED', 'Cancelled')], db_index=True, default='PLANNED', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PLANNED', 'Planned'),
+                            ('IN_PROGRESS', 'In Progress'),
+                            ('COMPLETED', 'Completed'),
+                            ('VARIANCE_REVIEW', 'Variance Review'),
+                            ('APPROVED', 'Approved'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        db_index=True,
+                        default='PLANNED',
+                        max_length=20,
+                    ),
+                ),
                 ('categories', models.JSONField(blank=True, default=list)),
                 ('planned_date', models.DateField()),
                 ('started_at', models.DateTimeField(blank=True, null=True)),
@@ -175,14 +532,72 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='approved_stock_takes', to=settings.AUTH_USER_MODEL)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_takes', to='tenants.branch')),
-                ('conducted_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='conducted_stock_takes', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_stock_takes', to=settings.AUTH_USER_MODEL)),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='approved_stock_takes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_takes',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'conducted_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='conducted_stock_takes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_stock_takes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
                 ('items', models.ManyToManyField(blank=True, related_name='stock_takes', to='inventory.stockitem')),
-                ('location', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_takes', to='inventory.stocklocation')),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reviewed_stock_takes', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='stock_takes', to='tenants.tenant')),
+                (
+                    'location',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_takes',
+                        to='inventory.stocklocation',
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reviewed_stock_takes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='stock_takes', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -198,16 +613,54 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('counted_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='counted_stock_take_lines', to=settings.AUTH_USER_MODEL)),
-                ('location', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='stock_take_lines', to='inventory.stocklocation')),
-                ('stock_item', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='stock_take_lines', to='inventory.stockitem')),
-                ('stock_take', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='inventory.stocktake')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='stock_take_lines', to='tenants.tenant')),
+                (
+                    'counted_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='counted_stock_take_lines',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'location',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_take_lines',
+                        to='inventory.stocklocation',
+                    ),
+                ),
+                (
+                    'stock_item',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='stock_take_lines',
+                        to='inventory.stockitem',
+                    ),
+                ),
+                (
+                    'stock_take',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='inventory.stocktake'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='stock_take_lines',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
             model_name='stockitem',
-            index=models.Index(fields=['tenant', 'branch', 'category', 'is_active'], name='inventory_s_tenant__c39818_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'category', 'is_active'], name='inventory_s_tenant__c39818_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockitem',
@@ -219,7 +672,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='stockitem',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'code'), name='uniq_tenant_branch_stock_code'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'code'), name='uniq_tenant_branch_stock_code'
+            ),
         ),
         migrations.AddIndex(
             model_name='stocklocation',
@@ -227,11 +682,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='stocklocation',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'code'), name='uniq_tenant_branch_location_code'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'code'), name='uniq_tenant_branch_location_code'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockbalance',
-            index=models.Index(fields=['tenant', 'branch', 'stock_item', 'location'], name='inventory_s_tenant__ad51a9_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'stock_item', 'location'], name='inventory_s_tenant__ad51a9_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockbalance',
@@ -239,7 +698,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='stockbalance',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'stock_item', 'location'), name='uniq_tenant_branch_item_location_balance'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'stock_item', 'location'), name='uniq_tenant_branch_item_location_balance'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockmovement',
@@ -247,15 +708,21 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='stockmovement',
-            index=models.Index(fields=['tenant', 'branch', 'stock_item', 'date'], name='inventory_s_tenant__82039e_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'stock_item', 'date'], name='inventory_s_tenant__82039e_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockmovement',
-            index=models.Index(fields=['tenant', 'branch', 'movement_type', 'status'], name='inventory_s_tenant__c844a8_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'movement_type', 'status'], name='inventory_s_tenant__c844a8_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockmovement',
-            index=models.Index(fields=['tenant', 'branch', 'reference_type', 'reference_id'], name='inventory_s_tenant__578004_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'reference_type', 'reference_id'], name='inventory_s_tenant__578004_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='stockmovement',
@@ -267,19 +734,27 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='stockmovement',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'movement_number'), name='uniq_tenant_branch_stock_movement_number'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'movement_number'), name='uniq_tenant_branch_stock_movement_number'
+            ),
         ),
         migrations.AddConstraint(
             model_name='stockmovement',
-            constraint=models.CheckConstraint(condition=models.Q(('quantity__gt', 0)), name='stock_movement_quantity_positive'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('quantity__gt', 0)), name='stock_movement_quantity_positive'
+            ),
         ),
         migrations.AddIndex(
             model_name='stocktake',
-            index=models.Index(fields=['tenant', 'branch', 'status', 'planned_date'], name='inventory_s_tenant__f6957f_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'status', 'planned_date'], name='inventory_s_tenant__f6957f_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='stocktake',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'take_number'), name='uniq_tenant_branch_stock_take_number'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'take_number'), name='uniq_tenant_branch_stock_take_number'
+            ),
         ),
         migrations.AddIndex(
             model_name='stocktakeline',
@@ -287,6 +762,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='stocktakeline',
-            constraint=models.UniqueConstraint(fields=('stock_take', 'stock_item', 'location'), name='uniq_stock_take_item_location'),
+            constraint=models.UniqueConstraint(
+                fields=('stock_take', 'stock_item', 'location'), name='uniq_stock_take_item_location'
+            ),
         ),
     ]

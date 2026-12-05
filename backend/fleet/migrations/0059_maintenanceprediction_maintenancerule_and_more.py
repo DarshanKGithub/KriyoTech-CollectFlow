@@ -9,7 +9,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0058_freightload_loadbid_freightload_awarded_bid_shipper_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -21,10 +20,54 @@ class Migration(migrations.Migration):
             name='MaintenancePrediction',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('component', models.CharField(choices=[('ENGINE', 'Engine'), ('TRANSMISSION', 'Transmission'), ('BRAKES', 'Brakes'), ('TYRES', 'Tyres'), ('SUSPENSION', 'Suspension'), ('COOLING', 'Cooling System'), ('ELECTRICAL', 'Electrical System'), ('FUEL_SYSTEM', 'Fuel System'), ('EXHAUST', 'Exhaust System'), ('CLUTCH', 'Clutch'), ('STEERING', 'Steering'), ('OTHER', 'Other')], max_length=16)),
+                (
+                    'component',
+                    models.CharField(
+                        choices=[
+                            ('ENGINE', 'Engine'),
+                            ('TRANSMISSION', 'Transmission'),
+                            ('BRAKES', 'Brakes'),
+                            ('TYRES', 'Tyres'),
+                            ('SUSPENSION', 'Suspension'),
+                            ('COOLING', 'Cooling System'),
+                            ('ELECTRICAL', 'Electrical System'),
+                            ('FUEL_SYSTEM', 'Fuel System'),
+                            ('EXHAUST', 'Exhaust System'),
+                            ('CLUTCH', 'Clutch'),
+                            ('STEERING', 'Steering'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('component_detail', models.CharField(blank=True, max_length=120)),
-                ('severity', models.CharField(choices=[('LOW', 'Low - Monitor'), ('MEDIUM', 'Medium - Schedule Soon'), ('HIGH', 'High - Immediate Attention'), ('CRITICAL', 'Critical - Safety Risk')], max_length=12)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active Prediction'), ('ACKNOWLEDGED', 'Acknowledged by Fleet Manager'), ('WORK_ORDER_CREATED', 'Work Order Created'), ('RESOLVED', 'Resolved - Maintenance Done'), ('FALSE_POSITIVE', 'False Positive'), ('EXPIRED', 'Expired (Time Window Passed)')], default='ACTIVE', max_length=24)),
+                (
+                    'severity',
+                    models.CharField(
+                        choices=[
+                            ('LOW', 'Low - Monitor'),
+                            ('MEDIUM', 'Medium - Schedule Soon'),
+                            ('HIGH', 'High - Immediate Attention'),
+                            ('CRITICAL', 'Critical - Safety Risk'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active Prediction'),
+                            ('ACKNOWLEDGED', 'Acknowledged by Fleet Manager'),
+                            ('WORK_ORDER_CREATED', 'Work Order Created'),
+                            ('RESOLVED', 'Resolved - Maintenance Done'),
+                            ('FALSE_POSITIVE', 'False Positive'),
+                            ('EXPIRED', 'Expired (Time Window Passed)'),
+                        ],
+                        default='ACTIVE',
+                        max_length=24,
+                    ),
+                ),
                 ('model_name', models.CharField(max_length=80)),
                 ('model_version', models.CharField(max_length=20)),
                 ('confidence_score', models.DecimalField(decimal_places=2, max_digits=5)),
@@ -37,18 +80,62 @@ class Migration(migrations.Migration):
                 ('recommended_action', models.TextField()),
                 ('recommended_workshop', models.CharField(blank=True, max_length=180)),
                 ('estimated_cost', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
-                ('estimated_downtime_hours', models.DecimalField(blank=True, decimal_places=1, max_digits=6, null=True)),
+                (
+                    'estimated_downtime_hours',
+                    models.DecimalField(blank=True, decimal_places=1, max_digits=6, null=True),
+                ),
                 ('acknowledged_at', models.DateTimeField(blank=True, null=True)),
                 ('resolved_at', models.DateTimeField(blank=True, null=True)),
                 ('resolution_notes', models.TextField(blank=True)),
                 ('actual_failure_date', models.DateField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('acknowledged_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='maintenance_predictions_acknowledged', to=settings.AUTH_USER_MODEL)),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='maintenance_predictions_resolved', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_predictions', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_predictions', to='fleet.fleetvehicle')),
-                ('work_order', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='predictions', to='fleet.fleetmaintenanceworkorder')),
+                (
+                    'acknowledged_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='maintenance_predictions_acknowledged',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='maintenance_predictions_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_predictions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_predictions',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
+                (
+                    'work_order',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='predictions',
+                        to='fleet.fleetmaintenanceworkorder',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -59,19 +146,76 @@ class Migration(migrations.Migration):
                 ('description', models.TextField(blank=True)),
                 ('vehicle_type', models.CharField(blank=True, max_length=40)),
                 ('make_model', models.CharField(blank=True, max_length=120)),
-                ('trigger_type', models.CharField(choices=[('ODOMETER', 'Odometer Threshold'), ('TIME', 'Time Interval'), ('SENSOR_THRESHOLD', 'Sensor Threshold Breach'), ('PREDICTION', 'ML Prediction Trigger'), ('COMBINED', 'Combined Conditions')], max_length=20)),
+                (
+                    'trigger_type',
+                    models.CharField(
+                        choices=[
+                            ('ODOMETER', 'Odometer Threshold'),
+                            ('TIME', 'Time Interval'),
+                            ('SENSOR_THRESHOLD', 'Sensor Threshold Breach'),
+                            ('PREDICTION', 'ML Prediction Trigger'),
+                            ('COMBINED', 'Combined Conditions'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('odometer_interval_km', models.DecimalField(blank=True, decimal_places=1, max_digits=10, null=True)),
                 ('odometer_offset_km', models.DecimalField(decimal_places=1, default=Decimal('0.00'), max_digits=10)),
                 ('time_interval_days', models.PositiveIntegerField(blank=True, null=True)),
                 ('time_interval_months', models.PositiveIntegerField(blank=True, null=True)),
                 ('sensor_type', models.CharField(blank=True, max_length=24)),
-                ('threshold_operator', models.CharField(blank=True, choices=[('GT', '>'), ('LT', '<'), ('GTE', '>='), ('LTE', '<='), ('EQ', '=='), ('NE', '!=')], max_length=10)),
+                (
+                    'threshold_operator',
+                    models.CharField(
+                        blank=True,
+                        choices=[('GT', '>'), ('LT', '<'), ('GTE', '>='), ('LTE', '<='), ('EQ', '=='), ('NE', '!=')],
+                        max_length=10,
+                    ),
+                ),
                 ('threshold_value', models.DecimalField(blank=True, decimal_places=3, max_digits=12, null=True)),
                 ('consecutive_breaches', models.PositiveIntegerField(default=1)),
-                ('min_severity', models.CharField(blank=True, choices=[('LOW', 'Low - Monitor'), ('MEDIUM', 'Medium - Schedule Soon'), ('HIGH', 'High - Immediate Attention'), ('CRITICAL', 'Critical - Safety Risk')], max_length=12)),
+                (
+                    'min_severity',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('LOW', 'Low - Monitor'),
+                            ('MEDIUM', 'Medium - Schedule Soon'),
+                            ('HIGH', 'High - Immediate Attention'),
+                            ('CRITICAL', 'Critical - Safety Risk'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
                 ('min_confidence', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
-                ('action_type', models.CharField(choices=[('CREATE_WORK_ORDER', 'Create Work Order'), ('SEND_ALERT', 'Send Alert'), ('BOTH', 'Create Work Order & Send Alert')], default='CREATE_WORK_ORDER', max_length=20)),
-                ('work_order_category', models.CharField(choices=[('SERVICE', 'Routine service'), ('REPAIR', 'Repair'), ('TYRE', 'Tyres'), ('ENGINE', 'Engine'), ('BRAKES', 'Brakes'), ('ELECTRICAL', 'Electrical'), ('OTHER', 'Other')], default='SERVICE', max_length=16)),
+                (
+                    'action_type',
+                    models.CharField(
+                        choices=[
+                            ('CREATE_WORK_ORDER', 'Create Work Order'),
+                            ('SEND_ALERT', 'Send Alert'),
+                            ('BOTH', 'Create Work Order & Send Alert'),
+                        ],
+                        default='CREATE_WORK_ORDER',
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'work_order_category',
+                    models.CharField(
+                        choices=[
+                            ('SERVICE', 'Routine service'),
+                            ('REPAIR', 'Repair'),
+                            ('TYRE', 'Tyres'),
+                            ('ENGINE', 'Engine'),
+                            ('BRAKES', 'Brakes'),
+                            ('ELECTRICAL', 'Electrical'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='SERVICE',
+                        max_length=16,
+                    ),
+                ),
                 ('work_order_description_template', models.TextField(blank=True)),
                 ('assigned_workshop', models.CharField(blank=True, max_length=180)),
                 ('notify_roles', models.JSONField(default=list)),
@@ -81,16 +225,62 @@ class Migration(migrations.Migration):
                 ('max_work_orders_per_vehicle_per_month', models.PositiveIntegerField(default=5)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='maintenance_rules_created', to=settings.AUTH_USER_MODEL)),
-                ('notify_users', models.ManyToManyField(blank=True, related_name='maintenance_rule_notifications', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_rules', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='maintenance_rules_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'notify_users',
+                    models.ManyToManyField(
+                        blank=True, related_name='maintenance_rule_notifications', to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_rules',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='MaintenanceSensorReading',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('sensor_type', models.CharField(choices=[('OIL_PRESSURE', 'Oil Pressure (bar)'), ('OIL_TEMPERATURE', 'Oil Temperature (°C)'), ('COOLANT_TEMPERATURE', 'Coolant Temperature (°C)'), ('COOLANT_LEVEL', 'Coolant Level (%)'), ('FUEL_PRESSURE', 'Fuel Pressure (bar)'), ('FUEL_TEMPERATURE', 'Fuel Temperature (°C)'), ('BOOST_PRESSURE', 'Boost Pressure (bar)'), ('EXHAUST_TEMPERATURE', 'Exhaust Temperature (°C)'), ('RPM', 'Engine RPM'), ('SPEED', 'Vehicle Speed (km/h)'), ('VIBRATION', 'Engine Vibration (g)'), ('BATTERY_VOLTAGE', 'Battery Voltage (V)'), ('ALTERNATOR_OUTPUT', 'Alternator Output (A)'), ('BRAKE_PRESSURE', 'Brake Pressure (bar)'), ('TYRE_PRESSURE', 'Tyre Pressure (bar)'), ('TYRE_TEMPERATURE', 'Tyre Temperature (°C)'), ('LOAD_WEIGHT', 'Load Weight (kg)'), ('GPS_LATITUDE', 'GPS Latitude'), ('GPS_LONGITUDE', 'GPS Longitude')], max_length=24)),
+                (
+                    'sensor_type',
+                    models.CharField(
+                        choices=[
+                            ('OIL_PRESSURE', 'Oil Pressure (bar)'),
+                            ('OIL_TEMPERATURE', 'Oil Temperature (°C)'),
+                            ('COOLANT_TEMPERATURE', 'Coolant Temperature (°C)'),
+                            ('COOLANT_LEVEL', 'Coolant Level (%)'),
+                            ('FUEL_PRESSURE', 'Fuel Pressure (bar)'),
+                            ('FUEL_TEMPERATURE', 'Fuel Temperature (°C)'),
+                            ('BOOST_PRESSURE', 'Boost Pressure (bar)'),
+                            ('EXHAUST_TEMPERATURE', 'Exhaust Temperature (°C)'),
+                            ('RPM', 'Engine RPM'),
+                            ('SPEED', 'Vehicle Speed (km/h)'),
+                            ('VIBRATION', 'Engine Vibration (g)'),
+                            ('BATTERY_VOLTAGE', 'Battery Voltage (V)'),
+                            ('ALTERNATOR_OUTPUT', 'Alternator Output (A)'),
+                            ('BRAKE_PRESSURE', 'Brake Pressure (bar)'),
+                            ('TYRE_PRESSURE', 'Tyre Pressure (bar)'),
+                            ('TYRE_TEMPERATURE', 'Tyre Temperature (°C)'),
+                            ('LOAD_WEIGHT', 'Load Weight (kg)'),
+                            ('GPS_LATITUDE', 'GPS Latitude'),
+                            ('GPS_LONGITUDE', 'GPS Longitude'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
                 ('value', models.DecimalField(decimal_places=3, max_digits=12)),
                 ('unit', models.CharField(max_length=16)),
                 ('timestamp', models.DateTimeField()),
@@ -102,9 +292,32 @@ class Migration(migrations.Migration):
                 ('source', models.CharField(default='TELEMATICS', max_length=40)),
                 ('device_id', models.CharField(blank=True, max_length=80)),
                 ('received_at', models.DateTimeField(auto_now_add=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_sensor_readings', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='sensor_readings', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='sensor_readings', to='fleet.fleetvehicle')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_sensor_readings',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='sensor_readings',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='sensor_readings',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -113,21 +326,98 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('title', models.CharField(max_length=200)),
                 ('message', models.TextField()),
-                ('priority', models.CharField(choices=[('INFO', 'Info'), ('WARNING', 'Warning'), ('CRITICAL', 'Critical')], default='WARNING', max_length=12)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('ACKNOWLEDGED', 'Acknowledged'), ('RESOLVED', 'Resolved'), ('DISMISSED', 'Dismissed')], default='ACTIVE', max_length=16)),
+                (
+                    'priority',
+                    models.CharField(
+                        choices=[('INFO', 'Info'), ('WARNING', 'Warning'), ('CRITICAL', 'Critical')],
+                        default='WARNING',
+                        max_length=12,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('ACKNOWLEDGED', 'Acknowledged'),
+                            ('RESOLVED', 'Resolved'),
+                            ('DISMISSED', 'Dismissed'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('odometer_at_alert', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('acknowledged_at', models.DateTimeField(blank=True, null=True)),
                 ('resolved_at', models.DateTimeField(blank=True, null=True)),
                 ('resolution_notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('acknowledged_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='maintenance_alerts_acknowledged', to=settings.AUTH_USER_MODEL)),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='maintenance_alerts_resolved', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_alerts', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_alerts', to='fleet.fleetvehicle')),
-                ('prediction', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='alerts', to='fleet.maintenanceprediction')),
-                ('rule', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='alerts', to='fleet.maintenancerule')),
-                ('sensor_reading', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.maintenancesensorreading')),
+                (
+                    'acknowledged_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='maintenance_alerts_acknowledged',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='maintenance_alerts_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_alerts',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_alerts',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
+                (
+                    'prediction',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='alerts',
+                        to='fleet.maintenanceprediction',
+                    ),
+                ),
+                (
+                    'rule',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='alerts',
+                        to='fleet.maintenancerule',
+                    ),
+                ),
+                (
+                    'sensor_reading',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to='fleet.maintenancesensorreading',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -138,21 +428,68 @@ class Migration(migrations.Migration):
                 ('description', models.TextField(blank=True)),
                 ('vehicle_type', models.CharField(blank=True, max_length=40)),
                 ('make_model', models.CharField(blank=True, max_length=120)),
-                ('frequency', models.CharField(choices=[('DAILY', 'Daily'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('SEMI_ANNUAL', 'Semi-Annual'), ('ANNUAL', 'Annual'), ('ODOMETER_BASED', 'Odometer-Based')], max_length=16)),
+                (
+                    'frequency',
+                    models.CharField(
+                        choices=[
+                            ('DAILY', 'Daily'),
+                            ('WEEKLY', 'Weekly'),
+                            ('MONTHLY', 'Monthly'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('SEMI_ANNUAL', 'Semi-Annual'),
+                            ('ANNUAL', 'Annual'),
+                            ('ODOMETER_BASED', 'Odometer-Based'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('frequency_value', models.PositiveIntegerField(default=1)),
                 ('odometer_interval_km', models.DecimalField(blank=True, decimal_places=1, max_digits=10, null=True)),
-                ('category', models.CharField(choices=[('SERVICE', 'Routine service'), ('REPAIR', 'Repair'), ('TYRE', 'Tyres'), ('ENGINE', 'Engine'), ('BRAKES', 'Brakes'), ('ELECTRICAL', 'Electrical'), ('OTHER', 'Other')], default='SERVICE', max_length=16)),
+                (
+                    'category',
+                    models.CharField(
+                        choices=[
+                            ('SERVICE', 'Routine service'),
+                            ('REPAIR', 'Repair'),
+                            ('TYRE', 'Tyres'),
+                            ('ENGINE', 'Engine'),
+                            ('BRAKES', 'Brakes'),
+                            ('ELECTRICAL', 'Electrical'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='SERVICE',
+                        max_length=16,
+                    ),
+                ),
                 ('description_template', models.TextField()),
                 ('checklist', models.JSONField(default=list)),
-                ('estimated_duration_hours', models.DecimalField(decimal_places=1, default=Decimal('1.0'), max_digits=5)),
+                (
+                    'estimated_duration_hours',
+                    models.DecimalField(decimal_places=1, default=Decimal('1.0'), max_digits=5),
+                ),
                 ('estimated_cost', models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True)),
                 ('default_workshop', models.CharField(blank=True, max_length=180)),
                 ('parts', models.JSONField(default=list)),
                 ('is_active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='work_order_templates_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_work_order_templates', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='work_order_templates_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_work_order_templates',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -168,7 +505,19 @@ class Migration(migrations.Migration):
                 ('electrical_score', models.DecimalField(blank=True, decimal_places=1, max_digits=5, null=True)),
                 ('fuel_system_score', models.DecimalField(blank=True, decimal_places=1, max_digits=5, null=True)),
                 ('overall_score', models.DecimalField(decimal_places=1, max_digits=5)),
-                ('risk_level', models.CharField(choices=[('EXCELLENT', 'Excellent (90-100)'), ('GOOD', 'Good (75-89)'), ('FAIR', 'Fair (60-74)'), ('POOR', 'Poor (40-59)'), ('CRITICAL', 'Critical (0-39)')], max_length=12)),
+                (
+                    'risk_level',
+                    models.CharField(
+                        choices=[
+                            ('EXCELLENT', 'Excellent (90-100)'),
+                            ('GOOD', 'Good (75-89)'),
+                            ('FAIR', 'Fair (60-74)'),
+                            ('POOR', 'Poor (40-59)'),
+                            ('CRITICAL', 'Critical (0-39)'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
                 ('active_predictions', models.PositiveIntegerField(default=0)),
                 ('overdue_maintenance_count', models.PositiveIntegerField(default=0)),
                 ('days_since_last_service', models.PositiveIntegerField(blank=True, null=True)),
@@ -177,8 +526,22 @@ class Migration(migrations.Migration):
                 ('score_trend_30d', models.DecimalField(blank=True, decimal_places=1, max_digits=5, null=True)),
                 ('last_computed_at', models.DateTimeField(auto_now=True)),
                 ('computed_at', models.DateTimeField(auto_now_add=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vehicle_health_scores', to='tenants.tenant')),
-                ('vehicle', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='health_score', to='fleet.fleetvehicle')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='vehicle_health_scores',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='health_score',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -187,11 +550,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='maintenanceprediction',
-            index=models.Index(fields=['tenant', 'component', 'severity', 'status'], name='fleet_maint_tenant__55273e_idx'),
+            index=models.Index(
+                fields=['tenant', 'component', 'severity', 'status'], name='fleet_maint_tenant__55273e_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='maintenanceprediction',
-            index=models.Index(fields=['tenant', 'predicted_failure_date', 'status'], name='fleet_maint_tenant__6a5de1_idx'),
+            index=models.Index(
+                fields=['tenant', 'predicted_failure_date', 'status'], name='fleet_maint_tenant__6a5de1_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='maintenanceprediction',
@@ -207,7 +574,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='maintenancesensorreading',
-            index=models.Index(fields=['tenant', 'vehicle', 'sensor_type', 'timestamp'], name='fleet_maint_tenant__16a8ea_idx'),
+            index=models.Index(
+                fields=['tenant', 'vehicle', 'sensor_type', 'timestamp'], name='fleet_maint_tenant__16a8ea_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='maintenancesensorreading',
@@ -219,7 +588,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='maintenancesensorreading',
-            constraint=models.UniqueConstraint(fields=('tenant', 'vehicle', 'sensor_type', 'timestamp', 'device_id'), name='uniq_sensor_reading'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'vehicle', 'sensor_type', 'timestamp', 'device_id'), name='uniq_sensor_reading'
+            ),
         ),
         migrations.AddIndex(
             model_name='maintenancealert',
@@ -227,7 +598,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='maintenancealert',
-            index=models.Index(fields=['tenant', 'status', 'priority', 'created_at'], name='fleet_maint_tenant__360fe2_idx'),
+            index=models.Index(
+                fields=['tenant', 'status', 'priority', 'created_at'], name='fleet_maint_tenant__360fe2_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='maintenanceworkordertemplate',

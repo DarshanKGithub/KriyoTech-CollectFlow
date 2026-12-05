@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -24,17 +23,44 @@ class Migration(migrations.Migration):
                 ('recipient', models.EmailField(blank=True, max_length=254)),
                 ('subject', models.CharField(blank=True, max_length=500)),
                 ('received_at', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('RECEIVED', 'Received'), ('PROCESSED', 'Processed'), ('PARTIAL', 'Partial'), ('FAILED', 'Failed'), ('QUARANTINED', 'Quarantined')], db_index=True, default='RECEIVED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('RECEIVED', 'Received'),
+                            ('PROCESSED', 'Processed'),
+                            ('PARTIAL', 'Partial'),
+                            ('FAILED', 'Failed'),
+                            ('QUARANTINED', 'Quarantined'),
+                        ],
+                        db_index=True,
+                        default='RECEIVED',
+                        max_length=16,
+                    ),
+                ),
                 ('attachment_results', models.JSONField(default=list)),
                 ('error', models.TextField(blank=True)),
                 ('retry_count', models.PositiveSmallIntegerField(default=0)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('processed_at', models.DateTimeField(blank=True, null=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='email_ingestion_logs', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='email_ingestion_logs',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'status', 'created_at'], name='inbound_ema_tenant__012a4d_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'provider', 'message_id'), name='uniq_email_ingestion_message')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'status', 'created_at'], name='inbound_ema_tenant__012a4d_idx')
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'provider', 'message_id'), name='uniq_email_ingestion_message'
+                    )
+                ],
             },
         ),
     ]

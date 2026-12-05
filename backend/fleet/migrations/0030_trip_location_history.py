@@ -12,13 +12,21 @@ def backfill_latest_locations(apps, schema_editor):
     alias = schema_editor.connection.alias
     batch = []
     for location in Latest.objects.using(alias).all().iterator(chunk_size=1000):
-        batch.append(Sample(
-            tenant_id=location.tenant_id, trip_id=location.trip_id, reported_by_id=location.reported_by_id,
-            latitude=location.latitude, longitude=location.longitude, accuracy_m=location.accuracy_m,
-            speed_kmh=location.speed_kmh, heading_degrees=location.heading_degrees,
-            captured_at=location.captured_at, received_at=location.received_at,
-            client_event_id=location.client_event_id,
-        ))
+        batch.append(
+            Sample(
+                tenant_id=location.tenant_id,
+                trip_id=location.trip_id,
+                reported_by_id=location.reported_by_id,
+                latitude=location.latitude,
+                longitude=location.longitude,
+                accuracy_m=location.accuracy_m,
+                speed_kmh=location.speed_kmh,
+                heading_degrees=location.heading_degrees,
+                captured_at=location.captured_at,
+                received_at=location.received_at,
+                client_event_id=location.client_event_id,
+            )
+        )
         if len(batch) == 1000:
             Sample.objects.using(alias).bulk_create(batch, batch_size=1000)
             batch.clear()
@@ -27,7 +35,6 @@ def backfill_latest_locations(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0029_fleetexceptioncase_public_resolution_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -47,13 +54,48 @@ class Migration(migrations.Migration):
                 ('captured_at', models.DateTimeField()),
                 ('received_at', models.DateTimeField(auto_now_add=True)),
                 ('client_event_id', models.UUIDField()),
-                ('reported_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fleet_trip_location_samples', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_trip_location_samples', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='location_samples', to='fleet.fleettrip')),
+                (
+                    'reported_by',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_trip_location_samples',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_trip_location_samples',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='location_samples',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'trip', 'captured_at'], name='fleet_fleet_tenant__c9842b_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'client_event_id'), name='uniq_fleet_location_sample_event'), models.CheckConstraint(condition=models.Q(('latitude__gte', -90), ('latitude__lte', 90)), name='fleet_sample_latitude_range'), models.CheckConstraint(condition=models.Q(('longitude__gte', -180), ('longitude__lte', 180)), name='fleet_sample_longitude_range')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'trip', 'captured_at'], name='fleet_fleet_tenant__c9842b_idx')
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'client_event_id'), name='uniq_fleet_location_sample_event'
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(('latitude__gte', -90), ('latitude__lte', 90)),
+                        name='fleet_sample_latitude_range',
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(('longitude__gte', -180), ('longitude__lte', 180)),
+                        name='fleet_sample_longitude_range',
+                    ),
+                ],
             },
         ),
         migrations.RunPython(backfill_latest_locations, migrations.RunPython.noop),

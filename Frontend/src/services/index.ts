@@ -1,3 +1,3 @@
 // Services Barrel Exports
-export * from './fleet'
+export * from "./fleet";
 // No other services yet

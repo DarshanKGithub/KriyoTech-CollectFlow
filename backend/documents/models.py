@@ -1,12 +1,17 @@
 import uuid
+
 from django.db import models
-from tenants.models import Tenant
+
 from accounts.models import User
+from tenants.models import Tenant
+
 
 def tenant_document_path(instance, filename):
     from partners.context import current_schema
-    prefix = "" if current_schema() == "public" else f"resellers/{current_schema()}/"
-    return f"{prefix}{instance.tenant_id}/{instance.id}/{filename}"
+
+    prefix = '' if current_schema() == 'public' else f'resellers/{current_schema()}/'
+    return f'{prefix}{instance.tenant_id}/{instance.id}/{filename}'
+
 
 class Document(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

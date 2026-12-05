@@ -127,9 +127,13 @@ class OfflineQueue {
           // Retry on 5xx errors
           if (request.retries < MAX_RETRIES) {
             await this.updateRetryCount(request.id, request.retries + 1);
-            await new Promise((r) => setTimeout(r, RETRY_DELAY * (request.retries + 1)));
+            await new Promise((r) =>
+              setTimeout(r, RETRY_DELAY * (request.retries + 1)),
+            );
           } else {
-            request.reject(new Error(`Max retries exceeded: ${response.status}`));
+            request.reject(
+              new Error(`Max retries exceeded: ${response.status}`),
+            );
             await this.removeFromQueue(request.id);
           }
         }
@@ -137,7 +141,9 @@ class OfflineQueue {
         // Network error, retry
         if (request.retries < MAX_RETRIES) {
           await this.updateRetryCount(request.id, request.retries + 1);
-          await new Promise((r) => setTimeout(r, RETRY_DELAY * (request.retries + 1)));
+          await new Promise((r) =>
+            setTimeout(r, RETRY_DELAY * (request.retries + 1)),
+          );
         } else {
           request.reject(error as Error);
           await this.removeFromQueue(request.id);
@@ -185,14 +191,14 @@ export function useOfflineQueue() {
         offlineQueue.enqueue({
           url,
           method: options.method || "GET",
-          headers: options.headers as Record<string, string> || {},
+          headers: (options.headers as Record<string, string>) || {},
           body: options.body as string,
           resolve,
           reject,
         });
       });
     },
-    [isOnline]
+    [isOnline],
   );
 
   return { queueRequest, pendingCount, isOnline };

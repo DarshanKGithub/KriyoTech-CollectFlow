@@ -12,7 +12,11 @@
   flex-direction: column;
   overflow-x: clip;
   background:
-    radial-gradient(ellipse at 78% 46%, rgba(230, 238, 229, .8), transparent 38%),
+    radial-gradient(
+      ellipse at 78% 46%,
+      rgba(230, 238, 229, 0.8),
+      transparent 38%
+    ),
     var(--login-bg);
   color: var(--login-text);
   font-family: Arial, Helvetica, sans-serif;
@@ -53,7 +57,7 @@
 .login-brand-product {
   font-size: 15px;
   font-weight: 750;
-  letter-spacing: -.35px;
+  letter-spacing: -0.35px;
 }
 
 .login-brand-product small {
@@ -81,7 +85,7 @@
   margin: 0;
   padding: 22px clamp(28px, 5.2vw, 104px) 34px;
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(380px, .88fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(380px, 0.88fr);
   align-items: center;
   gap: clamp(42px, 7vw, 104px);
 }
@@ -99,12 +103,16 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 28px;
   background:
-    radial-gradient(ellipse at 88% 0%, rgba(74, 134, 97, .28), transparent 44%),
+    radial-gradient(
+      ellipse at 88% 0%,
+      rgba(74, 134, 97, 0.28),
+      transparent 44%
+    ),
     linear-gradient(145deg, #183c2b 0%, #102a1e 58%, #0d2419 100%);
-  box-shadow: 0 28px 80px -45px rgba(20, 54, 36, .68);
+  box-shadow: 0 28px 80px -45px rgba(20, 54, 36, 0.68);
   color: #f4f7f1;
 }
 
@@ -113,7 +121,7 @@
   position: absolute;
   z-index: -1;
   content: "";
-  border: 1px solid rgba(205, 231, 211, .09);
+  border: 1px solid rgba(205, 231, 211, 0.09);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -179,10 +187,10 @@
 .login-route-preview {
   margin-top: 22px;
   overflow: hidden;
-  border: 1px solid rgba(231, 242, 232, .15);
+  border: 1px solid rgba(231, 242, 232, 0.15);
   border-radius: 17px;
-  background: rgba(10, 31, 21, .55);
-  box-shadow: 0 16px 42px -28px rgba(0, 0, 0, .7);
+  background: rgba(10, 31, 21, 0.55);
+  box-shadow: 0 16px 42px -28px rgba(0, 0, 0, 0.7);
 }
 
 .login-preview-heading {
@@ -192,7 +200,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid rgba(231, 242, 232, .1);
+  border-bottom: 1px solid rgba(231, 242, 232, 0.1);
   color: #d8e5db;
   font-size: 9px;
   font-weight: 700;
@@ -207,11 +215,11 @@
 
 .login-preview-tag {
   padding: 5px 8px;
-  border: 1px solid rgba(231, 242, 232, .16);
+  border: 1px solid rgba(231, 242, 232, 0.16);
   border-radius: 99px;
   color: #a9c4b0;
   font-size: 8px;
-  letter-spacing: .7px;
+  letter-spacing: 0.7px;
 }
 
 .login-route-map {
@@ -219,20 +227,34 @@
   height: 154px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 25% 78%, rgba(68, 119, 82, .23), transparent 29%),
-    radial-gradient(ellipse at 82% 22%, rgba(68, 119, 82, .16), transparent 31%),
+    radial-gradient(
+      ellipse at 25% 78%,
+      rgba(68, 119, 82, 0.23),
+      transparent 29%
+    ),
+    radial-gradient(
+      ellipse at 82% 22%,
+      rgba(68, 119, 82, 0.16),
+      transparent 31%
+    ),
     #142e21;
 }
 
 .login-map-grid {
   position: absolute;
   inset: 0;
-  opacity: .36;
+  opacity: 0.36;
   background-image:
-    linear-gradient(rgba(208, 231, 211, .09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(208, 231, 211, .09) 1px, transparent 1px);
+    linear-gradient(rgba(208, 231, 211, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(208, 231, 211, 0.09) 1px, transparent 1px);
   background-size: 31px 31px;
-  mask-image: linear-gradient(100deg, transparent, #000 20%, #000 82%, transparent);
+  mask-image: linear-gradient(
+    100deg,
+    transparent,
+    #000 20%,
+    #000 82%,
+    transparent
+  );
 }
 
 .login-route-line {
@@ -251,7 +273,7 @@
 }
 
 .login-route-shadow {
-  stroke: rgba(141, 202, 157, .17);
+  stroke: rgba(141, 202, 157, 0.17);
   stroke-width: 13;
 }
 
@@ -275,11 +297,11 @@
   height: 29px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(220, 235, 224, .6);
+  border: 1px solid rgba(220, 235, 224, 0.6);
   border-radius: 50%;
   background: #214632;
   color: #b2dfbd;
-  box-shadow: 0 0 0 5px rgba(169, 217, 182, .08);
+  box-shadow: 0 0 0 5px rgba(169, 217, 182, 0.08);
 }
 
 .login-map-pin small {
@@ -307,11 +329,11 @@
   height: 33px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(219, 239, 223, .23);
+  border: 1px solid rgba(219, 239, 223, 0.23);
   border-radius: 10px;
   background: #d5ebd7;
   color: #17402b;
-  box-shadow: 0 7px 18px rgba(0, 0, 0, .2);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.2);
   transform: rotate(-8deg);
 }
 
@@ -332,7 +354,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  border-top: 1px solid rgba(231, 242, 232, .1);
+  border-top: 1px solid rgba(231, 242, 232, 0.1);
 }
 
 .login-route-summary-icon {
@@ -341,9 +363,9 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(231, 242, 232, .1);
+  border: 1px solid rgba(231, 242, 232, 0.1);
   border-radius: 10px;
-  background: rgba(217, 238, 220, .08);
+  background: rgba(217, 238, 220, 0.08);
   color: #b4dfbf;
 }
 
@@ -405,7 +427,7 @@
   border: 1px solid var(--login-line);
   border-radius: 23px;
   background: var(--login-surface);
-  box-shadow: 0 24px 70px -48px rgba(25, 55, 37, .44);
+  box-shadow: 0 24px 70px -48px rgba(25, 55, 37, 0.44);
 }
 
 .login-access-icon {
@@ -493,7 +515,7 @@
 
 .login-input::placeholder {
   color: var(--login-muted);
-  opacity: .8;
+  opacity: 0.8;
 }
 
 .login-input:-webkit-autofill {
@@ -543,7 +565,7 @@
   color: #fff;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 7px 16px -10px rgba(19, 83, 51, .75);
+  box-shadow: 0 7px 16px -10px rgba(19, 83, 51, 0.75);
 }
 
 .login-page .login-submit:hover {
@@ -688,7 +710,7 @@
 
 @media (max-width: 1000px) {
   .login-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(340px, .9fr);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.9fr);
     gap: 34px;
   }
 
@@ -756,7 +778,7 @@
 
   .login-brand-product small {
     font-size: 7px;
-    letter-spacing: .8px;
+    letter-spacing: 0.8px;
   }
 
   .login-layout {

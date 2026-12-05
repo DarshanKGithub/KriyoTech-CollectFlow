@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('phase3', '0015_bankstatement_is_test_data'),
     ]
@@ -18,6 +17,17 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='webhookdelivery',
             name='status',
-            field=models.CharField(choices=[('QUEUED', 'Queued'), ('DELIVERING', 'Delivering'), ('DELIVERED', 'Delivered'), ('RETRY', 'Retry'), ('FAILED', 'Failed')], db_index=True, default='QUEUED', max_length=12),
+            field=models.CharField(
+                choices=[
+                    ('QUEUED', 'Queued'),
+                    ('DELIVERING', 'Delivering'),
+                    ('DELIVERED', 'Delivered'),
+                    ('RETRY', 'Retry'),
+                    ('FAILED', 'Failed'),
+                ],
+                db_index=True,
+                default='QUEUED',
+                max_length=12,
+            ),
         ),
     ]

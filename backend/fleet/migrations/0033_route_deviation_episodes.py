@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0032_tracking_episodes'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -26,16 +25,56 @@ class Migration(migrations.Migration):
                 ('duration_seconds', models.PositiveIntegerField()),
                 ('destination', models.CharField(max_length=240)),
                 ('generated_at', models.DateTimeField(default=django.utils.timezone.now)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_route_snapshots', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='route_snapshots', to='fleet.fleettrip')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_route_snapshots',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='route_snapshots',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetRouteDeviationEpisode',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('status', models.CharField(choices=[('CANDIDATE', 'Candidate'), ('ACTIVE', 'Confirmed deviation'), ('CLOSED', 'Rejoined route'), ('INTERRUPTED', 'Interrupted by GPS gap'), ('EXEMPTED', 'Planned site stop'), ('SUPERSEDED', 'Route plan changed')], default='CANDIDATE', max_length=16)),
-                ('end_reason', models.CharField(blank=True, choices=[('REJOINED', 'Rejoined route'), ('GPS_GAP', 'GPS gap'), ('PLANNED_SITE', 'Inside planned site'), ('ROUTE_UPDATED', 'Route updated')], max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('CANDIDATE', 'Candidate'),
+                            ('ACTIVE', 'Confirmed deviation'),
+                            ('CLOSED', 'Rejoined route'),
+                            ('INTERRUPTED', 'Interrupted by GPS gap'),
+                            ('EXEMPTED', 'Planned site stop'),
+                            ('SUPERSEDED', 'Route plan changed'),
+                        ],
+                        default='CANDIDATE',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'end_reason',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('REJOINED', 'Rejoined route'),
+                            ('GPS_GAP', 'GPS gap'),
+                            ('PLANNED_SITE', 'Inside planned site'),
+                            ('ROUTE_UPDATED', 'Route updated'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('threshold_m', models.PositiveIntegerField(default=2000)),
                 ('candidate_since', models.DateTimeField()),
                 ('started_at', models.DateTimeField(blank=True, null=True)),
@@ -50,10 +89,40 @@ class Migration(migrations.Migration):
                 ('last_latitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('last_longitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('exception_case', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='route_deviation_episodes', to='fleet.fleetexceptioncase')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_route_deviation_episodes', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='route_deviation_episodes', to='fleet.fleettrip')),
-                ('route_snapshot', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='deviation_episodes', to='fleet.fleetroutesnapshot')),
+                (
+                    'exception_case',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='route_deviation_episodes',
+                        to='fleet.fleetexceptioncase',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_route_deviation_episodes',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='route_deviation_episodes',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'route_snapshot',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='deviation_episodes',
+                        to='fleet.fleetroutesnapshot',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -66,7 +135,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleetroutesnapshot',
-            constraint=models.UniqueConstraint(fields=('trip', 'route_fingerprint'), name='uniq_fleet_route_snapshot_fingerprint'),
+            constraint=models.UniqueConstraint(
+                fields=('trip', 'route_fingerprint'), name='uniq_fleet_route_snapshot_fingerprint'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetroutedeviationepisode',
@@ -78,6 +149,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleetroutedeviationepisode',
-            constraint=models.UniqueConstraint(condition=models.Q(('status__in', ['CANDIDATE', 'ACTIVE'])), fields=('tenant', 'trip'), name='uniq_open_fleet_route_deviation'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('status__in', ['CANDIDATE', 'ACTIVE'])),
+                fields=('tenant', 'trip'),
+                name='uniq_open_fleet_route_deviation',
+            ),
         ),
     ]

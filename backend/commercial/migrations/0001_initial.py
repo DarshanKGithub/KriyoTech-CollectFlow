@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -26,11 +25,29 @@ class Migration(migrations.Migration):
                 ('email', models.EmailField(blank=True, max_length=254)),
                 ('phone', models.CharField(blank=True, max_length=40)),
                 ('notes', models.TextField(blank=True)),
-                ('stage', models.CharField(choices=[('NEW', 'New'), ('QUALIFIED', 'Qualified'), ('PROPOSAL', 'Proposal'), ('WON', 'Won'), ('LOST', 'Lost')], default='NEW', max_length=12)),
+                (
+                    'stage',
+                    models.CharField(
+                        choices=[
+                            ('NEW', 'New'),
+                            ('QUALIFIED', 'Qualified'),
+                            ('PROPOSAL', 'Proposal'),
+                            ('WON', 'Won'),
+                            ('LOST', 'Lost'),
+                        ],
+                        default='NEW',
+                        max_length=12,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('branch', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='tenants.tenant')),
             ],
             options={
@@ -49,13 +66,36 @@ class Migration(migrations.Migration):
                 ('valid_until', models.DateField()),
                 ('terms', models.TextField(blank=True)),
                 ('total', models.DecimalField(decimal_places=2, default=0, max_digits=22)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('SENT', 'Sent'), ('ACCEPTED', 'Accepted'), ('DECLINED', 'Declined'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('SENT', 'Sent'),
+                            ('ACCEPTED', 'Accepted'),
+                            ('DECLINED', 'Declined'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=12,
+                    ),
+                ),
                 ('sent_at', models.DateTimeField(blank=True, null=True)),
                 ('decided_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('lead', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='quotations', to='commercial.lead')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'lead',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='quotations', to='commercial.lead'
+                    ),
+                ),
             ],
             options={
                 'ordering': ('-updated_at', 'id'),
@@ -70,7 +110,12 @@ class Migration(migrations.Migration):
                 ('quantity', models.DecimalField(decimal_places=3, max_digits=9)),
                 ('unit_price', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('quotation', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='commercial.quotation')),
+                (
+                    'quotation',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='commercial.quotation'
+                    ),
+                ),
             ],
             options={
                 'ordering': ('position',),
@@ -82,7 +127,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='quotation',
-            constraint=models.UniqueConstraint(condition=models.Q(('status', 'ACCEPTED')), fields=('lead',), name='one_accepted_quotation_per_lead'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('status', 'ACCEPTED')), fields=('lead',), name='one_accepted_quotation_per_lead'
+            ),
         ),
         migrations.AddConstraint(
             model_name='quotationline',
@@ -90,6 +137,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='quotationline',
-            constraint=models.CheckConstraint(condition=models.Q(('quantity__gt', 0), ('unit_price__gte', 0)), name='valid_quotation_line_pricing'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('quantity__gt', 0), ('unit_price__gte', 0)), name='valid_quotation_line_pricing'
+            ),
         ),
     ]

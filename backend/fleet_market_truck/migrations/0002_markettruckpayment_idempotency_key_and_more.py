@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet_market_truck', '0001_initial'),
         ('tenants', '0006_productbrandprofile'),
@@ -20,6 +19,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='markettruckpayment',
-            constraint=models.UniqueConstraint(condition=models.Q(('idempotency_key__isnull', False)), fields=('tenant', 'idempotency_key'), name='uniq_market_payment_idempotency'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('idempotency_key__isnull', False)),
+                fields=('tenant', 'idempotency_key'),
+                name='uniq_market_payment_idempotency',
+            ),
         ),
     ]

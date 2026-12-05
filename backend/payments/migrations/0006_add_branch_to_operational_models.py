@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('invoices', '0010_invoice_branch_index'),
         ('payments', '0005_payoutinstruction'),
@@ -21,22 +20,46 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='creditdebitnote',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='credit_debit_notes', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='credit_debit_notes',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='payment',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='payments',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='paymentallocation',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='payment_allocations', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='payment_allocations',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='payoutinstruction',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='payout_instructions', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='payout_instructions',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='creditdebitnote',

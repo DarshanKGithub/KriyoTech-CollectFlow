@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -26,7 +25,27 @@ class Migration(migrations.Migration):
                 ('invoice_date', models.DateField(blank=True, null=True)),
                 ('due_date', models.DateField(blank=True, null=True)),
                 ('po_number', models.CharField(blank=True, max_length=100)),
-                ('status', models.CharField(choices=[('UPLOADED', 'Uploaded'), ('EXTRACTING', 'Extracting'), ('EXTRACTION_FAILED', 'Extraction Failed'), ('REVIEW_REQUIRED', 'Review Required'), ('MATCHED', 'Matched'), ('EXCEPTION', 'Exception'), ('APPROVAL_PENDING', 'Approval Pending'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('PAYMENT_READY', 'Payment Ready'), ('EXPORTED', 'Exported')], db_index=True, default='UPLOADED', max_length=24)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('UPLOADED', 'Uploaded'),
+                            ('EXTRACTING', 'Extracting'),
+                            ('EXTRACTION_FAILED', 'Extraction Failed'),
+                            ('REVIEW_REQUIRED', 'Review Required'),
+                            ('MATCHED', 'Matched'),
+                            ('EXCEPTION', 'Exception'),
+                            ('APPROVAL_PENDING', 'Approval Pending'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('PAYMENT_READY', 'Payment Ready'),
+                            ('EXPORTED', 'Exported'),
+                        ],
+                        db_index=True,
+                        default='UPLOADED',
+                        max_length=24,
+                    ),
+                ),
                 ('version', models.PositiveIntegerField(default=1)),
                 ('taxable_total', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('gst_total', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
@@ -34,10 +53,25 @@ class Migration(migrations.Migration):
                 ('invoice_total', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='documents.document')),
+                (
+                    'document',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='documents.document'
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
-                ('uploaded_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('vendor', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='vendors.vendor')),
+                (
+                    'uploaded_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='vendors.vendor'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -50,7 +84,12 @@ class Migration(migrations.Migration):
                 ('status', models.CharField(default='COMPLETED', max_length=30)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='extractions', to='invoices.invoice')),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='extractions', to='invoices.invoice'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -68,7 +107,12 @@ class Migration(migrations.Migration):
                 ('gst_rate', models.DecimalField(decimal_places=3, default=0, max_digits=6)),
                 ('gst_amount', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('tds_amount', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='invoices.invoice')),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='invoices.invoice'
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),

@@ -4,12 +4,11 @@ from django.db import migrations
 
 
 def enforce_mfa_for_existing_staff(apps, schema_editor):
-    AdminStaff = apps.get_model("admin_console", "AdminStaff")
+    AdminStaff = apps.get_model('admin_console', 'AdminStaff')
     AdminStaff.objects.filter(mfa_enforced=False).update(mfa_enforced=True)
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0013_enforce_mfa_for_all_staff'),
     ]

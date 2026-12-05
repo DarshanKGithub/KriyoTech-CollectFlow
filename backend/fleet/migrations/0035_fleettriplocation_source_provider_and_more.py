@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0034_fleetrouteproviderattempt'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -28,12 +27,24 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='fleettriplocation',
             name='reported_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_trip_locations_reported', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_trip_locations_reported',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AlterField(
             model_name='fleettriplocationsample',
             name='reported_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_trip_location_samples', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_trip_location_samples',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.CreateModel(
             name='FleetGpsDevice',
@@ -44,13 +55,38 @@ class Migration(migrations.Migration):
                 ('active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_gps_devices_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_gps_devices', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='gps_devices', to='fleet.fleetvehicle')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fleet_gps_devices_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_gps_devices',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='gps_devices', to='fleet.fleetvehicle'
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'active', 'provider'], name='fleet_fleet_tenant__1a9b4d_idx')],
-                'constraints': [models.UniqueConstraint(fields=('provider', 'device_id'), name='uniq_fleet_gps_provider_device')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'active', 'provider'], name='fleet_fleet_tenant__1a9b4d_idx')
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('provider', 'device_id'), name='uniq_fleet_gps_provider_device')
+                ],
             },
         ),
     ]

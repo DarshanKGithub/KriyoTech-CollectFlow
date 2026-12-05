@@ -1,1 +1,1 @@
-default_app_config = "integrations.banking.apps.BankingConfig"
+default_app_config = 'integrations.banking.apps.BankingConfig'

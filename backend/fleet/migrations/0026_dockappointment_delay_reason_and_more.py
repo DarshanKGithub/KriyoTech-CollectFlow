@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0025_returnloadoffer_accepted_amount'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -24,7 +23,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='dockappointment',
             name='detention_revenue',
-            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='detention_appointment', to='fleet.triprevenueline'),
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='detention_appointment',
+                to='fleet.triprevenueline',
+            ),
         ),
         migrations.AddField(
             model_name='dockappointment',
@@ -94,12 +99,34 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='fleettrip',
             name='status',
-            field=models.CharField(choices=[('DRAFT', 'Draft'), ('IN_PROGRESS', 'In progress'), ('COMPLETED', 'Completed'), ('SUBMITTED', 'Submitted'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('DRAFT', 'Draft'),
+                    ('IN_PROGRESS', 'In progress'),
+                    ('COMPLETED', 'Completed'),
+                    ('SUBMITTED', 'Submitted'),
+                    ('APPROVED', 'Approved'),
+                    ('REJECTED', 'Rejected'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                default='DRAFT',
+                max_length=16,
+            ),
         ),
         migrations.AlterField(
             model_name='returnloadoffer',
             name='status',
-            field=models.CharField(choices=[('OFFERED', 'Offer recorded'), ('DECLINED', 'Declined'), ('BOOKED', 'Booked'), ('CANCELLED', 'Cancelled')], db_index=True, default='OFFERED', max_length=10),
+            field=models.CharField(
+                choices=[
+                    ('OFFERED', 'Offer recorded'),
+                    ('DECLINED', 'Declined'),
+                    ('BOOKED', 'Booked'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                db_index=True,
+                default='OFFERED',
+                max_length=10,
+            ),
         ),
         migrations.CreateModel(
             name='ShipmentAccessLink',
@@ -112,9 +139,19 @@ class Migration(migrations.Migration):
                 ('expires_at', models.DateTimeField()),
                 ('revoked_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='shipment_links', to='fleet.fleettrip')),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='shipment_links', to='fleet.fleettrip'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -124,19 +161,58 @@ class Migration(migrations.Migration):
                 ('source_key', models.CharField(max_length=160)),
                 ('category', models.CharField(max_length=64)),
                 ('evidence', models.JSONField(default=dict)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('CONFIRMED', 'Confirmed'), ('DISMISSED', 'Dismissed'), ('RESOLVED', 'Resolved')], default='OPEN', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('CONFIRMED', 'Confirmed'),
+                            ('DISMISSED', 'Dismissed'),
+                            ('RESOLVED', 'Resolved'),
+                        ],
+                        default='OPEN',
+                        max_length=16,
+                    ),
+                ),
                 ('due_at', models.DateTimeField(blank=True, null=True)),
                 ('review_note', models.CharField(blank=True, max_length=1000)),
                 ('reviewed_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('owner', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='owned_fleet_exceptions', to=settings.AUTH_USER_MODEL)),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reviewed_fleet_exceptions', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_exception_cases', to='tenants.tenant')),
+                (
+                    'owner',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='owned_fleet_exceptions',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reviewed_fleet_exceptions',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_exception_cases',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'status', 'due_at'], name='fleet_fleet_tenant__8b7d64_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'source_key'), name='uniq_fleet_exception_source')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'source_key'), name='uniq_fleet_exception_source')
+                ],
             },
         ),
         migrations.CreateModel(
@@ -154,10 +230,19 @@ class Migration(migrations.Migration):
                 ('provider_reference', models.CharField(blank=True, max_length=200)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('link', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='notices', to='fleet.shipmentaccesslink')),
+                (
+                    'link',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='notices',
+                        to='fleet.shipmentaccesslink',
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('link', 'event_key', 'channel'), name='uniq_shipment_notice_event')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('link', 'event_key', 'channel'), name='uniq_shipment_notice_event')
+                ],
             },
         ),
     ]

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('tenants', '0002_tenant_invoice_intake_token'),
         ('vendors', '0001_initial'),
@@ -29,14 +28,35 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('alias', models.CharField(max_length=255)),
                 ('normalized_alias', models.CharField(max_length=255)),
-                ('kind', models.CharField(choices=[('NAME', 'Name'), ('EMAIL_DOMAIN', 'Email Domain'), ('GSTIN', 'Gstin')], default='NAME', max_length=20)),
+                (
+                    'kind',
+                    models.CharField(
+                        choices=[('NAME', 'Name'), ('EMAIL_DOMAIN', 'Email Domain'), ('GSTIN', 'Gstin')],
+                        default='NAME',
+                        max_length=20,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vendor_aliases', to='tenants.tenant')),
-                ('vendor', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='aliases', to='vendors.vendor')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='vendor_aliases', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='aliases', to='vendors.vendor'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'normalized_alias'], name='vendors_ven_tenant__57820e_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'normalized_alias', 'kind'), name='uniq_tenant_vendor_alias')],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'normalized_alias', 'kind'), name='uniq_tenant_vendor_alias'
+                    )
+                ],
             },
         ),
     ]

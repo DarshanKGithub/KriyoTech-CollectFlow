@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0052_tripdeliveryproof_delivery_accuracy_m_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -20,7 +19,20 @@ class Migration(migrations.Migration):
             name='TripCostCenter',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('cost_center_type', models.CharField(choices=[('VEHICLE', 'Vehicle'), ('DRIVER', 'Driver'), ('CUSTOMER', 'Customer'), ('LANE', 'Lane (Route)'), ('BRANCH', 'Branch'), ('PROJECT', 'Project')], max_length=16)),
+                (
+                    'cost_center_type',
+                    models.CharField(
+                        choices=[
+                            ('VEHICLE', 'Vehicle'),
+                            ('DRIVER', 'Driver'),
+                            ('CUSTOMER', 'Customer'),
+                            ('LANE', 'Lane (Route)'),
+                            ('BRANCH', 'Branch'),
+                            ('PROJECT', 'Project'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('cost_center_id', models.UUIDField()),
                 ('cost_center_name', models.CharField(max_length=180)),
                 ('cost_center_code', models.CharField(blank=True, max_length=64)),
@@ -38,34 +50,80 @@ class Migration(migrations.Migration):
                 ('top_loss_trips', models.JSONField(blank=True, default=list)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='trip_cost_centers', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='trip_cost_centers',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'cost_center_type', 'period_start', 'period_end'], name='fleet_tripc_tenant__44363f_idx'), models.Index(fields=['tenant', 'cost_center_type', 'cost_center_id'], name='fleet_tripc_tenant__94b770_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'cost_center_type', 'cost_center_id', 'period_start', 'period_end'), name='uniq_trip_cost_center')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'cost_center_type', 'period_start', 'period_end'],
+                        name='fleet_tripc_tenant__44363f_idx',
+                    ),
+                    models.Index(
+                        fields=['tenant', 'cost_center_type', 'cost_center_id'], name='fleet_tripc_tenant__94b770_idx'
+                    ),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'cost_center_type', 'cost_center_id', 'period_start', 'period_end'),
+                        name='uniq_trip_cost_center',
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
             name='TripProfitabilitySummary',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('period', models.CharField(choices=[('TRIP', 'Per Trip'), ('DAILY', 'Daily'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('YEARLY', 'Yearly')], default='TRIP', max_length=12)),
+                (
+                    'period',
+                    models.CharField(
+                        choices=[
+                            ('TRIP', 'Per Trip'),
+                            ('DAILY', 'Daily'),
+                            ('WEEKLY', 'Weekly'),
+                            ('MONTHLY', 'Monthly'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('YEARLY', 'Yearly'),
+                        ],
+                        default='TRIP',
+                        max_length=12,
+                    ),
+                ),
                 ('period_start', models.DateField()),
                 ('period_end', models.DateField()),
                 ('freight_revenue', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('detention_revenue', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('additional_service_revenue', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
+                (
+                    'additional_service_revenue',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18),
+                ),
                 ('total_revenue', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('fuel_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('toll_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('loading_unloading_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
+                (
+                    'loading_unloading_expense',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18),
+                ),
                 ('allowance_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('permit_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('repair_maintenance_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
+                (
+                    'repair_maintenance_expense',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18),
+                ),
                 ('parking_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('commission_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('other_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('driver_salary_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
+                (
+                    'driver_salary_expense',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18),
+                ),
                 ('detention_cost', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('total_expense', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('gross_margin', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
@@ -81,15 +139,68 @@ class Migration(migrations.Migration):
                 ('finalized_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='profitability_summaries', to='fleet.fleetcustomer')),
-                ('driver', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='profitability_summaries', to='fleet.fleetdriver')),
-                ('finalized_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='finalized_profitability', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='trip_profitability_summaries', to='tenants.tenant')),
-                ('trip', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='profitability_summary', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='profitability_summaries', to='fleet.fleetvehicle')),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='profitability_summaries',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='profitability_summaries',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'finalized_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='finalized_profitability',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='trip_profitability_summaries',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='profitability_summary',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='profitability_summaries',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'period', 'period_start', 'period_end'], name='fleet_tripp_tenant__8050d7_idx'), models.Index(fields=['tenant', 'vehicle', 'period_start'], name='fleet_tripp_tenant__6ea472_idx'), models.Index(fields=['tenant', 'driver', 'period_start'], name='fleet_tripp_tenant__2a95bf_idx'), models.Index(fields=['tenant', 'customer', 'period_start'], name='fleet_tripp_tenant__019b61_idx'), models.Index(fields=['tenant', 'lane_key', 'period_start'], name='fleet_tripp_tenant__53fb97_idx'), models.Index(fields=['tenant', 'is_finalized'], name='fleet_tripp_tenant__3a4e23_idx')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'period', 'period_start', 'period_end'], name='fleet_tripp_tenant__8050d7_idx'
+                    ),
+                    models.Index(fields=['tenant', 'vehicle', 'period_start'], name='fleet_tripp_tenant__6ea472_idx'),
+                    models.Index(fields=['tenant', 'driver', 'period_start'], name='fleet_tripp_tenant__2a95bf_idx'),
+                    models.Index(fields=['tenant', 'customer', 'period_start'], name='fleet_tripp_tenant__019b61_idx'),
+                    models.Index(fields=['tenant', 'lane_key', 'period_start'], name='fleet_tripp_tenant__53fb97_idx'),
+                    models.Index(fields=['tenant', 'is_finalized'], name='fleet_tripp_tenant__3a4e23_idx'),
+                ],
                 'constraints': [models.UniqueConstraint(fields=('tenant', 'trip'), name='uniq_trip_profitability')],
             },
         ),

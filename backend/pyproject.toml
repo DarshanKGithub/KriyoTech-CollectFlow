@@ -29,10 +29,7 @@ test = [
 [tool.ruff]
 target-version = "py311"
 line-length = 120
-indent-style = "space"
 indent-width = 4
-quote-style = "single"
-line-ending = "lf"
 
 [tool.ruff.lint]
 select = [
@@ -56,21 +53,18 @@ ignore = [
     "SIM103", # return bool instead of ternary
     "T201",  # print statement (allowed in scripts)
 ]
-per-file-ignores = {
-    "migrations/*.py": ["ERA001", "I001"],
-    "tests/*.py": ["S101", "T201"],
-}
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["ERA001", "I001"]
+"**/tests/*.py" = ["S101", "T201"]
 
 [tool.ruff.format]
 quote-style = "single"
 indent-style = "space"
-indent-width = 4
 line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
 python_version = "3.11"
-django_settings_module = "config.settings"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false

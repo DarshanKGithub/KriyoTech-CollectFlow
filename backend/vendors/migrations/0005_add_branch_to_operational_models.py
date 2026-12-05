@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('tenants', '0006_productbrandprofile'),
         ('vendors', '0004_vendor_contact_phone'),
@@ -15,12 +14,24 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='vendor',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='vendors', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='vendors',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='vendoralias',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='vendor_aliases', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='vendor_aliases',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='vendor',

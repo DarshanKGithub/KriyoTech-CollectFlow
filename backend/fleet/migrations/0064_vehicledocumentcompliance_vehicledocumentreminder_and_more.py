@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0063_gstewaybill_gstinvoice_gstewaybill_matched_invoice_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -20,7 +19,20 @@ class Migration(migrations.Migration):
             name='VehicleDocumentCompliance',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('compliance_status', models.CharField(choices=[('COMPLIANT', 'Fully Compliant'), ('EXPIRING_SOON', 'Expiring Soon (30 days)'), ('EXPIRED', 'One or More Expired'), ('MISSING', 'Missing Required Documents'), ('PENDING_RENEWAL', 'Renewal in Progress')], default='COMPLIANT', max_length=16)),
+                (
+                    'compliance_status',
+                    models.CharField(
+                        choices=[
+                            ('COMPLIANT', 'Fully Compliant'),
+                            ('EXPIRING_SOON', 'Expiring Soon (30 days)'),
+                            ('EXPIRED', 'One or More Expired'),
+                            ('MISSING', 'Missing Required Documents'),
+                            ('PENDING_RENEWAL', 'Renewal in Progress'),
+                        ],
+                        default='COMPLIANT',
+                        max_length=16,
+                    ),
+                ),
                 ('total_required', models.PositiveIntegerField(default=0)),
                 ('total_valid', models.PositiveIntegerField(default=0)),
                 ('total_expiring_30', models.PositiveIntegerField(default=0)),
@@ -40,40 +52,155 @@ class Migration(migrations.Migration):
                 ('tax_expiry', models.DateField(blank=True, null=True)),
                 ('active_renewals', models.PositiveIntegerField(default=0)),
                 ('last_calculated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vehicle_document_compliance', to='tenants.tenant')),
-                ('vehicle', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='document_compliance', to='fleet.fleetvehicle')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='vehicle_document_compliance',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='document_compliance',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'compliance_status'], name='fleet_vehic_tenant__cf295e_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'compliance_status'], name='fleet_vehic_tenant__cf295e_idx')
+                ],
             },
         ),
         migrations.CreateModel(
             name='VehicleDocumentReminder',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('reminder_type', models.CharField(choices=[('EXPIRY_90', '90 days before expiry'), ('EXPIRY_60', '60 days before expiry'), ('EXPIRY_30', '30 days before expiry'), ('EXPIRY_15', '15 days before expiry'), ('EXPIRY_7', '7 days before expiry'), ('EXPIRY_1', '1 day before expiry'), ('EXPIRED', 'Already expired'), ('RENEWAL_DUE', 'Renewal due')], max_length=16)),
-                ('channel', models.CharField(choices=[('EMAIL', 'Email'), ('SMS', 'SMS'), ('WHATSAPP', 'WhatsApp'), ('IN_APP', 'In-App Notification'), ('PUSH', 'Push Notification')], default='IN_APP', max_length=12)),
+                (
+                    'reminder_type',
+                    models.CharField(
+                        choices=[
+                            ('EXPIRY_90', '90 days before expiry'),
+                            ('EXPIRY_60', '60 days before expiry'),
+                            ('EXPIRY_30', '30 days before expiry'),
+                            ('EXPIRY_15', '15 days before expiry'),
+                            ('EXPIRY_7', '7 days before expiry'),
+                            ('EXPIRY_1', '1 day before expiry'),
+                            ('EXPIRED', 'Already expired'),
+                            ('RENEWAL_DUE', 'Renewal due'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'channel',
+                    models.CharField(
+                        choices=[
+                            ('EMAIL', 'Email'),
+                            ('SMS', 'SMS'),
+                            ('WHATSAPP', 'WhatsApp'),
+                            ('IN_APP', 'In-App Notification'),
+                            ('PUSH', 'Push Notification'),
+                        ],
+                        default='IN_APP',
+                        max_length=12,
+                    ),
+                ),
                 ('scheduled_at', models.DateTimeField()),
                 ('sent_at', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('SENT', 'Sent'), ('DELIVERED', 'Delivered'), ('FAILED', 'Failed'), ('CANCELLED', 'Cancelled')], default='PENDING', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('SENT', 'Sent'),
+                            ('DELIVERED', 'Delivered'),
+                            ('FAILED', 'Failed'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
                 ('error_message', models.TextField(blank=True)),
                 ('retry_count', models.PositiveIntegerField(default=0)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('recipient_user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vehicle_doc_reminders', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vehicle_document_reminders', to='tenants.tenant')),
-                ('vehicle_document', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reminders', to='fleet.fleetvehicledocument')),
+                (
+                    'recipient_user',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='vehicle_doc_reminders',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='vehicle_document_reminders',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle_document',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='reminders',
+                        to='fleet.fleetvehicledocument',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'status', 'scheduled_at'], name='fleet_vehic_tenant__440ca6_idx'), models.Index(fields=['tenant', 'vehicle_document', 'reminder_type'], name='fleet_vehic_tenant__1ba462_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'status', 'scheduled_at'], name='fleet_vehic_tenant__440ca6_idx'),
+                    models.Index(
+                        fields=['tenant', 'vehicle_document', 'reminder_type'], name='fleet_vehic_tenant__1ba462_idx'
+                    ),
+                ],
             },
         ),
         migrations.CreateModel(
             name='VehicleDocumentRenewal',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('document_type', models.CharField(choices=[('PERMIT', 'Permit'), ('FITNESS', 'Fitness Certificate'), ('INSURANCE', 'Insurance'), ('PUC', 'PUC Certificate'), ('REGISTRATION', 'Registration Certificate'), ('TAX', 'Road Tax'), ('OTHER', 'Other')], max_length=16)),
-                ('status', models.CharField(choices=[('INITIATED', 'Renewal Initiated'), ('DOCUMENTS_SUBMITTED', 'Documents Submitted'), ('UNDER_REVIEW', 'Under Review by Authority'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('ISSUED', 'New Document Issued'), ('COMPLETED', 'Renewal Completed'), ('CANCELLED', 'Cancelled')], default='INITIATED', max_length=24)),
+                (
+                    'document_type',
+                    models.CharField(
+                        choices=[
+                            ('PERMIT', 'Permit'),
+                            ('FITNESS', 'Fitness Certificate'),
+                            ('INSURANCE', 'Insurance'),
+                            ('PUC', 'PUC Certificate'),
+                            ('REGISTRATION', 'Registration Certificate'),
+                            ('TAX', 'Road Tax'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('INITIATED', 'Renewal Initiated'),
+                            ('DOCUMENTS_SUBMITTED', 'Documents Submitted'),
+                            ('UNDER_REVIEW', 'Under Review by Authority'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('ISSUED', 'New Document Issued'),
+                            ('COMPLETED', 'Renewal Completed'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='INITIATED',
+                        max_length=24,
+                    ),
+                ),
                 ('initiated_at', models.DateTimeField(auto_now_add=True)),
                 ('documents_submitted_at', models.DateTimeField(blank=True, null=True)),
                 ('submitted_documents', models.JSONField(default=list)),
@@ -88,16 +215,78 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewals_approved', to=settings.AUTH_USER_MODEL)),
-                ('initiated_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewals_initiated', to=settings.AUTH_USER_MODEL)),
-                ('new_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewal_created', to='fleet.fleetvehicledocument')),
-                ('old_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewals', to='fleet.fleetvehicledocument')),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='renewals_reviewed', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vehicle_document_renewals', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='document_renewals', to='fleet.fleetvehicle')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewals_approved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'initiated_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewals_initiated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'new_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewal_created',
+                        to='fleet.fleetvehicledocument',
+                    ),
+                ),
+                (
+                    'old_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewals',
+                        to='fleet.fleetvehicledocument',
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='renewals_reviewed',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='vehicle_document_renewals',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='document_renewals',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vehicle', 'status'], name='fleet_vehic_tenant__b80d4b_idx'), models.Index(fields=['tenant', 'document_type', 'status'], name='fleet_vehic_tenant__9de9c1_idx'), models.Index(fields=['tenant', 'initiated_at'], name='fleet_vehic_tenant__9fc8aa_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'vehicle', 'status'], name='fleet_vehic_tenant__b80d4b_idx'),
+                    models.Index(fields=['tenant', 'document_type', 'status'], name='fleet_vehic_tenant__9de9c1_idx'),
+                    models.Index(fields=['tenant', 'initiated_at'], name='fleet_vehic_tenant__9fc8aa_idx'),
+                ],
             },
         ),
     ]

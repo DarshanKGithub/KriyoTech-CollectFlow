@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('phase3', '0012_bankstatement_source_account'),
     ]
@@ -14,6 +13,8 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='bankstatement',
             name='original_file',
-            field=models.FileField(blank=True, storage=settlements.storage.FinancialSourceStorage(), upload_to='bank-statements/%Y/%m/'),
+            field=models.FileField(
+                blank=True, storage=settlements.storage.FinancialSourceStorage(), upload_to='bank-statements/%Y/%m/'
+            ),
         ),
     ]

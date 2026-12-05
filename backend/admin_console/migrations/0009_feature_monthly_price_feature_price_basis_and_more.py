@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0008_webhook_processing_token'),
     ]
@@ -13,12 +12,18 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='feature',
             name='monthly_price',
-            field=models.PositiveBigIntegerField(blank=True, help_text='Catalog price in paise; null means not priced', null=True),
+            field=models.PositiveBigIntegerField(
+                blank=True, help_text='Catalog price in paise; null means not priced', null=True
+            ),
         ),
         migrations.AddField(
             model_name='feature',
             name='price_basis',
-            field=models.CharField(choices=[('COMPANY', 'Per company / month'), ('VEHICLE', 'Per vehicle / month')], default='COMPANY', max_length=20),
+            field=models.CharField(
+                choices=[('COMPANY', 'Per company / month'), ('VEHICLE', 'Per vehicle / month')],
+                default='COMPANY',
+                max_length=20,
+            ),
         ),
         migrations.AddField(
             model_name='feature',
