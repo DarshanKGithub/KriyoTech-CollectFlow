@@ -6,6 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -111,7 +112,6 @@ class ERPView(APIView):
         return super().handle_exception(exc)
 
     def connection(self, request, connection_id):
-        from django.shortcuts import get_object_or_404
 
         return get_object_or_404(ERPConnection, tenant=request.tenant, pk=connection_id)
 
@@ -383,7 +383,6 @@ class Records(ERPView):
 
 class RecordDetail(ERPView):
     def record(self, request, record_id):
-        from django.shortcuts import get_object_or_404
 
         return get_object_or_404(
             ERPRecord.objects.select_related('connection__tenant'), connection__tenant=request.tenant, pk=record_id

@@ -1,3 +1,4 @@
+from collections import defaultdict
 from decimal import Decimal
 
 from django.db.models import Q, Sum
@@ -832,7 +833,6 @@ class MarketTruckSettlementListCreate(APIView):
             raise ValidationError({'error': 'No valid trips found.'})
 
         # Group by truck
-        from collections import defaultdict
 
         trips_by_truck = defaultdict(list)
         for trip in trips:

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from http import HTTPStatus
 from uuid import uuid4
 
 import pytest
@@ -79,7 +80,7 @@ def report(client, trip, captured_at, latitude, longitude, accuracy='5'):
 def test_geofence_crud_keeps_immutable_versions_and_rejects_stale_edit(tracking_workspace):
     tenant, trip, fleet_user, driver_client, fleet_client = tracking_workspace
     created = fleet_client.post('/api/v1/fleet/geofences', circle_payload(), format='json')
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     fence_id = created.data['id']
     assert created.data['current_version'] == 1
     updated = fleet_client.patch(
@@ -92,7 +93,7 @@ def test_geofence_crud_keeps_immutable_versions_and_rejects_stale_edit(tracking_
         },
         format='json',
     )
-    assert updated.status_code == 200 and updated.data['current_version'] == 2
+    assert updated.status_code == HTTPStatus.OK and updated.data['current_version'] == 2
     assert FleetGeofenceVersion.objects.filter(geofence_id=fence_id).count() == 2
     original_version = FleetGeofenceVersion.objects.get(geofence_id=fence_id, version=1)
     original_version.reason = 'Overwrite history'
@@ -106,7 +107,7 @@ def test_geofence_crud_keeps_immutable_versions_and_rejects_stale_edit(tracking_
         },
         format='json',
     )
-    assert stale.status_code == 409
+    assert stale.status_code == HTTPStatus.CONFLICT
     assert fleet_client.get('/api/v1/fleet/geofences').data['geofences'][0]['current_version'] == 2
     assert AuditLog.objects.filter(tenant=tenant, action__startswith='FLEET_GEOFENCE_').count() == 2
 
@@ -115,27 +116,30 @@ def test_geofence_crud_keeps_immutable_versions_and_rejects_stale_edit(tracking_
 def test_geofence_transition_requires_stable_accurate_fixes_and_records_arrival_departure(tracking_workspace):
     tenant, trip, fleet_user, driver_client, fleet_client = tracking_workspace
     created = fleet_client.post('/api/v1/fleet/geofences', circle_payload(), format='json')
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     start = timezone.now() - timedelta(minutes=3)
 
-    assert report(driver_client, trip, start, 19.1, 72.9).status_code == 201
+    assert report(driver_client, trip, start, 19.1, 72.9).status_code == HTTPStatus.CREATED
     assert not FleetGeofenceEvent.objects.filter(tenant=tenant).exists()
-    assert report(driver_client, trip, start + timedelta(seconds=31), 19.1, 72.9).status_code == 201
+    assert report(driver_client, trip, start + timedelta(seconds=31), 19.1, 72.9).status_code == HTTPStatus.CREATED
     arrival = FleetGeofenceEvent.objects.get(tenant=tenant)
     assert arrival.event_type == FleetGeofenceEvent.EventType.ARRIVAL
 
-    assert report(driver_client, trip, start + timedelta(seconds=62), 19.12, 72.9, accuracy='250').status_code == 201
+    assert (
+        report(driver_client, trip, start + timedelta(seconds=62), 19.12, 72.9, accuracy='250').status_code
+        == HTTPStatus.CREATED
+    )
     assert FleetGeofenceEvent.objects.filter(tenant=tenant).count() == 1
-    assert report(driver_client, trip, start + timedelta(seconds=63), 19.12, 72.9).status_code == 201
+    assert report(driver_client, trip, start + timedelta(seconds=63), 19.12, 72.9).status_code == HTTPStatus.CREATED
     assert FleetGeofenceEvent.objects.filter(tenant=tenant).count() == 1
-    assert report(driver_client, trip, start + timedelta(seconds=94), 19.12, 72.9).status_code == 201
+    assert report(driver_client, trip, start + timedelta(seconds=94), 19.12, 72.9).status_code == HTTPStatus.CREATED
     events = list(FleetGeofenceEvent.objects.filter(tenant=tenant).order_by('occurred_at'))
     assert [event.event_type for event in events] == [
         FleetGeofenceEvent.EventType.ARRIVAL,
         FleetGeofenceEvent.EventType.DEPARTURE,
     ]
     api_events = fleet_client.get('/api/v1/fleet/geofence-events?limit=1')
-    assert api_events.status_code == 200 and api_events.data['has_more'] is True
+    assert api_events.status_code == HTTPStatus.OK and api_events.data['has_more'] is True
 
 
 @pytest.mark.django_db
@@ -148,11 +152,13 @@ def test_geofence_shapes_and_management_roles_are_validated_and_tenant_scoped(tr
         'geometry': {'type': 'Polygon', 'coordinates': [[[72.9, 19.1], [72.9, 19.1], [72.9, 19.1]]]},
         'reason': 'Attempt invalid polygon',
     }
-    assert fleet_client.post('/api/v1/fleet/geofences', invalid, format='json').status_code == 400
+    assert fleet_client.post('/api/v1/fleet/geofences', invalid, format='json').status_code == HTTPStatus.BAD_REQUEST
     forbidden = APIClient()
     forbidden.force_authenticate(user=User.objects.get(email='geo-customer@example.test'))
     forbidden.credentials(HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert forbidden.post('/api/v1/fleet/geofences', circle_payload(), format='json').status_code == 403
+    assert (
+        forbidden.post('/api/v1/fleet/geofences', circle_payload(), format='json').status_code == HTTPStatus.FORBIDDEN
+    )
     created = fleet_client.post('/api/v1/fleet/geofences', circle_payload(), format='json')
     other_tenant = Tenant.objects.create(name='Other', workspace_key='other-geofence')
     other_user = User.objects.create_user(username='other-ops', email='other-ops@example.test', password='test-pass')
@@ -164,9 +170,9 @@ def test_geofence_shapes_and_management_roles_are_validated_and_tenant_scoped(tr
         other_client.patch(
             f'/api/v1/fleet/geofences/{created.data["id"]}', {'expected_version': 1, 'active': False}, format='json'
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
-    assert fleet_client.get('/api/v1/fleet/geofence-events?trip_id=not-a-uuid').status_code == 400
+    assert fleet_client.get('/api/v1/fleet/geofence-events?trip_id=not-a-uuid').status_code == HTTPStatus.BAD_REQUEST
 
 
 @pytest.mark.django_db
@@ -175,18 +181,21 @@ def test_long_site_dwell_creates_review_case_and_departure_closes_episode(tracki
     payload = circle_payload('Loading bay')
     payload['dwell_alert_minutes'] = 1
     created = fleet_client.post('/api/v1/fleet/geofences', payload, format='json')
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     start = timezone.now() - timedelta(minutes=4)
     for seconds in (0, 31, 62, 93):
         response = report(driver_client, trip, start + timedelta(seconds=seconds), 19.1, 72.9)
-        assert response.status_code == 201, response.data
+        assert response.status_code == HTTPStatus.CREATED, response.data
     episode = FleetGeofenceDwellEpisode.objects.get(tenant=tenant, trip=trip)
     assert episode.ended_at is None and episode.sample_count == 3
     case = episode.exception_case
     assert case.category == 'LONG_SITE_DWELL'
     assert case.evidence['geofence_name'] == 'Loading bay'
     for seconds in (124, 155):
-        assert report(driver_client, trip, start + timedelta(seconds=seconds), 19.12, 72.9).status_code == 201
+        assert (
+            report(driver_client, trip, start + timedelta(seconds=seconds), 19.12, 72.9).status_code
+            == HTTPStatus.CREATED
+        )
     episode.refresh_from_db()
     assert episode.ended_at is not None and episode.end_reason == 'DEPARTURE'
 

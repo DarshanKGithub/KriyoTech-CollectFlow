@@ -6,6 +6,7 @@ Provides real-time GPS location streaming and trip updates via WebSocket.
 
 import asyncio
 import logging
+from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
@@ -154,7 +155,6 @@ class FleetLocationConsumer(AsyncJsonWebsocketConsumer):
     @database_sync_to_async
     def _extract_token(self, query_string):
         """Extract token from query string."""
-        from urllib.parse import parse_qs
 
         params = parse_qs(query_string)
         return params.get('token', [None])[0] or params.get('access_token', [None])[0]
@@ -274,7 +274,6 @@ class FleetLocationConsumer(AsyncJsonWebsocketConsumer):
 
     def _extract_token(self, query_string):
         """Extract token from query string."""
-        from urllib.parse import parse_qs
 
         params = parse_qs(query_string)
         return params.get('token', [None])[0] or params.get('access_token', [None])[0]

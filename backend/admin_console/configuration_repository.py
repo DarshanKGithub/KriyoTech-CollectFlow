@@ -3,6 +3,8 @@ Configuration repository for data access and persistence.
 Provides data access layer for configuration management.
 """
 
+from datetime import timedelta
+
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
@@ -448,7 +450,6 @@ class ConfigurationRepository:
 
     def get_expiring_overrides(self, days_ahead=7):
         """Get feature overrides expiring within specified days."""
-        from datetime import timedelta
 
         expiry_date = timezone.now() + timedelta(days=days_ahead)
 

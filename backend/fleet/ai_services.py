@@ -12,12 +12,14 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 import urllib.error
 import urllib.request
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
+from math import atan2, cos, radians, sin, sqrt
 from typing import Any
 
 from django.db.models import Q, Sum
@@ -326,7 +328,6 @@ class RouteCostEstimator:
         return 500.0
 
     def _haversine_distance(self, lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-        from math import atan2, cos, radians, sin, sqrt
 
         R = 6371.0
         lat1, lon1, lat2, lon2 = map(radians, [lat1, lon1, lat2, lon2])
@@ -1153,7 +1154,7 @@ Return JSON with: type, parameters, confidence, sql (if applicable)."""
 
     def _generate_answer(self, question: str, query_info: dict, data: Any) -> str:
         """Generate natural language answer from data."""
-        system_prompt = """You are a helpful fleet operations assistant. 
+        system_prompt = """You are a helpful fleet operations assistant.
 Generate a concise, actionable answer based on the data provided.
 Be specific with numbers and highlight key insights.
 Keep it professional and easy to read."""
@@ -1536,8 +1537,6 @@ class DispatchCopilot:
         """Calculate driver's available driving hours based on regulations."""
         from datetime import timedelta
 
-        from django.utils import timezone
-
         # Check for active leave
         from .models import DriverLeave, FleetTrip
 
@@ -1575,7 +1574,6 @@ class DispatchCopilot:
 
     def _is_vehicle_available(self, vehicle) -> bool:
         """Check if vehicle is available for dispatch."""
-        from django.utils import timezone
 
         from .models import FleetMaintenanceWorkOrder, FleetTrip
 
@@ -1691,7 +1689,6 @@ class DispatchCopilot:
 
     def _estimate_trip_cost(self, order, vehicle, driver) -> Decimal:
         """Estimate total trip cost."""
-        from decimal import Decimal
 
         distance_km = float(order.distance_km) if hasattr(order, 'distance_km') and order.distance_km else 500
 
@@ -2318,7 +2315,6 @@ class DocumentExtractor:
 
     def extract(self, document_id, doc_type, file_content, mime_type) -> DocumentExtractionResult:
         """Extract structured data from document."""
-        import time
 
         start_time = time.time()
 
@@ -2590,7 +2586,7 @@ class ExceptionResolver:
         if vehicle_id:
             try:
                 vehicle = FleetVehicle.objects.get(id=vehicle_id, tenant=self.tenant)
-            except:
+            except FleetVehicle.DoesNotExist:
                 pass
 
         if vehicle:
@@ -2801,7 +2797,7 @@ class ExceptionResolver:
                 if site_detentions > 5:
                     causes.append(f'Recurring detention at this site ({site_detentions} instances)')
                     evidence.append('Site has history of detention issues')
-            except:
+            except (AttributeError, TypeError, ValueError):
                 pass
 
         explanation = f'Detention of {detention_hours:.1f}h detected (free time: {free_hours:.1f}h). '
@@ -2857,18 +2853,6 @@ class ExceptionResolver:
         else:
             causes.append('Minor POD delay - normal processing')
             evidence.append(f'POD delayed by {delay_hours:.1f}h')
-
-        # Check for driver connectivity issues
-        from .models import FleetTrip
-
-        if trip_id:
-            try:
-                trip = FleetTrip.objects.get(id=trip_id)
-                if trip.driver and trip.driver.user:
-                    # Check driver app activity
-                    pass
-            except:
-                pass
 
         explanation = f'POD submission delayed by {delay_hours:.1f}h. '
         explanation += '; '.join(causes[:2])
@@ -3473,7 +3457,6 @@ class FreightNegotiationAssistant:
 
     def _get_customer_breakdown(self, rates_data):
         """Breakdown rates by customer."""
-        from collections import defaultdict
 
         cust_rates = defaultdict(list)
         for r in rates_data:

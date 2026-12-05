@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 import pytest
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.test import APIClient
@@ -23,8 +25,8 @@ def test_reseller_endpoints_are_retired_and_hints_do_not_select_schema():
         '/api/v1/brand',
         '/api/v1/resellers/retired-reseller/brand',
     ):
-        assert client.get(path).status_code == 404
-    assert client.get('/api/v1/health', HTTP_X_PARTNER='retired-reseller').status_code == 200
+        assert client.get(path).status_code == HTTPStatus.NOT_FOUND
+    assert client.get('/api/v1/health', HTTP_X_PARTNER='retired-reseller').status_code == HTTPStatus.OK
     assert branding()['product_name'] == 'KriyoPay'
     assert 'partner=' not in frontend_link('/login')
 

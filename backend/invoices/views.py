@@ -4,6 +4,7 @@ import secrets
 import uuid
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+from uuid import UUID
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -634,7 +635,6 @@ class InvoiceViewSet(BranchScopedViewSetMixin, viewsets.ModelViewSet):
             return Response(
                 {'error': {'message': 'Explain this supplier correction in at least 8 characters.'}}, status=400
             )
-        from uuid import UUID
 
         try:
             vendor_id = UUID(str(request.data.get('vendor', '')))
@@ -1336,23 +1336,25 @@ class POs(ResourceList):
                     'approved_by': po.approved_by.get_full_name() if po.approved_by else None,
                     'lines': [
                         {
-                            'id': str(l.id),
-                            'line_no': l.line_no,
-                            'description': l.description,
-                            'item_code': l.item_code,
-                            'quantity': l.quantity,
-                            'received_quantity': received.get(l.id, Decimal('0')),
-                            'remaining_quantity': max(Decimal('0'), l.quantity - received.get(l.id, Decimal('0'))),
+                            'id': str(line.id),
+                            'line_no': line.line_no,
+                            'description': line.description,
+                            'item_code': line.item_code,
+                            'quantity': line.quantity,
+                            'received_quantity': received.get(line.id, Decimal('0')),
+                            'remaining_quantity': max(
+                                Decimal('0'), line.quantity - received.get(line.id, Decimal('0'))
+                            ),
                             'maximum_receivable_quantity': (
-                                l.quantity * (Decimal('1') + tolerance / Decimal('100'))
+                                line.quantity * (Decimal('1') + tolerance / Decimal('100'))
                             ).quantize(Decimal('0.000001')),
-                            'uom': l.uom,
-                            'rate': l.rate,
-                            'taxable_value': l.taxable_value,
-                            'hsn_sac': l.hsn_sac,
-                            'gst_rate': l.gst_rate,
+                            'uom': line.uom,
+                            'rate': line.rate,
+                            'taxable_value': line.taxable_value,
+                            'hsn_sac': line.hsn_sac,
+                            'gst_rate': line.gst_rate,
                         }
-                        for l in po.lines.order_by('line_no')
+                        for line in po.lines.order_by('line_no')
                     ],
                 }
                 for po in records

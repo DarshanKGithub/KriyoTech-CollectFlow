@@ -608,7 +608,6 @@ class AIS140CertificateListCreate(APIView):
                     'id': str(cert.id),
                     'certificate_number': cert.certificate_number,
                     'device_id': str(cert.device_id),
-                    'device_imei': cert.device.device_imei,
                     'vehicle_reg': cert.device.vehicle.registration_number if cert.device.vehicle_id else None,
                     'issuing_authority': cert.issuing_authority,
                     'issued_at': str(cert.issued_at),

@@ -9,6 +9,7 @@ Core inventory logic for:
 - Stock valuation
 """
 
+from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
 
@@ -525,7 +526,6 @@ def get_expiring_items(tenant, branch=None, days_ahead=30):
         movements = movements.filter(branch=branch)
 
     # Group by item and expiry date
-    from collections import defaultdict
 
     expiring = defaultdict(lambda: {'quantity': Decimal('0'), 'expiry_date': None, 'batches': []})
 

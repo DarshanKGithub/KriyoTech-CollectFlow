@@ -22,9 +22,10 @@ def test_solution_package_prices_and_access_are_explicit_and_replay_safe():
         plan = Plan.objects.get(slug=slug)
         assert (plan.monthly_price, plan.quarterly_price, plan.annual_price) == PLAN_PRICES[slug]
         assert plan.user_limit == 5 and plan.invoice_limit == 0
-    enabled = lambda slug: set(
-        PlanFeature.objects.filter(plan__slug=slug, enabled=True).values_list('feature__key', flat=True)
-    )
+
+    def enabled(slug):
+        return set(PlanFeature.objects.filter(plan__slug=slug, enabled=True).values_list('feature__key', flat=True))
+
     assert enabled('reconcile') == {'payment_tracking', 'bank_reconciliation', 'payments', 'settlements'}
     assert enabled('settleview') == {'payment_tracking', 'settlement_review', 'bank_reconciliation'}
     assert {'fleet_fuel', 'ai_copilot'} <= enabled('transport') and 'fleet_driver_finance' not in enabled('transport')

@@ -3,6 +3,8 @@ Self-serve onboarding API endpoints.
 Handles workspace creation, plan selection, branch setup, and initial configuration.
 """
 
+import re
+
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
@@ -51,7 +53,6 @@ class CreateWorkspaceView(APIView):
             return Response({'error': 'An account with this email already exists'}, status=status.HTTP_409_CONFLICT)
 
         # Generate workspace key from company name
-        import re
 
         base_key = re.sub(r'[^a-z0-9]+', '-', company_name.lower()).strip('-')
         workspace_key = base_key[:60]

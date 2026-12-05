@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import RazorpayWebhookEvent
@@ -44,7 +45,6 @@ def publish_event(event_id):
 
 
 def recover_events(limit=100):
-    from django.db.models import Q
 
     ids = list(
         RazorpayWebhookEvent.objects.exclude(status='PROCESSED')

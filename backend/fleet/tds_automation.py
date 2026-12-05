@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import Q, Sum
@@ -1098,7 +1099,6 @@ class TDSDashboard(APIView):
         )
 
         # Upcoming deposit due dates (next 7 days)
-        from datetime import timedelta
 
         next_week = timezone.localdate() + timedelta(days=7)
         upcoming_deposits = TDSDeduction.objects.filter(

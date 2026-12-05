@@ -19,12 +19,9 @@ MODEL_TO_APP = {
     'ReturnLoadOffer': 'fleet_trips',
     'ShipmentAccessLink': 'fleet_trips',
     'ShipmentNotice': 'fleet_trips',
-    'FleetTripLocation': 'fleet_trips',
-    'FleetTripLocationSample': 'fleet_trips',
     'FleetTripReschedule': 'fleet_trips',
     # fleet_vehicles
     'FleetVehicle': 'fleet_vehicles',
-    'FleetVehicleDocument': 'fleet_vehicles',
     'FleetMaintenanceRecord': 'fleet_vehicles',
     'FleetMaintenanceWorkOrder': 'fleet_vehicles',
     'TyreBrand': 'fleet_vehicles',
@@ -81,8 +78,6 @@ MODEL_TO_APP = {
     'FleetRouteDeviationEpisode': 'fleet_tracking',
     # fleet_compliance
     'FleetVehicleDocument': 'fleet_compliance',
-    'FleetMaintenanceRecord': 'fleet_compliance',
-    'FleetMaintenanceWorkOrder': 'fleet_compliance',
     'VehicleDocumentReminder': 'fleet_compliance',
     'VehicleDocumentRenewal': 'fleet_compliance',
     'VehicleDocumentCompliance': 'fleet_compliance',

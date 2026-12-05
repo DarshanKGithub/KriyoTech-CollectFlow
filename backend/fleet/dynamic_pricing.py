@@ -322,7 +322,7 @@ class LanePricingAnalyticsView(APIView):
                 'lanes': lane_analytics,
                 'summary': {
                     'total_lanes': len(lane_analytics),
-                    'avg_margin': sum(l['avg_margin_percent'] for l in lane_analytics) / len(lane_analytics)
+                    'avg_margin': sum(lane['avg_margin_percent'] for lane in lane_analytics) / len(lane_analytics)
                     if lane_analytics
                     else 0,
                 },

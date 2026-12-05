@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from rest_framework.test import APIClient
@@ -29,20 +30,23 @@ def test_warehouse_search_and_balances_respect_tenant_and_branch_scope():
     client.force_authenticate(user=user)
 
     items = client.get('/api/v1/warehouse/items', {'search': 'filter'}, HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert items.status_code == 200
+    assert items.status_code == HTTPStatus.OK
     assert [row['code'] for row in items.data['results']] == ['A1']
     balance = client.get(
         '/api/v1/warehouse/balances', HTTP_X_WORKSPACE=tenant.workspace_key, HTTP_X_BRANCH=str(main.id)
     )
-    assert balance.status_code == 200
+    assert balance.status_code == HTTPStatus.OK
     assert balance.data['results'][0]['quantity_available'] == '8.250000'
     assert (
         client.get(
             '/api/v1/warehouse/items', HTTP_X_WORKSPACE=tenant.workspace_key, HTTP_X_BRANCH=str(other.id)
         ).status_code
-        == 403
+        == HTTPStatus.FORBIDDEN
     )
-    assert client.get('/api/v1/accounting/accounts', HTTP_X_WORKSPACE=tenant.workspace_key).status_code == 403
+    assert (
+        client.get('/api/v1/accounting/accounts', HTTP_X_WORKSPACE=tenant.workspace_key).status_code
+        == HTTPStatus.FORBIDDEN
+    )
 
 
 @pytest.mark.django_db
@@ -64,9 +68,9 @@ def test_accounting_returns_exact_decimal_totals_and_cannot_post():
     client.force_authenticate(user=user)
 
     response = client.get('/api/v1/accounting/journal', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.data['results'][0]['total_debit'] == '90071992547409.93'
     assert (
         client.post('/api/v1/accounting/journal', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key).status_code
-        == 405
+        == HTTPStatus.METHOD_NOT_ALLOWED
     )

@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from cryptography.fernet import Fernet
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import WebhookDelivery, WebhookEndpoint
@@ -200,7 +201,6 @@ def schedule_retry(delivery):
 
 def due_webhook_deliveries(now=None):
     now = now or timezone.now()
-    from django.db.models import Q
 
     stale_claim = Q(status=WebhookDelivery.Status.DELIVERING, claimed_at__lte=now - timedelta(minutes=2))
     return (

@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -480,7 +481,6 @@ class AdminConsoleTests(APITestCase):
         self.assertEqual(row.used_count, 1)
 
     def test_invoice_quota_is_enforced_for_model_creation_and_zero_override(self):
-        from rest_framework.exceptions import PermissionDenied
 
         from invoices.models import Invoice
 

@@ -3,6 +3,7 @@ import hmac
 import json
 import time
 from datetime import timedelta
+from http import HTTPStatus
 from uuid import uuid4
 
 import pytest
@@ -86,10 +87,10 @@ def test_signed_provider_event_is_idempotent_and_updates_latest_location(gps_pro
     accepted = signed_provider_post(payload, secret)
     replay = signed_provider_post(payload, secret)
 
-    assert accepted.status_code == 201, accepted.data
+    assert accepted.status_code == HTTPStatus.CREATED, accepted.data
     assert accepted.data['trip_id'] == str(trip.id)
     assert accepted.data['source_provider'] == 'ACME_TRACKER'
-    assert replay.status_code == 200 and replay.data['duplicate'] is True
+    assert replay.status_code == HTTPStatus.OK and replay.data['duplicate'] is True
     assert FleetTripLocationSample.objects.filter(tenant=tenant, trip=trip).count() == 1
     latest = FleetTripLocation.objects.get(tenant=tenant, trip=trip)
     assert latest.source_provider == 'ACME_TRACKER'
@@ -105,10 +106,10 @@ def test_late_provider_sample_is_kept_without_regressing_latest(gps_provider_wor
     latest_payload = provider_event('vendor-evt-new', now - timedelta(seconds=10), latitude=19.2)
     late_payload = provider_event('vendor-evt-late', now - timedelta(seconds=30), latitude=19.1)
 
-    assert signed_provider_post(latest_payload, secret).status_code == 201
+    assert signed_provider_post(latest_payload, secret).status_code == HTTPStatus.CREATED
     late = signed_provider_post(late_payload, secret)
 
-    assert late.status_code == 200 and late.data['historical_sample_recorded'] is True
+    assert late.status_code == HTTPStatus.OK and late.data['historical_sample_recorded'] is True
     assert FleetTripLocationSample.objects.filter(tenant=tenant, trip=trip).count() == 2
     assert str(FleetTripLocation.objects.get(tenant=tenant, trip=trip).latitude) == '19.200000'
 
@@ -120,13 +121,13 @@ def test_provider_signature_and_assignment_fail_closed(gps_provider_workspace, m
     monkeypatch.setenv('FLEET_GPS_WEBHOOK_SECRET', secret.decode())
     payload = provider_event('vendor-evt-bad-signature')
     invalid = signed_provider_post(payload, secret, signature_override='0' * 64)
-    assert invalid.status_code == 401
+    assert invalid.status_code == HTTPStatus.UNAUTHORIZED
     assert not FleetTripLocationSample.objects.filter(tenant=tenant, trip=trip).exists()
 
     device.active = False
     device.save(update_fields=['active'])
     inactive = signed_provider_post(provider_event('vendor-evt-inactive'), secret)
-    assert inactive.status_code == 404
+    assert inactive.status_code == HTTPStatus.NOT_FOUND
     assert not FleetTripLocationSample.objects.filter(tenant=tenant, trip=trip).exists()
 
 
@@ -172,7 +173,11 @@ def test_engine_idle_requires_consecutive_ignition_on_and_low_speed_tracker_samp
         provider_event('idle-3', started + timedelta(seconds=60), speed_kmh=0, ignition_on=False), secret
     )
 
-    assert first.status_code == 201 and second.status_code == 201 and engine_off.status_code == 201
+    assert (
+        first.status_code == HTTPStatus.CREATED
+        and second.status_code == HTTPStatus.CREATED
+        and engine_off.status_code == HTTPStatus.CREATED
+    )
     episode = FleetStopEpisode.objects.get(tenant=tenant, trip=trip, ended_at__isnull=True)
     assert episode.engine_idle_seconds == 30
     assert episode.last_ignition_on is False
@@ -180,7 +185,7 @@ def test_engine_idle_requires_consecutive_ignition_on_and_low_speed_tracker_samp
     client.force_authenticate(user=fleet_user)
     client.credentials(HTTP_X_WORKSPACE=tenant.workspace_key)
     live = client.get('/api/v1/fleet/live-locations')
-    assert live.status_code == 200
+    assert live.status_code == HTTPStatus.OK
     stop_data = live.data['trips'][0]['stationary_stop']
     assert stop_data['engine_idle_seconds'] == 30 and stop_data['ignition_on'] is False
 
@@ -193,7 +198,7 @@ def test_tracker_ignition_value_must_be_json_boolean(gps_provider_workspace, mon
 
     response = signed_provider_post(provider_event('idle-invalid', ignition_on='true'), secret)
 
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_traccar_forwarding_uses_device_identifier_and_updates_live_tracking(gps_provider_workspace, monkeypatch):
@@ -219,19 +224,19 @@ def test_traccar_forwarding_uses_device_identifier_and_updates_live_tracking(gps
     }
     endpoint = '/api/v1/fleet/gps-provider/traccar/positions'
     client = APIClient()
-    assert client.post(endpoint, payload, format='json').status_code == 401
+    assert client.post(endpoint, payload, format='json').status_code == HTTPStatus.UNAUTHORIZED
     payload['position']['valid'] = False
     ignored = client.post(endpoint, payload, format='json', HTTP_X_TRACCAR_SECRET=secret)
-    assert ignored.status_code == 200 and ignored.data['accepted'] is False
+    assert ignored.status_code == HTTPStatus.OK and ignored.data['accepted'] is False
     assert not FleetTripLocationSample.objects.filter(trip=trip).exists()
 
     payload['position']['valid'] = True
     accepted = client.post(endpoint, payload, format='json', HTTP_X_TRACCAR_SECRET=secret)
     payload['position']['id'] = 99
     replay = client.post(endpoint, payload, format='json', HTTP_X_TRACCAR_SECRET=secret)
-    assert accepted.status_code == 201, accepted.data
+    assert accepted.status_code == HTTPStatus.CREATED, accepted.data
     assert accepted.data['source_provider'] == 'TRACCAR'
-    assert replay.status_code == 200 and replay.data['duplicate'] is True
+    assert replay.status_code == HTTPStatus.OK and replay.data['duplicate'] is True
     sample = FleetTripLocationSample.objects.get(trip=trip)
     assert str(sample.speed_kmh) == '46.30'
     assert sample.ignition_on is None
@@ -239,6 +244,6 @@ def test_traccar_forwarding_uses_device_identifier_and_updates_live_tracking(gps
     client.force_authenticate(user=fleet_user)
     client.credentials(HTTP_X_WORKSPACE=tenant.workspace_key)
     live = client.get('/api/v1/fleet/live-locations')
-    assert live.status_code == 200, live.data
+    assert live.status_code == HTTPStatus.OK, live.data
     assert live.data['trips'][0]['trip_id'] == str(trip.id)
     assert live.data['trips'][0]['status'] == 'LIVE'

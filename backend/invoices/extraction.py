@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -72,7 +74,6 @@ def queue_invoice_extraction(invoice, actor=None):
 
 def recover_stalled_extractions():
     """Release abandoned jobs for explicit retry; fence out late worker results."""
-    from datetime import timedelta
 
     cutoff = timezone.now() - timedelta(seconds=settings.EXTRACTION_STALE_SECONDS)
     stale = ExtractionResult.objects.filter(status__in=['QUEUED', 'PROCESSING'], updated_at__lt=cutoff).values_list(

@@ -1,4 +1,6 @@
+import logging
 import os
+import random
 import re
 import textwrap
 import urllib.parse
@@ -327,7 +329,6 @@ def pod_pdf_response(proof, trip_number):
 
 def generate_otp():
     """Generate a 6-digit OTP."""
-    import random
 
     return str(random.randint(100000, 999999))
 
@@ -336,7 +337,6 @@ def send_otp_sms(phone, otp, trip_number):
     """Send OTP via SMS. Integrate with your SMS provider."""
     # TODO: Integrate with actual SMS provider (Twilio, MSG91, etc.)
     # For now, log the OTP for testing
-    import logging
 
     logger = logging.getLogger(__name__)
     logger.info(f'OTP for {phone} (trip {trip_number}): {otp}')

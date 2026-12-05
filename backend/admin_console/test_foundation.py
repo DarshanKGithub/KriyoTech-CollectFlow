@@ -4,6 +4,7 @@ import json
 import uuid
 from datetime import timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from unittest.mock import Mock, patch
 
 import pytest
@@ -52,7 +53,7 @@ def test_webhook_publication_failure_recovers_on_redelivery(settings):
             client.generic(
                 'POST', '/api/v1/billing/razorpay/webhook', raw, content_type='application/json', **headers
             ).status_code
-            == 503
+            == HTTPStatus.SERVICE_UNAVAILABLE
         )
     event = RazorpayWebhookEvent.objects.get()
     assert event.status == 'FAILED'
@@ -62,13 +63,13 @@ def test_webhook_publication_failure_recovers_on_redelivery(settings):
             client.generic(
                 'POST', '/api/v1/billing/razorpay/webhook', raw, content_type='application/json', **headers
             ).status_code
-            == 202
+            == HTTPStatus.ACCEPTED
         )
         assert (
             client.generic(
                 'POST', '/api/v1/billing/razorpay/webhook', raw, content_type='application/json', **headers
             ).status_code
-            == 200
+            == HTTPStatus.OK
         )
         assert queue.call_count == 1
 
@@ -166,7 +167,7 @@ def test_refund_intent_history_is_admin_only_and_replay_is_read_only(records, se
     client = APIClient()
     client.force_authenticate(user)
     url = f'/api/v1/admin/payments/{payment.pk}/refund'
-    assert client.get(url).status_code == 403
+    assert client.get(url).status_code == HTTPStatus.FORBIDDEN
     staff = AdminStaff.objects.create(user=user, role='BILLING_ADMIN')
     from .test_helpers import authenticate_staff
 
@@ -180,10 +181,10 @@ def test_refund_intent_history_is_admin_only_and_replay_is_read_only(records, se
         assert client.post(url, data, format='json').data['status'] == 'UNKNOWN'
         assert [call.args[0] for call in gateway.call_args_list] == ['POST', 'GET']
     history = client.get(url)
-    assert history.status_code == 200
+    assert history.status_code == HTTPStatus.OK
     assert history.data['intents'][0]['idempotency_key'] == key
     listing = client.get('/api/v1/admin/refunds?intents=1')
-    assert listing.status_code == 200
+    assert listing.status_code == HTTPStatus.OK
     assert listing.data[0]['status'] == 'UNKNOWN'
 
 
@@ -260,13 +261,13 @@ def test_bank_mixed_candidates_ties_and_invalid_ids(records):
         tenant=tenant, salary_record=salary, source_account=txn.statement.source_account, currency='INR', amount=100
     )
     result = client.get(f'/api/v1/bank-reconciliation?suggestions_for={txn.pk}')
-    assert result.status_code == 200
+    assert result.status_code == HTTPStatus.OK
     assert {row['target_type'] for row in result.data['suggestions']} == {'VENDOR_PAYMENT', 'DRIVER_SALARY_PAYMENT'}
     for data in [
         {'transaction_id': 'invalid', 'action': 'match'},
         {'transaction_id': str(txn.pk), 'action': 'match', 'payment_id': 'invalid'},
     ]:
-        assert client.patch('/api/v1/bank-reconciliation', data, format='json').status_code == 400
+        assert client.patch('/api/v1/bank-reconciliation', data, format='json').status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_bank_confirmation_revalidates_cancelled_target(records):
@@ -277,10 +278,13 @@ def test_bank_confirmation_revalidates_cancelled_target(records):
         client.patch(
             url, {'transaction_id': str(txn.pk), 'action': 'match', 'payment_id': str(payment.pk)}, format='json'
         ).status_code
-        == 200
+        == HTTPStatus.OK
     )
     SupplierPayment.objects.filter(pk=payment.pk).update(cancelled_at=timezone.now())
-    assert client.patch(url, {'transaction_id': str(txn.pk), 'action': 'reconcile'}, format='json').status_code == 404
+    assert (
+        client.patch(url, {'transaction_id': str(txn.pk), 'action': 'reconcile'}, format='json').status_code
+        == HTTPStatus.NOT_FOUND
+    )
     txn.refresh_from_db()
     assert txn.status == 'MATCHED'
 

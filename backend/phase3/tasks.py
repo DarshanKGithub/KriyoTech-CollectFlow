@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from http import HTTPStatus
 from types import SimpleNamespace
 
 from celery import shared_task
@@ -140,7 +141,7 @@ def sync_gmail_mailboxes():
             request = SimpleNamespace(tenant=tenant, user=membership.user, membership=membership)
             response = GmailSync().post(request)
             synced += 1
-            if response.status_code >= 400:
+            if response.status_code >= HTTPStatus.BAD_REQUEST:
                 message = response.data.get('error', 'Mailbox sync needs attention.')
                 if isinstance(message, dict):
                     message = message.get('message', 'Mailbox sync needs attention.')

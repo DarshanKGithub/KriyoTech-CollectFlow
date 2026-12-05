@@ -5,6 +5,7 @@ Supports PostgreSQL pg_dump and cloud storage upload.
 
 import os
 import subprocess
+import time
 from datetime import datetime
 
 from django.conf import settings
@@ -140,7 +141,6 @@ class Command(BaseCommand):
 
     def _cleanup_old_backups(self, output_dir, retention_days):
         """Delete local backup files older than retention_days."""
-        import time
 
         cutoff = time.time() - (retention_days * 86400)
         deleted = 0

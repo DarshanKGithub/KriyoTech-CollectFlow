@@ -2,6 +2,7 @@
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
@@ -11,6 +12,7 @@ import pytest
 from django.core.files.base import ContentFile
 from django.db import close_old_connections, connection, connections
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
 
 from accounts.models import Membership, User
@@ -86,7 +88,7 @@ def test_foreign_invoice_relationship_rejected(workspace, relation, operation):
     else:
         inv = invoice(s, 'REVIEW_REQUIRED')
         response = s.client.patch(f'/api/v1/invoices/{inv.pk}/', payload, format='json')
-    assert response.status_code == 400, response.data
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.data
     assert relation in response.data
 
 
@@ -103,9 +105,9 @@ def test_source_and_representation_fail_closed_for_legacy_foreign_links(workspac
     )
     inv = Invoice.objects.create(tenant=s.tenant, vendor=vendor, document=document, status='REVIEW_REQUIRED')
     response = s.client.get(f'/api/v1/invoices/{inv.pk}/source/')
-    assert response.status_code == 404
+    assert response.status_code == HTTPStatus.NOT_FOUND
     detail = s.client.get(f'/api/v1/invoices/{inv.pk}/')
-    assert detail.status_code == 200
+    assert detail.status_code == HTTPStatus.OK
     assert detail.data['vendor'] is None and detail.data['vendor_name'] is None and detail.data['document'] is None
 
 
@@ -121,7 +123,7 @@ def test_owned_source_remains_readable(workspace):
     )
     inv = Invoice.objects.create(tenant=s.tenant, vendor=s.vendor, document=document, status='REVIEW_REQUIRED')
     response = s.client.get(f'/api/v1/invoices/{inv.pk}/source/')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert b''.join(response.streaming_content) == b'OWN_TEST_DOCUMENT'
     response.close()
 
@@ -144,7 +146,7 @@ def test_payment_requires_payment_ready_state(workspace, status):
     s = workspace
     inv = invoice(s, status)
     response = s.client.post('/api/v1/payments', payment_payload(inv), format='json')
-    assert response.status_code == 409, response.data
+    assert response.status_code == HTTPStatus.CONFLICT, response.data
     assert not Payment.objects.exists()
     inv.refresh_from_db()
     assert inv.payment_status == 'UNPAID'
@@ -155,12 +157,12 @@ def test_blocking_exception_prevents_payment(workspace):
     inv = invoice(s)
     InvoiceException.objects.create(tenant=s.tenant, invoice=inv, code='MANUAL_REVIEW', blocking=True)
     response = s.client.post('/api/v1/payments', payment_payload(inv), format='json')
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     assert not Payment.objects.exists()
     queue = s.client.get(
         '/api/v1/invoices/?payment_queue=1&status__in=PAYMENT_READY,EXPORTED&payment_status__in=UNPAID,PARTIALLY_PAID'
     )
-    assert queue.status_code == 200
+    assert queue.status_code == HTTPStatus.OK
     assert queue.data['results'][0]['payment_hold'] == 'blocking_exception'
 
 
@@ -169,13 +171,13 @@ def test_invalid_amount_and_key_return_validation_errors_not_server_errors(works
     inv = invoice(s)
     for invalid in ('0', '-1'):
         response = s.client.post('/api/v1/payments', payment_payload(inv, invalid), format='json')
-        assert response.status_code == 400
+        assert response.status_code == HTTPStatus.BAD_REQUEST
     payload = payment_payload(inv)
     payload['idempotency_key'] = 'not-a-uuid'
-    assert s.client.post('/api/v1/payments', payload, format='json').status_code == 400
+    assert s.client.post('/api/v1/payments', payload, format='json').status_code == HTTPStatus.BAD_REQUEST
     payload = payment_payload(inv)
     payload['allocations'] = []
-    assert s.client.post('/api/v1/payments', payload, format='json').status_code == 400
+    assert s.client.post('/api/v1/payments', payload, format='json').status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_partial_payment_replay_and_changed_payload_conflict(workspace):
@@ -183,24 +185,24 @@ def test_partial_payment_replay_and_changed_payload_conflict(workspace):
     inv = invoice(s)
     payload = payment_payload(inv, '40')
     first = s.client.post('/api/v1/payments', payload, format='json')
-    assert first.status_code == 201, first.data
+    assert first.status_code == HTTPStatus.CREATED, first.data
     inv.refresh_from_db()
     assert inv.payment_status == 'PARTIALLY_PAID'
     queue_url = (
         '/api/v1/invoices/?payment_queue=1&status__in=PAYMENT_READY,EXPORTED&payment_status__in=UNPAID,PARTIALLY_PAID'
     )
     queue = s.client.get(queue_url)
-    assert queue.status_code == 200
+    assert queue.status_code == HTTPStatus.OK
     (row,) = queue.data['results']
     assert row['id'] == str(inv.id) and row['outstanding_balance'] == '60.00'
     assert row['payment_hold'] is None
     replay = s.client.post('/api/v1/payments', payload, format='json')
-    assert replay.status_code == 200 and replay.data['id'] == first.data['id']
+    assert replay.status_code == HTTPStatus.OK and replay.data['id'] == first.data['id']
     changed = payment_payload(inv, '30', payload['idempotency_key'])
-    assert s.client.post('/api/v1/payments', changed, format='json').status_code == 409
+    assert s.client.post('/api/v1/payments', changed, format='json').status_code == HTTPStatus.CONFLICT
     assert Payment.objects.count() == 1
     final = s.client.post('/api/v1/payments', payment_payload(inv, '60'), format='json')
-    assert final.status_code == 201, final.data
+    assert final.status_code == HTTPStatus.CREATED, final.data
     inv.refresh_from_db()
     assert inv.payment_status == 'PAID'
     assert sum(inv.payment_allocations.values_list('amount', flat=True)) == 100
@@ -212,17 +214,19 @@ def test_duplicate_invoice_allocations_are_combined_before_balance_check(workspa
     inv = invoice(s)
     payload = payment_payload(inv, '120')
     payload['allocations'] = [{'invoice': str(inv.id), 'amount': '60'}, {'invoice': str(inv.id), 'amount': '60'}]
-    assert s.client.post('/api/v1/payments', payload, format='json').status_code == 409
+    assert s.client.post('/api/v1/payments', payload, format='json').status_code == HTTPStatus.CONFLICT
     assert not Payment.objects.exists()
 
 
 def test_payment_can_use_exported_invoice_but_not_another_company(workspace):
     s = workspace
     inv = invoice(s, 'EXPORTED')
-    assert s.client.post('/api/v1/payments', payment_payload(inv), format='json').status_code == 201
+    assert s.client.post('/api/v1/payments', payment_payload(inv), format='json').status_code == HTTPStatus.CREATED
     foreign_vendor = Vendor.objects.create(tenant=s.other, name='Other supplier', approved=True)
     foreign = Invoice.objects.create(tenant=s.other, vendor=foreign_vendor, status='PAYMENT_READY', invoice_total=100)
-    assert s.client.post('/api/v1/payments', payment_payload(foreign), format='json').status_code == 400
+    assert (
+        s.client.post('/api/v1/payments', payment_payload(foreign), format='json').status_code == HTTPStatus.BAD_REQUEST
+    )
 
 
 @pytest.mark.parametrize('state', ['APPROVAL_PENDING', 'APPROVED', 'PAYMENT_READY', 'EXPORTED'])
@@ -231,11 +235,11 @@ def test_protected_invoice_cannot_be_edited_deleted_or_reextracted(workspace, st
     inv = invoice(s, state)
     url = f'/api/v1/invoices/{inv.id}/'
     response = s.client.patch(url, {'invoice_total': '1', 'financial_locked_at': None}, format='json')
-    assert response.status_code == 409, response.data
-    assert s.client.delete(url).status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT, response.data
+    assert s.client.delete(url).status_code == HTTPStatus.CONFLICT
     settings.EXTRACTION_PROVIDER = 'test'
-    assert s.client.post(url + 'extract/', {}, format='json').status_code == 409
-    assert s.client.post(url + 'confirm-extraction/', {}, format='json').status_code == 409
+    assert s.client.post(url + 'extract/', {}, format='json').status_code == HTTPStatus.CONFLICT
+    assert s.client.post(url + 'confirm-extraction/', {}, format='json').status_code == HTTPStatus.CONFLICT
     inv.refresh_from_db()
     assert inv.invoice_total == 100 and inv.status == state
 
@@ -247,7 +251,7 @@ def test_financial_lock_survives_status_reset_and_paid_allocations_remain_unchan
     PaymentAllocation.objects.create(tenant=s.tenant, payment=payment, invoice=inv, amount=100)
     Invoice.objects.filter(pk=inv.pk).update(status='REVIEW_REQUIRED')
     response = s.client.patch(f'/api/v1/invoices/{inv.id}/', {'invoice_total': '1'}, format='json')
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     inv.refresh_from_db()
     assert inv.invoice_total == 100 and inv.financial_locked_at
     assert inv.payment_allocations.get().amount == 100
@@ -259,7 +263,7 @@ def test_unposted_invoice_corrections_work_but_payment_flag_is_read_only(workspa
     response = s.client.patch(
         f'/api/v1/invoices/{inv.pk}/', {'supplier_name': 'Corrected', 'payment_status': 'PAID'}, format='json'
     )
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     inv.refresh_from_db()
     assert inv.supplier_name == 'Corrected' and inv.payment_status == 'UNPAID'
 
@@ -268,7 +272,7 @@ def test_fleet_alerts_work_empty_and_populated(workspace):
     from fleet.models import FleetDriver, FleetTrip, FleetVehicle
 
     s = workspace
-    assert s.client.get('/api/v1/fleet/alerts').status_code == 200
+    assert s.client.get('/api/v1/fleet/alerts').status_code == HTTPStatus.OK
     vehicle = FleetVehicle.objects.create(
         tenant=s.tenant, registration_number='KA01AA1000', normalized_registration='KA01AA1000'
     )
@@ -277,7 +281,7 @@ def test_fleet_alerts_work_empty_and_populated(workspace):
         tenant=s.tenant, vehicle=vehicle, driver=driver, trip_number='TRIP-TEST', status='IN_PROGRESS'
     )
     response = s.client.get('/api/v1/fleet/alerts')
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     assert isinstance(response.data['alerts'], list)
 
 
@@ -334,7 +338,6 @@ def test_concurrent_payments_are_serialized_on_postgresql(workspace, monkeypatch
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.skipif(connection.vendor != 'postgresql', reason='Requires PostgreSQL row locks')
 def test_concurrent_invoice_intake_observes_one_shared_quota(workspace):
-    from rest_framework.exceptions import PermissionDenied
 
     s = workspace
     plan = Plan.objects.create(name='Quota one', slug='quota-one', invoice_limit=1)
@@ -373,9 +376,9 @@ def test_trip_actions_and_customer_billing_on_postgresql(workspace):
     driver = FleetDriver.objects.create(tenant=s.tenant, name='Driver')
     unlinked = FleetTrip.objects.create(tenant=s.tenant, vehicle=vehicle, driver=driver, trip_number='UNLINKED')
     response = s.client.post(f'/api/v1/fleet/trips/{unlinked.id}/start', {}, format='json')
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     response = s.client.post('/api/v1/fleet/customer-invoices', {'trip_id': str(unlinked.id)}, format='json')
-    assert response.status_code == 400, response.data
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.data
     customer = FleetCustomer.objects.create(tenant=s.tenant, name='Customer')
     order = TransportOrder.objects.create(
         tenant=s.tenant, customer=customer, order_number='ORDER-TEST', status='DELIVERED', agreed_amount=1000
@@ -391,4 +394,4 @@ def test_trip_actions_and_customer_billing_on_postgresql(workspace):
         status='COMPLETED',
     )
     response = s.client.post('/api/v1/fleet/customer-invoices', {'trip_id': str(trip.id)}, format='json')
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data

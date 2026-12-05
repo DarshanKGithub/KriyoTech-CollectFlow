@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
@@ -10,7 +12,6 @@ from .security import ERPError
 
 @shared_task
 def recover_stalled_jobs():
-    from datetime import timedelta
 
     cutoff = timezone.now() - timedelta(minutes=15)
     ERPSyncRun.objects.filter(status__in=['QUEUED', 'RUNNING'], created_at__lt=cutoff).update(
@@ -28,7 +29,6 @@ def recover_stalled_jobs():
 @shared_task
 def schedule_imports():
     """Opt-in polling only. Outbound accounting writes always need review."""
-    from datetime import timedelta
 
     from .catalog import CATALOG
 

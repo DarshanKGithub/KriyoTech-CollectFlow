@@ -1,4 +1,5 @@
 from datetime import date
+from http import HTTPStatus
 
 import pytest
 from rest_framework.test import APIClient
@@ -86,7 +87,7 @@ def test_transport_booking_to_customer_payment_record(use_contract):
             },
             format='json',
         )
-        assert service.status_code == 201, service.data
+        assert service.status_code == HTTPStatus.CREATED, service.data
     post(path + '/start', {'odometer_start': '1000'}, 200)
     pickup, delivery = trip['stops']
     for stop in (pickup, delivery):
@@ -134,7 +135,7 @@ def test_transport_booking_to_customer_payment_record(use_contract):
             currency='INR',
         )
         options = client.get('/api/v1/fleet/customer-invoices/collection-accounts')
-        assert options.status_code == 200
+        assert options.status_code == HTTPStatus.OK
         assert [str(row['id']) for row in options.data] == [str(account.pk)]
         payment.update(source_account_id=str(account.pk), currency='INR', method='BANK')
     paid = post(invoice_path + '/collections', payment, 201)
@@ -182,7 +183,7 @@ def test_driver_trip_completion_to_salary_settlement_uses_separate_roles():
         response = driver_client.post(
             f'/api/v1/fleet/trips/{trip.id}/{action}', payload, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
         )
-        assert response.status_code == 200, response.data
+        assert response.status_code == HTTPStatus.OK, response.data
     trip.refresh_from_db()
     assert trip.status == FleetTrip.Status.SUBMITTED and trip.odometer_end == 1125
 
@@ -191,7 +192,7 @@ def test_driver_trip_completion_to_salary_settlement_uses_separate_roles():
     approved = approver_client.post(
         f'/api/v1/fleet/trips/{trip.id}/approve', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert approved.status_code == 200, approved.data
+    assert approved.status_code == HTTPStatus.OK, approved.data
     assert approved.data['status'] == FleetTrip.Status.APPROVED
 
     fleet_client = APIClient()
@@ -206,16 +207,16 @@ def test_driver_trip_completion_to_salary_settlement_uses_separate_roles():
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     salary_id = created.data['id']
     submitted = fleet_client.post(
         f'/api/v1/fleet/driver-salaries/{salary_id}/submit', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert submitted.status_code == 200, submitted.data
+    assert submitted.status_code == HTTPStatus.OK, submitted.data
     salary_approved = approver_client.post(
         f'/api/v1/fleet/driver-salaries/{salary_id}/approve', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert salary_approved.status_code == 200, salary_approved.data
+    assert salary_approved.status_code == HTTPStatus.OK, salary_approved.data
 
     finance_client = APIClient()
     finance_client.force_authenticate(user=finance)
@@ -225,6 +226,6 @@ def test_driver_trip_completion_to_salary_settlement_uses_separate_roles():
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert paid.status_code == 201, paid.data
+    assert paid.status_code == HTTPStatus.CREATED, paid.data
     assert paid.data['status'] == DriverSalaryRecord.Status.PAID
     assert DriverSalaryPayment.objects.filter(tenant=tenant, salary_record_id=salary_id).count() == 1

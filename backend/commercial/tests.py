@@ -1,4 +1,5 @@
 from datetime import timedelta
+from http import HTTPStatus
 from uuid import uuid4
 
 import pytest
@@ -43,34 +44,36 @@ def test_pipeline_and_quotation_lifecycle():
     tenant = Tenant.objects.create(name='Commercial test', workspace_key='commercial-test')
     client = workspace_client(tenant, Membership.Role.FLEET)
     lead = client.post(f'{BASE}/leads', {'title': 'Coastal service', 'company_name': 'Harbour & Co'}, format='json')
-    assert lead.status_code == 201, lead.data
+    assert lead.status_code == HTTPStatus.CREATED, lead.data
     lead_url = f'{BASE}/leads/{lead.data["id"]}'
-    assert client.patch(lead_url, {'stage': 'QUALIFIED'}, format='json').status_code == 200
+    assert client.patch(lead_url, {'stage': 'QUALIFIED'}, format='json').status_code == HTTPStatus.OK
     pipeline = client.get(f'{BASE}/leads', {'search': 'Harbour', 'stage': 'QUALIFIED'})
     assert pipeline.data['stage_counts'] == {'QUALIFIED': 1}
     assert pipeline.data['count'] == 1
 
     terms = quote_terms(lead=lead.data['id'], request_id=str(uuid4()))
     quote = client.post(f'{BASE}/quotations', terms, format='json')
-    assert quote.status_code == 201, quote.data
+    assert quote.status_code == HTTPStatus.CREATED, quote.data
     assert quote.data['total'] == '10.30'
     assert quote.data['status'] == 'DRAFT'
     assert client.get(lead_url).data['stage'] == 'PROPOSAL'
     replay = client.post(f'{BASE}/quotations', terms, format='json')
-    assert replay.status_code == 200 and replay.data['id'] == quote.data['id']
+    assert replay.status_code == HTTPStatus.OK and replay.data['id'] == quote.data['id']
 
     quote_url = f'{BASE}/quotations/{quote.data["id"]}'
-    assert client.patch(quote_url, quote_terms(terms='Payment due in 30 days'), format='json').status_code == 200
+    assert (
+        client.patch(quote_url, quote_terms(terms='Payment due in 30 days'), format='json').status_code == HTTPStatus.OK
+    )
     pdf = client.get(f'{quote_url}/pdf')
-    assert pdf.status_code == 200 and b''.join(pdf.streaming_content).startswith(b'%PDF')
+    assert pdf.status_code == HTTPStatus.OK and b''.join(pdf.streaming_content).startswith(b'%PDF')
     transitions = f'{quote_url}/status'
-    assert client.post(transitions, {'status': 'ACCEPTED'}, format='json').status_code == 400
+    assert client.post(transitions, {'status': 'ACCEPTED'}, format='json').status_code == HTTPStatus.BAD_REQUEST
     assert client.post(transitions, {'status': 'SENT'}, format='json').data['sent_at']
-    assert client.patch(quote_url, quote_terms(), format='json').status_code == 400
+    assert client.patch(quote_url, quote_terms(), format='json').status_code == HTTPStatus.BAD_REQUEST
     accepted = client.post(transitions, {'status': 'ACCEPTED'}, format='json')
-    assert accepted.status_code == 200 and accepted.data['decided_at']
+    assert accepted.status_code == HTTPStatus.OK and accepted.data['decided_at']
     assert client.get(lead_url).data['stage'] == 'WON'
-    assert client.patch(lead_url, {'stage': 'LOST'}, format='json').status_code == 400
+    assert client.patch(lead_url, {'stage': 'LOST'}, format='json').status_code == HTTPStatus.BAD_REQUEST
     assert (
         AuditLog.objects.filter(tenant=tenant, object_id=quote.data['id'], action='COMMERCIAL_QUOTATION_STATUS').count()
         == 2
@@ -95,16 +98,23 @@ def test_access_scope_and_expiry():
     )
     client = workspace_client(tenant, Membership.Role.FINANCE, main)
     assert client.get(f'{BASE}/leads').data['count'] == 1
-    assert client.get(f'{BASE}/leads', HTTP_X_BRANCH=str(other.pk)).status_code == 403
-    assert client.post(f'{BASE}/quotations', quote_terms(lead=hidden.pk), format='json').status_code == 404
+    assert client.get(f'{BASE}/leads', HTTP_X_BRANCH=str(other.pk)).status_code == HTTPStatus.FORBIDDEN
+    assert (
+        client.post(f'{BASE}/quotations', quote_terms(lead=hidden.pk), format='json').status_code
+        == HTTPStatus.NOT_FOUND
+    )
     assert client.get(f'{BASE}/quotations', {'status': 'EXPIRED'}).data['results'][0]['status'] == 'EXPIRED'
     quote_url = f'{BASE}/quotations/{expired.pk}'
-    assert client.post(f'{quote_url}/status', {'status': 'ACCEPTED'}, format='json').status_code == 400
+    assert (
+        client.post(f'{quote_url}/status', {'status': 'ACCEPTED'}, format='json').status_code == HTTPStatus.BAD_REQUEST
+    )
     foreign_client = workspace_client(foreign, Membership.Role.OWNER)
-    assert foreign_client.get(f'{quote_url}/pdf').status_code == 404
+    assert foreign_client.get(f'{quote_url}/pdf').status_code == HTTPStatus.NOT_FOUND
     auditor = workspace_client(tenant, Membership.Role.AUDITOR)
-    assert auditor.get(quote_url).status_code == 200
-    assert auditor.post(f'{quote_url}/status', {'status': 'CANCELLED'}, format='json').status_code == 403
+    assert auditor.get(quote_url).status_code == HTTPStatus.OK
+    assert (
+        auditor.post(f'{quote_url}/status', {'status': 'CANCELLED'}, format='json').status_code == HTTPStatus.FORBIDDEN
+    )
 
 
 @pytest.mark.django_db
@@ -115,17 +125,17 @@ def test_accepted_quote_creates_one_order_and_tracks_dispatch_milestones():
     client.credentials(HTTP_X_WORKSPACE=tenant.workspace_key, HTTP_X_BRANCH=str(branch.pk))
     lead = Lead.objects.create(tenant=tenant, branch=branch, title='Coastal freight', company_name='Harbour Logistics')
     quote = client.post(f'{BASE}/quotations', quote_terms(lead=lead.pk), format='json')
-    assert quote.status_code == 201, quote.data
+    assert quote.status_code == HTTPStatus.CREATED, quote.data
     quote_path = f'{BASE}/quotations/{quote.data["id"]}'
     order_path = quote_path + '/order'
     details = {'create_customer': True, 'origin': 'Mumbai', 'destination': 'Pune', 'agreed_amount': '999.00'}
-    assert client.post(order_path, details, format='json').status_code == 400
+    assert client.post(order_path, details, format='json').status_code == HTTPStatus.BAD_REQUEST
     for status in ('SENT', 'ACCEPTED'):
         response = client.post(quote_path + '/status', {'status': status}, format='json')
-        assert response.status_code == 200, response.data
+        assert response.status_code == HTTPStatus.OK, response.data
 
     response = client.post(order_path, details, format='json')
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     order = TransportOrder.objects.get(pk=response.data['id'])
     assert response.data['status'] == 'OPEN'
     assert response.data['agreed_amount'] == quote.data['total']
@@ -133,12 +143,12 @@ def test_accepted_quote_creates_one_order_and_tracks_dispatch_milestones():
     assert order.branch_id == branch.pk == order.customer.branch_id
     assert order.customer.name == lead.company_name
     duplicate = client.post(order_path, {}, format='json')
-    assert duplicate.status_code == 200 and duplicate.data['id'] == response.data['id']
+    assert duplicate.status_code == HTTPStatus.OK and duplicate.data['id'] == response.data['id']
     assert FleetCustomer.objects.filter(tenant=tenant).count() == 1
 
     main = tenant.branches.get(is_default=True)
     other_branch = workspace_client(tenant, Membership.Role.FLEET, main)
-    assert other_branch.post(order_path, details, format='json').status_code == 404
+    assert other_branch.post(order_path, details, format='json').status_code == HTTPStatus.NOT_FOUND
     assert other_branch.get('/api/v1/fleet/orders').data == []
     assert other_branch.get('/api/v1/fleet/customers').data == []
 
@@ -156,18 +166,18 @@ def test_accepted_quote_creates_one_order_and_tracks_dispatch_milestones():
         },
         format='json',
     )
-    assert trip.status_code == 201, trip.data
+    assert trip.status_code == HTTPStatus.CREATED, trip.data
     trip_id = trip.data['id']
     trip_path = f'/api/v1/fleet/trips/{trip_id}'
 
     def assert_status(expected):
         listing = client.get('/api/v1/fleet/orders', {'status': expected})
-        assert listing.status_code == 200, listing.data
+        assert listing.status_code == HTTPStatus.OK, listing.data
         assert [(row['id'], row['status']) for row in listing.data] == [(str(order.pk), expected)]
 
     assert_status('ASSIGNED')
     started = client.post(trip_path + '/start', {}, format='json')
-    assert started.status_code == 200, started.data
+    assert started.status_code == HTTPStatus.OK, started.data
     pickup, delivery = FleetTripStop.objects.filter(trip_id=trip_id).order_by('sequence')
     for stop, action, expected in [
         (pickup, 'arrive', 'LOADING'),
@@ -176,7 +186,7 @@ def test_accepted_quote_creates_one_order_and_tracks_dispatch_milestones():
         (delivery, 'complete', 'DELIVERED'),
     ]:
         update = client.post(f'{trip_path}/stops/{stop.pk}/{action}', {}, format='json')
-        assert update.status_code == 200, update.data
+        assert update.status_code == HTTPStatus.OK, update.data
         assert_status(expected)
     linked = client.get(quote_path).data['transport_order']
     assert linked['id'] == order.pk and linked['status'] == 'DELIVERED'

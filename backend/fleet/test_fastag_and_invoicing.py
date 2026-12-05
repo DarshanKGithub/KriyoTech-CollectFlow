@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from django.utils import timezone
@@ -132,7 +133,7 @@ def test_customer_invoice_pdf_and_credit_notes():
 
     # 1. Download PDF
     pdf_res = client.get(f'/api/v1/fleet/customer-invoices/{invoice.id}/pdf')
-    assert pdf_res.status_code == 200
+    assert pdf_res.status_code == HTTPStatus.OK
     assert pdf_res['Content-Type'] == 'application/pdf'
     assert pdf_res.content.startswith(b'%PDF')
 
@@ -142,7 +143,7 @@ def test_customer_invoice_pdf_and_credit_notes():
         {'amount': '2000.00', 'reason': 'Shortage claim approved for missing carton.'},
         format='json',
     )
-    assert cn_res.status_code == 201, cn_res.data
+    assert cn_res.status_code == HTTPStatus.CREATED, cn_res.data
     assert cn_res.data['credit_notes_total'] == '2000.00'
     assert cn_res.data['outstanding_amount'] == '23000.00'
     assert TransportCreditNote.objects.filter(invoice=invoice).count() == 1
@@ -150,6 +151,6 @@ def test_customer_invoice_pdf_and_credit_notes():
 
     # 3. List Credit Notes
     list_res = client.get(f'/api/v1/fleet/customer-invoices/{invoice.id}/credit-notes')
-    assert list_res.status_code == 200
+    assert list_res.status_code == HTTPStatus.OK
     assert len(list_res.data) == 1
     assert list_res.data[0]['amount'] == '2000.00'

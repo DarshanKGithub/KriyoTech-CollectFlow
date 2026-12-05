@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 import pytest
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
@@ -14,7 +16,7 @@ def test_refresh_extends_session_and_rotates_refresh_token():
     client = APIClient()
 
     refreshed = client.post('/api/v1/auth/refresh', {'refresh': original_refresh}, format='json')
-    assert refreshed.status_code == 200, refreshed.data
+    assert refreshed.status_code == HTTPStatus.OK, refreshed.data
     assert 'access' in refreshed.data and 'refresh' in refreshed.data
     assert refreshed.data['refresh'] != original_refresh
 
@@ -24,4 +26,4 @@ def test_refresh_extends_session_and_rotates_refresh_token():
     assert rotated_refresh['exp'] - rotated_refresh['iat'] == 14 * 24 * 60 * 60
 
     reused = client.post('/api/v1/auth/refresh', {'refresh': original_refresh}, format='json')
-    assert reused.status_code == 401
+    assert reused.status_code == HTTPStatus.UNAUTHORIZED

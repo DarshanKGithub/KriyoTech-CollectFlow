@@ -1,5 +1,15 @@
-from datetime import timedelta
+import base64
+import csv
+import hashlib
+import hmac
+import io
+import json
+import uuid
+from datetime import date, timedelta
 from decimal import Decimal
+from http import HTTPStatus
+from io import BytesIO, StringIO
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -61,7 +71,7 @@ def test_tax_review_scoped_and_audited(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     review = TaxReview.objects.get(invoice=invoice)
     assert review.reviewed_by == user and review.gstin_valid_format is True
     denied = client.patch(
@@ -70,7 +80,7 @@ def test_tax_review_scoped_and_audited(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert denied.status_code == 404
+    assert denied.status_code == HTTPStatus.NOT_FOUND
     assert AuditLog.objects.filter(tenant=tenant, action='TAX_REVIEW_UPDATED').count() == 1
 
 
@@ -80,7 +90,7 @@ def test_workspace_login_discovers_companies_and_self_signup_is_disabled(finance
     other = Tenant.objects.create(name='Second company', workspace_key='second-company')
     Membership.objects.create(tenant=other, user=user, role='AUDITOR')
     workspaces = client.get('/api/v1/auth/workspaces')
-    assert workspaces.status_code == 200
+    assert workspaces.status_code == HTTPStatus.OK
     assert {row['workspace_key'] for row in workspaces.data} == {tenant.workspace_key, other.workspace_key}
     assert (
         client.post(
@@ -88,7 +98,7 @@ def test_workspace_login_discovers_companies_and_self_signup_is_disabled(finance
             {'company_name': 'Self Signup', 'email': 'new@p3.test', 'password': 'a-secure-password'},
             format='json',
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
 
 
@@ -105,7 +115,7 @@ def test_branch_creation_assignment_and_tenant_isolation(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert branch_response.status_code == 201, branch_response.data
+    assert branch_response.status_code == HTTPStatus.CREATED, branch_response.data
     branch = Branch.objects.get(id=branch_response.data['id'])
     member = User.objects.create_user(
         username='branch-user@p3.test', email='branch-user@p3.test', password='example-pass'
@@ -117,7 +127,7 @@ def test_branch_creation_assignment_and_tenant_isolation(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert assigned.status_code == 200 and assigned.data['assigned'] is True
+    assert assigned.status_code == HTTPStatus.OK and assigned.data['assigned'] is True
     assert BranchMembership.objects.get(membership=membership, branch=branch, is_active=True)
     outsider = Tenant.objects.create(name='Branch outsider', workspace_key='branch-outsider')
     hidden_branch = Branch.objects.get(tenant=outsider, is_default=True)
@@ -127,11 +137,11 @@ def test_branch_creation_assignment_and_tenant_isolation(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert denied.status_code == 404
+    assert denied.status_code == HTTPStatus.NOT_FOUND
     with pytest.raises(ValidationError):
         BranchMembership.objects.create(membership=membership, branch=hidden_branch)
     listed = client.get('/api/v1/branches', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert listed.status_code == 200 and any(row['id'] == str(branch.id) for row in listed.data['branches'])
+    assert listed.status_code == HTTPStatus.OK and any(row['id'] == str(branch.id) for row in listed.data['branches'])
 
 
 @pytest.mark.django_db
@@ -154,7 +164,7 @@ def test_bank_csv_import_is_atomic_idempotent_and_manually_reconciled(finance_cl
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     tx = BankTransaction.objects.get(tenant=tenant)
     assert tx.status == 'UNMATCHED' and tx.amount == Decimal('-125.00')
     repeated = SimpleUploadedFile('statement.csv', content, content_type='text/csv')
@@ -164,7 +174,7 @@ def test_bank_csv_import_is_atomic_idempotent_and_manually_reconciled(finance_cl
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert again.status_code == 200 and again.data['duplicate_import'] is True
+    assert again.status_code == HTTPStatus.OK and again.data['duplicate_import'] is True
     vendor = Vendor.objects.create(tenant=tenant, name='Supplier', approved=True)
     payment = Payment.objects.create(
         tenant=tenant,
@@ -184,7 +194,7 @@ def test_bank_csv_import_is_atomic_idempotent_and_manually_reconciled(finance_cl
     suggestions = client.get(
         f'/api/v1/bank-reconciliation?suggestions_for={tx.id}', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert suggestions.status_code == 200 and len(suggestions.data['suggestions']) == 1
+    assert suggestions.status_code == HTTPStatus.OK and len(suggestions.data['suggestions']) == 1
     assert suggestions.data['suggestions'][0]['payment_id'] == str(payment.id)
     assert suggestions.data['suggestions'][0]['confidence'] == 'HIGH'
     assert BankTransaction.objects.get(id=tx.id).status == 'UNMATCHED'
@@ -194,14 +204,14 @@ def test_bank_csv_import_is_atomic_idempotent_and_manually_reconciled(finance_cl
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert matched.status_code == 200 and matched.data['status'] == 'MATCHED'
+    assert matched.status_code == HTTPStatus.OK and matched.data['status'] == 'MATCHED'
     confirmed = client.patch(
         '/api/v1/bank-reconciliation',
         {'transaction_id': str(tx.id), 'action': 'reconcile'},
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert confirmed.status_code == 200 and confirmed.data['status'] == 'RECONCILED'
+    assert confirmed.status_code == HTTPStatus.OK and confirmed.data['status'] == 'RECONCILED'
 
 
 @pytest.mark.django_db
@@ -212,7 +222,7 @@ def test_invalid_bank_csv_does_not_create_partial_statement(finance_client):
     response = client.post(
         '/api/v1/bank-reconciliation', {'file': upload}, format='multipart', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert tenant.bankstatement_set.count() == 0
 
 
@@ -229,13 +239,13 @@ def test_test_bank_feed_is_labeled_idempotent_and_finance_only(finance_client, m
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert first.status_code == 201, first.data
+    assert first.status_code == HTTPStatus.CREATED, first.data
     statement = BankStatement.objects.get(pk=first.data['id'])
     assert statement.is_test_data is True
     assert statement.provenance_note.startswith('SIMULATED TEST BANK DATA')
     assert statement.transactions.count() == 4
     rows = finance_client.get('/api/v1/bank-reconciliation', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert rows.status_code == 200
+    assert rows.status_code == HTTPStatus.OK
     assert all(row['is_test_data'] is True for row in rows.data['transactions'])
     again = finance_client.post(
         '/api/v1/bank-reconciliation',
@@ -243,7 +253,7 @@ def test_test_bank_feed_is_labeled_idempotent_and_finance_only(finance_client, m
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert again.status_code == 200 and again.data['duplicate_import'] is True
+    assert again.status_code == HTTPStatus.OK and again.data['duplicate_import'] is True
     assert BankStatement.objects.filter(tenant=tenant, is_test_data=True).count() == 1
     assert AuditLog.objects.filter(tenant=tenant, action='TEST_BANK_FEED_GENERATED').count() == 1
 
@@ -254,7 +264,7 @@ def test_test_bank_feed_is_labeled_idempotent_and_finance_only(finance_client, m
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert denied.status_code == 403
+    assert denied.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
@@ -289,7 +299,7 @@ def test_reconciliation_role_matrix_and_branch_scope(finance_client, monkeypatch
             format='json',
             HTTP_X_WORKSPACE=tenant.workspace_key,
         )
-        assert (write.status_code in {200, 201}) if can_write else (write.status_code == 403), role
+        assert (write.status_code in {200, 201}) if can_write else (write.status_code == HTTPStatus.FORBIDDEN), role
 
     finance_member = Membership.objects.get(tenant=tenant, user__email='finance@p3.test')
     branch, _ = Branch.objects.get_or_create(
@@ -300,12 +310,15 @@ def test_reconciliation_role_matrix_and_branch_scope(finance_client, monkeypatch
     finance_member.save(update_fields=['branch_scope_enabled'])
     finance_client = APIClient()
     finance_client.force_authenticate(user=finance_member.user)
-    assert finance_client.get('/api/v1/bank-reconciliation', HTTP_X_WORKSPACE=tenant.workspace_key).status_code == 403
+    assert (
+        finance_client.get('/api/v1/bank-reconciliation', HTTP_X_WORKSPACE=tenant.workspace_key).status_code
+        == HTTPStatus.FORBIDDEN
+    )
     scoped_invoices = finance_client.get('/api/v1/invoices/', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert scoped_invoices.status_code == 200
+    assert scoped_invoices.status_code == HTTPStatus.OK
     assert scoped_invoices.data['results'] == []
     assigned_branches = finance_client.get('/api/v1/branches', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert assigned_branches.status_code == 200
+    assert assigned_branches.status_code == HTTPStatus.OK
     assert [row['id'] for row in assigned_branches.data['branches']] == [str(branch.id)]
 
 
@@ -340,7 +353,6 @@ def test_daily_digest_is_deduplicated_and_role_scoped(finance_client):
 
 @pytest.mark.django_db
 def test_bank_reconciliation_matches_customer_collections_and_driver_payments(finance_client):
-    from datetime import date
 
     from fleet.models import (
         DriverSalaryPayment,
@@ -443,7 +455,7 @@ def test_bank_reconciliation_matches_customer_collections_and_driver_payments(fi
         suggestions = client.get(
             f'/api/v1/bank-reconciliation?suggestions_for={tx.id}', HTTP_X_WORKSPACE=tenant.workspace_key
         )
-        assert suggestions.status_code == 200, suggestions.data
+        assert suggestions.status_code == HTTPStatus.OK, suggestions.data
         assert any(
             row['target_type'] == target_type and row['target_id'] == str(target.id)
             for row in suggestions.data['suggestions']
@@ -454,19 +466,18 @@ def test_bank_reconciliation_matches_customer_collections_and_driver_payments(fi
             format='json',
             HTTP_X_WORKSPACE=tenant.workspace_key,
         )
-        assert matched.status_code == 200 and matched.data['status'] == 'MATCHED', matched.data
+        assert matched.status_code == HTTPStatus.OK and matched.data['status'] == 'MATCHED', matched.data
         reconciled = client.patch(
             '/api/v1/bank-reconciliation',
             {'transaction_id': str(tx.id), 'action': 'reconcile'},
             format='json',
             HTTP_X_WORKSPACE=tenant.workspace_key,
         )
-        assert reconciled.status_code == 200 and reconciled.data['status'] == 'RECONCILED', reconciled.data
+        assert reconciled.status_code == HTTPStatus.OK and reconciled.data['status'] == 'RECONCILED', reconciled.data
 
 
 @pytest.mark.django_db
 def test_fleet_role_cannot_disburse_salary_or_approve_salary(finance_client):
-    from datetime import date
 
     from fleet.models import DriverSalaryRecord, FleetDriver
 
@@ -495,8 +506,8 @@ def test_fleet_role_cannot_disburse_salary_or_approve_salary(finance_client):
     approve = fleet_client.post(
         f'/api/v1/fleet/driver-salaries/{record.id}/approve', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert pay.status_code == 403
-    assert approve.status_code == 403
+    assert pay.status_code == HTTPStatus.FORBIDDEN
+    assert approve.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
@@ -518,7 +529,7 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     po = PurchaseOrder.objects.get(id=created.data['id'])
     submitted = buyer_client.patch(
         '/api/v1/purchase-orders',
@@ -526,14 +537,14 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert submitted.status_code == 200 and submitted.data['status'] == 'PENDING_APPROVAL'
+    assert submitted.status_code == HTTPStatus.OK and submitted.data['status'] == 'PENDING_APPROVAL'
     approved = client.patch(
         '/api/v1/purchase-orders',
         {'purchase_order_id': str(po.id), 'action': 'approve'},
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert approved.status_code == 200 and approved.data['status'] == 'APPROVED'
+    assert approved.status_code == HTTPStatus.OK and approved.data['status'] == 'APPROVED'
     line = PurchaseOrderLine.objects.get(purchase_order=po)
     received = client.post(
         '/api/v1/grns',
@@ -546,7 +557,7 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert received.status_code == 201, received.data
+    assert received.status_code == HTTPStatus.CREATED, received.data
     grn = GRN.objects.get(id=received.data['id'])
     assert grn.quality_status == 'PENDING' and grn.lines.get().quantity_received == Decimal('8')
     quality = client.patch(
@@ -555,7 +566,7 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert quality.status_code == 200 and quality.data['quality_status'] == 'PARTIAL'
+    assert quality.status_code == HTTPStatus.OK and quality.data['quality_status'] == 'PARTIAL'
     second = client.post(
         '/api/v1/grns',
         {
@@ -567,7 +578,7 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert second.status_code == 201
+    assert second.status_code == HTTPStatus.CREATED
     over_receipt = client.post(
         '/api/v1/grns',
         {
@@ -579,14 +590,17 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert over_receipt.status_code == 409 and over_receipt.data['error']['code'] == 'RECEIPT_LIMIT_EXCEEDED'
+    assert (
+        over_receipt.status_code == HTTPStatus.CONFLICT
+        and over_receipt.data['error']['code'] == 'RECEIPT_LIMIT_EXCEEDED'
+    )
     control = client.patch(
         '/api/v1/matching/settings',
         {'over_receipt_tolerance_percent': '10'},
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert control.status_code == 200
+    assert control.status_code == HTTPStatus.OK
     within_tolerance = client.post(
         '/api/v1/grns',
         {
@@ -598,7 +612,7 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert within_tolerance.status_code == 201
+    assert within_tolerance.status_code == HTTPStatus.CREATED
     outside_tolerance = client.post(
         '/api/v1/grns',
         {
@@ -610,7 +624,7 @@ def test_purchase_order_approval_and_quality_tracked_receipt(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert outside_tolerance.status_code == 409
+    assert outside_tolerance.status_code == HTTPStatus.CONFLICT
 
 
 @pytest.mark.django_db
@@ -637,7 +651,7 @@ def test_purchase_order_draft_edits_are_versioned_and_tenant_scoped(finance_clie
         ],
     }
     created = client.post('/api/v1/purchase-orders', base, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert created.status_code == 201
+    assert created.status_code == HTTPStatus.CREATED
     po = PurchaseOrder.objects.get(id=created.data['id'])
     from procurement.models import PurchaseOrderRevision
 
@@ -661,9 +675,9 @@ def test_purchase_order_draft_edits_are_versioned_and_tenant_scoped(finance_clie
         ],
     }
     edited = client.patch('/api/v1/purchase-orders', updated, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert edited.status_code == 200 and edited.data['revision'] == 2
+    assert edited.status_code == HTTPStatus.OK and edited.data['revision'] == 2
     history = client.get(f'/api/v1/purchase-orders/{po.id}/revisions', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert history.status_code == 200 and [row['revision'] for row in history.data] == [2, 1]
+    assert history.status_code == HTTPStatus.OK and [row['revision'] for row in history.data] == [2, 1]
     assert history.data[1]['snapshot']['vendor_name'] == 'Original vendor'
     assert history.data[0]['snapshot']['vendor_name'] == 'Replacement vendor'
     assert len(history.data[0]['snapshot']['lines']) == 2
@@ -675,16 +689,16 @@ def test_purchase_order_draft_edits_are_versioned_and_tenant_scoped(finance_clie
     denied = client.patch(
         '/api/v1/purchase-orders', cross_tenant_vendor, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert denied.status_code == 404
+    assert denied.status_code == HTTPStatus.NOT_FOUND
     submitted = client.patch(
         '/api/v1/purchase-orders',
         {'purchase_order_id': str(po.id), 'action': 'submit'},
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert submitted.status_code == 200
+    assert submitted.status_code == HTTPStatus.OK
     locked = client.patch('/api/v1/purchase-orders', updated, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert locked.status_code == 409
+    assert locked.status_code == HTTPStatus.CONFLICT
     po.refresh_from_db()
     assert po.revision == 2 and po.vendor_id == replacement_vendor.id
 
@@ -701,7 +715,7 @@ def test_purchase_order_csv_import_creates_revision_history(finance_client):
     created = client.post(
         '/api/v1/purchase-orders/import', {'file': first}, format='multipart', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert created.status_code == 200 and created.data['accepted_rows'] == 1
+    assert created.status_code == HTTPStatus.OK and created.data['accepted_rows'] == 1
     po = PurchaseOrder.objects.get(tenant=tenant, number='PO-CSV-V1')
     second = SimpleUploadedFile(
         'purchase-orders.csv',
@@ -711,7 +725,7 @@ def test_purchase_order_csv_import_creates_revision_history(finance_client):
     updated = client.post(
         '/api/v1/purchase-orders/import', {'file': second}, format='multipart', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert updated.status_code == 200 and updated.data['accepted_rows'] == 1
+    assert updated.status_code == HTTPStatus.OK and updated.data['accepted_rows'] == 1
     history = client.get(f'/api/v1/purchase-orders/{po.id}/revisions', HTTP_X_WORKSPACE=tenant.workspace_key)
     assert [item['revision'] for item in history.data] == [2, 1]
     assert history.data[1]['snapshot']['lines'][0]['description'] == 'Imported part'
@@ -731,7 +745,7 @@ def test_purchase_order_import_preview_rolls_back_and_reimport_is_idempotent(fin
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert preview.status_code == 200 and preview.data['accepted_rows'] == 1
+    assert preview.status_code == HTTPStatus.OK and preview.data['accepted_rows'] == 1
     assert preview.data['preview'] is True
     assert not PurchaseOrder.objects.filter(tenant=tenant, number='PO-PREVIEW').exists()
     assert not PurchaseOrderRevision.objects.filter(tenant=tenant).exists()
@@ -742,7 +756,7 @@ def test_purchase_order_import_preview_rolls_back_and_reimport_is_idempotent(fin
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert committed.status_code == 200 and committed.data['accepted_rows'] == 1
+    assert committed.status_code == HTTPStatus.OK and committed.data['accepted_rows'] == 1
     po = PurchaseOrder.objects.get(tenant=tenant, number='PO-PREVIEW')
     initial_revision = po.revision
     revision_count = PurchaseOrderRevision.objects.filter(purchase_order=po).count()
@@ -754,7 +768,7 @@ def test_purchase_order_import_preview_rolls_back_and_reimport_is_idempotent(fin
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
     po.refresh_from_db()
-    assert retried.status_code == 200 and retried.data['accepted_rows'] == 1
+    assert retried.status_code == HTTPStatus.OK and retried.data['accepted_rows'] == 1
     assert po.revision == initial_revision
     assert PurchaseOrderRevision.objects.filter(purchase_order=po).count() == revision_count
 
@@ -769,7 +783,7 @@ def test_import_preview_returns_row_data_and_error_for_correction_file(finance_c
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert response.status_code == 207
+    assert response.status_code == HTTPStatus.MULTI_STATUS
     assert response.data['accepted_rows'] == 0 and response.data['rejected_rows'] == 1
     assert response.data['correction_rows'][0]['po_number'] == 'PO-MISSING'
     assert 'import_error' in response.data['correction_rows'][0]
@@ -795,7 +809,7 @@ def test_grn_csv_import_cannot_exceed_cumulative_po_line_balance(finance_client)
     accepted = client.post(
         '/api/v1/grns/import', {'file': first}, format='multipart', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert accepted.status_code == 200 and accepted.data['accepted_rows'] == 1
+    assert accepted.status_code == HTTPStatus.OK and accepted.data['accepted_rows'] == 1
     second = SimpleUploadedFile(
         'second.csv',
         b'po_number,grn_number,po_line_no,quantity_received\nPO-IMPORT-BALANCE,GRN-IMPORT-2,1,3\n',
@@ -804,7 +818,7 @@ def test_grn_csv_import_cannot_exceed_cumulative_po_line_balance(finance_client)
     rejected = client.post(
         '/api/v1/grns/import', {'file': second}, format='multipart', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert rejected.status_code == 207 and rejected.data['accepted_rows'] == 0
+    assert rejected.status_code == HTTPStatus.MULTI_STATUS and rejected.data['accepted_rows'] == 0
     assert 'remaining receivable quantity of 2' in rejected.data['errors'][0]['message']
     assert GRNLine.objects.filter(tenant=tenant, purchase_order_line=line).count() == 1
 
@@ -829,7 +843,7 @@ def test_grn_import_preview_does_not_save_and_retry_updates_same_receipt(finance
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert preview.status_code == 200 and preview.data['accepted_rows'] == 1
+    assert preview.status_code == HTTPStatus.OK and preview.data['accepted_rows'] == 1
     assert not GRN.objects.filter(tenant=tenant).exists()
     assert not GRNLine.objects.filter(tenant=tenant).exists()
 
@@ -845,14 +859,13 @@ def test_grn_import_preview_does_not_save_and_retry_updates_same_receipt(finance
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert first.status_code == 200 and retry.status_code == 200
+    assert first.status_code == HTTPStatus.OK and retry.status_code == HTTPStatus.OK
     assert GRN.objects.filter(tenant=tenant).count() == 1
     assert GRNLine.objects.get(tenant=tenant, purchase_order_line=line).quantity_received == Decimal('8')
 
 
 @pytest.mark.django_db
 def test_vendor_portal_invite_upload_and_supplier_question_are_vendor_scoped(finance_client):
-    import hashlib
 
     from documents.models import Document
     from invoices.models import Invoice
@@ -866,7 +879,7 @@ def test_vendor_portal_invite_upload_and_supplier_question_are_vendor_scoped(fin
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert created.status_code == 201
+    assert created.status_code == HTTPStatus.CREATED
     token = created.data['token']
     invite = VendorPortalInvite.objects.get(id=created.data['id'])
     assert invite.token_hash == hashlib.sha256(token.encode()).hexdigest()
@@ -878,7 +891,7 @@ def test_vendor_portal_invite_upload_and_supplier_question_are_vendor_scoped(fin
         {'file': upload, 'invoice_number': 'VEND-100', 'invoice_date': '2026-10-18', 'invoice_total': '420.50'},
         format='multipart',
     )
-    assert submitted.status_code == 201, submitted.data
+    assert submitted.status_code == HTTPStatus.CREATED, submitted.data
     invoice = Invoice.objects.get(id=submitted.data['invoice_id'])
     assert (
         invoice.vendor_id == vendor.id and invoice.source_channel == 'VENDOR_PORTAL' and invoice.uploaded_by_id is None
@@ -888,21 +901,20 @@ def test_vendor_portal_invite_upload_and_supplier_question_are_vendor_scoped(fin
         {'action': 'message', 'invoice_id': str(invoice.id), 'body': 'Can you confirm receipt?'},
         format='json',
     )
-    assert question.status_code == 201
+    assert question.status_code == HTTPStatus.CREATED
     private = Invoice.objects.create(tenant=tenant, vendor=other_vendor, invoice_number='OTHER-1')
     cross_vendor_message = public.post(
         f'/api/v1/vendor-portal/access/{token}',
         {'action': 'message', 'invoice_id': str(private.id), 'body': 'Not mine'},
         format='json',
     )
-    assert cross_vendor_message.status_code == 400
+    assert cross_vendor_message.status_code == HTTPStatus.BAD_REQUEST
     assert Document.objects.filter(tenant=tenant).count() == 1
     assert VendorPortalInvite.objects.get(id=invite.id).created_by_id == user.id
 
 
 @pytest.mark.django_db
 def test_vendor_portal_rejects_expired_or_revoked_tokens(finance_client):
-    import hashlib
 
     tenant, _, _ = finance_client
     vendor = Vendor.objects.create(tenant=tenant, name='Expired portal vendor')
@@ -914,7 +926,7 @@ def test_vendor_portal_rejects_expired_or_revoked_tokens(finance_client):
     )
     client = APIClient()
     expired = client.get('/api/v1/vendor-portal/access/expired-token')
-    assert expired.status_code == 404
+    assert expired.status_code == HTTPStatus.NOT_FOUND
 
 
 @pytest.mark.django_db
@@ -925,7 +937,7 @@ def test_workspace_directory_only_lists_active_user_memberships(finance_client):
     inactive = Tenant.objects.create(name='Inactive Company', workspace_key='inactive-company-p3')
     Membership.objects.create(tenant=inactive, user=user, role='FINANCE', is_active=False)
     response = client.get('/api/v1/auth/workspaces', HTTP_X_WORKSPACE='nonexistent')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert {row['workspace_key'] for row in response.data} == {tenant.workspace_key, second.workspace_key}
 
 
@@ -946,7 +958,7 @@ def test_ai_review_requires_workspace_enablement_and_human_review(monkeypatch, f
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert off.status_code == 409
+    assert off.status_code == HTTPStatus.CONFLICT
     tenant.settings = {'ai_review_enabled': True, 'ai_review_provider': 'nvidia'}
     tenant.save(update_fields=['settings'])
     monkeypatch.setattr(
@@ -967,14 +979,14 @@ def test_ai_review_requires_workspace_enablement_and_human_review(monkeypatch, f
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert unconfirmed.status_code == 400
+    assert unconfirmed.status_code == HTTPStatus.BAD_REQUEST
     result = client.post(
         path,
         {'invoice_id': str(invoice.id), 'confirm_external_processing': True},
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert result.status_code == 201 and len(result.data['suggestions']) == 1
+    assert result.status_code == HTTPStatus.CREATED and len(result.data['suggestions']) == 1
     suggestion = AIReviewSuggestion.objects.get(tenant=tenant)
     reviewed = client.patch(
         path,
@@ -982,7 +994,7 @@ def test_ai_review_requires_workspace_enablement_and_human_review(monkeypatch, f
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert reviewed.status_code == 200 and reviewed.data['status'] == 'ACCEPTED'
+    assert reviewed.status_code == HTTPStatus.OK and reviewed.data['status'] == 'ACCEPTED'
     invoice.refresh_from_db()
     assert invoice.status == Invoice.Status.APPROVAL_PENDING
     assert AuditLog.objects.filter(tenant=tenant, action='AI_SUGGESTION_ACCEPTED').count() == 1
@@ -994,17 +1006,16 @@ def test_ai_review_workspace_enablement_is_owner_only(monkeypatch, finance_clien
     response = client.patch(
         '/api/v1/ai-review/settings', {'enabled': True}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert response.status_code == 403
+    assert response.status_code == HTTPStatus.FORBIDDEN
     user.memberships.filter(tenant=tenant).update(role='OWNER')
     monkeypatch.setenv('NVIDIA_API_KEY', 'test-only')
     enabled = client.patch(
         '/api/v1/ai-review/settings', {'enabled': True}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert enabled.status_code == 200 and enabled.data['enabled'] is True
+    assert enabled.status_code == HTTPStatus.OK and enabled.data['enabled'] is True
 
 
 def test_nvidia_ai_review_uses_structured_output_and_api_key_header(monkeypatch):
-    import json
 
     from phase3 import views
 
@@ -1049,12 +1060,12 @@ def test_ai_review_provider_is_owner_configurable_and_requires_selected_key(monk
     unavailable = client.patch(
         '/api/v1/ai-review/settings', {'enabled': True}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert unavailable.status_code == 409 and 'NVIDIA_API_KEY' in unavailable.data['error']
+    assert unavailable.status_code == HTTPStatus.CONFLICT and 'NVIDIA_API_KEY' in unavailable.data['error']
     monkeypatch.setenv('NVIDIA_API_KEY', 'unit-test-nvidia-key')
     selected = client.patch(
         '/api/v1/ai-review/settings', {'enabled': True}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert selected.status_code == 200 and selected.data == {'enabled': True, 'provider': 'nvidia'}
+    assert selected.status_code == HTTPStatus.OK and selected.data == {'enabled': True, 'provider': 'nvidia'}
     status = client.get('/api/v1/ai-review/settings', HTTP_X_WORKSPACE=tenant.workspace_key)
     assert status.data['provider_configured'] is True and status.data['model']
     assert status.data['providers']['nvidia']['configured'] is True
@@ -1070,20 +1081,19 @@ def test_api_key_is_hashed_tenant_scoped_and_revocable(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert created.status_code == 201
+    assert created.status_code == HTTPStatus.CREATED
     key = TenantAPIKey.objects.get(id=created.data['id'])
     assert key.secret_hash != created.data['token'] and key.prefix in created.data['token']
     Invoice.objects.create(tenant=tenant, invoice_number='EXTERNAL-1', invoice_total='50')
     external = APIClient().get('/api/v1/external/invoices', HTTP_AUTHORIZATION=f'Bearer {created.data["token"]}')
-    assert external.status_code == 200 and len(external.data['results']) == 1
+    assert external.status_code == HTTPStatus.OK and len(external.data['results']) == 1
     client.patch(f'/api/v1/api-keys/{key.id}', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
     denied = APIClient().get('/api/v1/external/invoices', HTTP_AUTHORIZATION=f'Bearer {created.data["token"]}')
-    assert denied.status_code == 401
+    assert denied.status_code == HTTPStatus.UNAUTHORIZED
 
 
 @pytest.mark.django_db
 def test_existing_api_keys_and_vendor_links_follow_workspace_lifecycle_and_branch_scope(finance_client):
-    import hashlib
 
     tenant, user, client = finance_client
     Membership.objects.filter(tenant=tenant, user=user).update(role='OWNER')
@@ -1093,7 +1103,7 @@ def test_existing_api_keys_and_vendor_links_follow_workspace_lifecycle_and_branc
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert key_response.status_code == 201
+    assert key_response.status_code == HTTPStatus.CREATED
     key = TenantAPIKey.objects.get(id=key_response.data['id'])
     invoice = Invoice.objects.create(tenant=tenant, invoice_number='LIFECYCLE-1', invoice_total='15')
     plan = Plan.objects.create(name='Lifecycle plan', slug='lifecycle-plan')
@@ -1110,20 +1120,20 @@ def test_existing_api_keys_and_vendor_links_follow_workspace_lifecycle_and_branc
     )
     external = APIClient()
     headers = {'HTTP_AUTHORIZATION': f'Bearer {key_response.data["token"]}'}
-    assert external.get('/api/v1/external/invoices', **headers).status_code == 200
+    assert external.get('/api/v1/external/invoices', **headers).status_code == HTTPStatus.OK
     public = APIClient()
     path = f'/api/v1/vendor-portal/access/{token}'
-    assert public.get(path).status_code == 200
+    assert public.get(path).status_code == HTTPStatus.OK
 
     subscription.status = Subscription.Status.SUSPENDED
     subscription.save(update_fields=['status'])
-    assert external.get('/api/v1/external/invoices', **headers).status_code == 403
-    assert public.get(path).status_code == 404
+    assert external.get('/api/v1/external/invoices', **headers).status_code == HTTPStatus.FORBIDDEN
+    assert public.get(path).status_code == HTTPStatus.NOT_FOUND
     assert (
         public.post(
             path, {'action': 'message', 'invoice_id': str(invoice.id), 'body': 'Suspended update'}, format='json'
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
     tenant.invoice_intake_token = 'intake-lifecycle-token'
     tenant.save(update_fields=['invoice_intake_token'])
@@ -1133,21 +1143,21 @@ def test_existing_api_keys_and_vendor_links_follow_workspace_lifecycle_and_branc
         format='json',
         HTTP_X_INVOICE_INTAKE_TOKEN=tenant.invoice_intake_token,
     )
-    assert intake.status_code == 403
+    assert intake.status_code == HTTPStatus.FORBIDDEN
     membership = Membership.objects.get(tenant=tenant, user=user)
     membership.branch_scope_enabled = True
     membership.save(update_fields=['branch_scope_enabled'])
     subscription.status = Subscription.Status.ACTIVE
     subscription.save(update_fields=['status'])
-    assert external.get('/api/v1/external/invoices', **headers).status_code == 403
+    assert external.get('/api/v1/external/invoices', **headers).status_code == HTTPStatus.FORBIDDEN
 
     membership.branch_scope_enabled = False
     membership.save(update_fields=['branch_scope_enabled'])
     tenant.is_deleted = True
     tenant.save(update_fields=['is_deleted'])
-    assert external.get('/api/v1/external/invoices', **headers).status_code == 403
-    assert public.get(path).status_code == 404
-    assert client.get('/api/v1/auth/me', HTTP_X_WORKSPACE=tenant.workspace_key).status_code == 403
+    assert external.get('/api/v1/external/invoices', **headers).status_code == HTTPStatus.FORBIDDEN
+    assert public.get(path).status_code == HTTPStatus.NOT_FOUND
+    assert client.get('/api/v1/auth/me', HTTP_X_WORKSPACE=tenant.workspace_key).status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
@@ -1168,7 +1178,7 @@ def test_webhook_secret_is_encrypted_and_invoice_event_is_queued(monkeypatch, fi
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     endpoint = WebhookEndpoint.objects.get(id=created.data['id'])
     assert created.data['secret'] not in endpoint.encrypted_secret
     assert services.decrypt_signing_secret(endpoint) == created.data['secret']
@@ -1177,7 +1187,7 @@ def test_webhook_secret_is_encrypted_and_invoice_event_is_queued(monkeypatch, fi
     delivery = WebhookDelivery.objects.get(endpoint=endpoint, event_type='invoice.created')
     assert delivery.payload['data']['invoice_number'] == 'HOOK-1' and delivery.status == 'QUEUED'
     listed = client.get(f'/api/v1/webhooks/{endpoint.id}', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert listed.status_code == 200 and 'secret' not in listed.data
+    assert listed.status_code == HTTPStatus.OK and 'secret' not in listed.data
 
 
 @pytest.mark.django_db
@@ -1201,7 +1211,7 @@ def test_webhook_test_event_only_queues_for_subscribed_endpoint(monkeypatch, fin
     response = client.post(
         f'/api/v1/webhooks/{endpoint.id}/test', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     assert endpoint.deliveries.count() == 0
 
 
@@ -1262,8 +1272,6 @@ def test_webhook_delivery_signs_payload_and_records_receiver_status(monkeypatch,
     assert services.deliver_one(delivery) == WebhookDelivery.Status.DELIVERED
     assert captured['request_count'] == 1
     delivery.refresh_from_db()
-    import hashlib
-    import hmac
 
     expected = 'sha256=' + hmac.new(b'shared-secret', captured['body'], hashlib.sha256).hexdigest()
     assert captured['headers']['X-KriyoPay-Signature-256'] == expected
@@ -1272,7 +1280,6 @@ def test_webhook_delivery_signs_payload_and_records_receiver_status(monkeypatch,
 
 @pytest.mark.django_db
 def test_deliver_webhooks_command_dry_run_counts_without_sending(finance_client, monkeypatch):
-    from io import StringIO
 
     from django.core.management import call_command
 
@@ -1409,11 +1416,11 @@ def test_failed_webhook_delivery_history_and_bounded_manual_retry(monkeypatch, f
         response_code=503,
     )
     detail = client.get(f'/api/v1/webhooks/{endpoint.id}', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert detail.status_code == 200 and detail.data['deliveries'][0]['retry_available'] is True
+    assert detail.status_code == HTTPStatus.OK and detail.data['deliveries'][0]['retry_available'] is True
     retried = client.post(
         f'/api/v1/webhooks/deliveries/{delivery.id}/retry', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert retried.status_code == 202
+    assert retried.status_code == HTTPStatus.ACCEPTED
     delivery.refresh_from_db()
     assert delivery.status == WebhookDelivery.Status.QUEUED and delivery.cycle_attempts == 0
     assert delivery.attempts == 6 and delivery.manual_retry_count == 1 and delivery.payload['id'] == 'stable-event-id'
@@ -1426,7 +1433,7 @@ def test_failed_webhook_delivery_history_and_bounded_manual_retry(monkeypatch, f
     exhausted = client.post(
         f'/api/v1/webhooks/deliveries/{delivery.id}/retry', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert exhausted.status_code == 409
+    assert exhausted.status_code == HTTPStatus.CONFLICT
 
 
 @pytest.mark.django_db
@@ -1443,14 +1450,12 @@ def test_invalid_webhook_encryption_key_returns_configuration_error(monkeypatch,
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     assert 'WEBHOOK_FERNET_KEY is invalid' in response.data['error']
 
 
 @pytest.mark.django_db
 def test_bank_xlsx_import_maps_headers_and_preserves_excel_dates(finance_client):
-    from datetime import date
-    from io import BytesIO
 
     from openpyxl import Workbook
 
@@ -1476,7 +1481,7 @@ def test_bank_xlsx_import_maps_headers_and_preserves_excel_dates(finance_client)
         format='multipart',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     txn = BankTransaction.objects.get(tenant=tenant)
     assert txn.transaction_date == date(2026, 10, 18)
     assert txn.reference == 'UTR-XLS-1' and txn.amount == Decimal('-250.75')
@@ -1484,7 +1489,6 @@ def test_bank_xlsx_import_maps_headers_and_preserves_excel_dates(finance_client)
 
 @pytest.mark.django_db
 def test_tax_review_flags_line_arithmetic_and_month_end_review_is_audited(finance_client):
-    from datetime import date
 
     from audit.models import AuditLog
 
@@ -1511,10 +1515,10 @@ def test_tax_review_flags_line_arithmetic_and_month_end_review_is_audited(financ
         tds_amount='0',
     )
     tax = client.get('/api/v1/compliance/tax-reviews', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert tax.status_code == 200
+    assert tax.status_code == HTTPStatus.OK
     assert 'GST arithmetic needs review on line 1' in tax.data['results'][0]['issues']
     month_end = client.get('/api/v1/compliance/month-end?period=2026-10', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert month_end.status_code == 200
+    assert month_end.status_code == HTTPStatus.OK
     assert 'not a statutory filing' in month_end.data['note']
     arithmetic = next(row for row in month_end.data['items'] if row['key'] == 'tax_arithmetic')
     assert arithmetic['outstanding_count'] == 1 and arithmetic['status'] == 'OPEN'
@@ -1528,7 +1532,7 @@ def test_tax_review_flags_line_arithmetic_and_month_end_review_is_audited(financ
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert saved.status_code == 200 and saved.data['status'] == 'REVIEWED'
+    assert saved.status_code == HTTPStatus.OK and saved.data['status'] == 'REVIEWED'
     refreshed = client.get('/api/v1/compliance/month-end?period=2026-10', HTTP_X_WORKSPACE=tenant.workspace_key)
     reviewed = next(row for row in refreshed.data['items'] if row['key'] == 'tax_arithmetic')
     assert reviewed['status'] == 'REVIEWED' and reviewed['reviewed_by'] == user.get_full_name()
@@ -1545,12 +1549,11 @@ def test_month_end_review_requires_finance_role(finance_client):
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert response.status_code == 403
+    assert response.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
 def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatch, finance_client):
-    from urllib.parse import parse_qs, urlparse
 
     from cryptography.fernet import Fernet
     from django.conf import settings
@@ -1560,7 +1563,7 @@ def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatc
     tenant, _, client = finance_client
     monkeypatch.setattr(settings, 'WEBHOOK_FERNET_KEY', Fernet.generate_key().decode())
     started = client.post('/api/v1/google/gmail', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert started.status_code == 200, started.data
+    assert started.status_code == HTTPStatus.OK, started.data
     query = parse_qs(urlparse(started.data['authorization_url']).query)
     assert query['redirect_uri'][0] == 'http://localhost:3000/integrations/gmail/callback'
     assert 'https://www.googleapis.com/auth/gmail.readonly' in query['scope'][0].split()
@@ -1581,28 +1584,31 @@ def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatc
     callback = APIClient().post(
         '/api/v1/google/gmail/oauth/callback', {'state': state, 'code': 'one-time-code'}, format='json'
     )
-    assert callback.status_code == 200 and callback.data['connected'] is True
+    assert callback.status_code == HTTPStatus.OK and callback.data['connected'] is True
     connection = GmailConnection.objects.get(tenant=tenant)
     assert connection.email == 'finance@example.test' and connection.active
     assert connection.encrypted_refresh_token != 'test-refresh'
     status = client.get('/api/v1/google/gmail', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert status.status_code == 200 and status.data['email'] == 'finance@example.test'
+    assert status.status_code == HTTPStatus.OK and status.data['email'] == 'finance@example.test'
     from phase3.services import _fernet
 
     assert _fernet().decrypt(connection.encrypted_refresh_token.encode()).decode() == 'test-refresh'
     replay = APIClient().post(
         '/api/v1/google/gmail/oauth/callback', {'state': state, 'code': 'one-time-code'}, format='json'
     )
-    assert replay.status_code == 400
+    assert replay.status_code == HTTPStatus.BAD_REQUEST
     disconnected = client.delete('/api/v1/google/gmail', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
     connection.refresh_from_db()
-    assert disconnected.status_code == 200 and connection.active is False and connection.encrypted_refresh_token == ''
+    assert (
+        disconnected.status_code == HTTPStatus.OK
+        and connection.active is False
+        and connection.encrypted_refresh_token == ''
+    )
     assert AuditLog.objects.filter(tenant=tenant, action='GMAIL_ACCOUNT_DISCONNECTED').count() == 1
 
 
 @pytest.mark.django_db
 def test_gmail_sync_imports_supported_attachment_once_without_mailbox_mutations(monkeypatch, finance_client):
-    import base64
 
     from cryptography.fernet import Fernet
     from django.conf import settings
@@ -1647,7 +1653,7 @@ def test_gmail_sync_imports_supported_attachment_once_without_mailbox_mutations(
 
     monkeypatch.setattr('phase3.views.gmail_api', gmail_api)
     first = client.post('/api/v1/google/gmail/sync', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert first.status_code == 200, first.data
+    assert first.status_code == HTTPStatus.OK, first.data
     assert first.data['attachments_imported'] == 1, {'response': first.data, 'provider_calls': requested_paths}
     assert first.data['messages_checked'] == 1
     log = EmailIngestionLog.objects.get(tenant=tenant, provider='GMAIL', message_id='gmail-message-42')
@@ -1656,13 +1662,12 @@ def test_gmail_sync_imports_supported_attachment_once_without_mailbox_mutations(
     assert Document.objects.filter(tenant=tenant).count() == 1
     assert not any(path.endswith('/modify') or path.endswith('/trash') for path, _ in requested_paths)
     second = client.post('/api/v1/google/gmail/sync', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert second.status_code == 200 and second.data['messages_skipped'] == 1
+    assert second.status_code == HTTPStatus.OK and second.data['messages_skipped'] == 1
     assert Document.objects.filter(tenant=tenant).count() == 1
 
 
 @pytest.mark.django_db
 def test_gmail_sync_skips_a_message_with_a_live_processing_lease(monkeypatch, finance_client):
-    import uuid
 
     from cryptography.fernet import Fernet
     from django.conf import settings
@@ -1701,7 +1706,7 @@ def test_gmail_sync_skips_a_message_with_a_live_processing_lease(monkeypatch, fi
     monkeypatch.setattr('phase3.views.gmail_api', gmail_api)
 
     response = client.post('/api/v1/google/gmail/sync', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     assert response.data['messages_skipped'] == 1
     assert response.data['results'][0]['status'] == 'ALREADY_PROCESSING'
     assert details_requested == []
@@ -1711,7 +1716,7 @@ def test_gmail_sync_skips_a_message_with_a_live_processing_lease(monkeypatch, fi
     log.claimed_at = timezone.now() - timedelta(minutes=20)
     log.save(update_fields=['claimed_at'])
     recovered = client.post('/api/v1/google/gmail/sync', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert recovered.status_code == 200, recovered.data
+    assert recovered.status_code == HTTPStatus.OK, recovered.data
     assert details_requested == ['messages/gmail-live-lease']
     log.refresh_from_db()
     assert log.status == EmailIngestionLog.Status.PARTIAL and log.processing_token is None and log.claimed_at is None
@@ -1722,13 +1727,11 @@ def test_gmail_sync_requires_finance_role(finance_client):
     tenant, user, client = finance_client
     user.memberships.filter(tenant=tenant).update(role='AUDITOR')
     response = client.post('/api/v1/google/gmail/sync', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert response.status_code == 403
+    assert response.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
 def test_tally_export_applies_workspace_ledgers_and_balances_tds(finance_client):
-    import csv
-    import io
 
     from exports_app.models import TallyLedgerMapping
     from exports_app.services import create_tally_csv
@@ -1791,7 +1794,7 @@ def test_google_signin_state_is_single_use_and_workspace_scoped(monkeypatch, fin
 
     tenant, user, _ = finance_client
     started = APIClient().get(f'/api/v1/auth/oauth/google/start?workspace={tenant.workspace_key}')
-    assert started.status_code == 200, started.data
+    assert started.status_code == HTTPStatus.OK, started.data
     params = parse_qs(urlparse(started.data['authorization_url']).query)
     assert params['redirect_uri'][0] == 'http://localhost:8000/api/v1/auth/oauth/google/callback/'
     assert params['scope'][0] == 'openid email profile'
@@ -1800,7 +1803,7 @@ def test_google_signin_state_is_single_use_and_workspace_scoped(monkeypatch, fin
         'phase3.views.get_google_profile', lambda token: {'subject': 'google-user-1', 'email': user.email}
     )
     callback = APIClient().get(f'/api/v1/auth/oauth/google/callback/?code=single-use&state={params["state"][0]}')
-    assert callback.status_code == 302
+    assert callback.status_code == HTTPStatus.FOUND
     fragment = parse_qs(urlsplit(callback['Location']).fragment)
     assert fragment['workspace'] == [tenant.workspace_key]
     assert AccessToken(fragment['access'][0])['user_id'] == str(user.id)
@@ -1814,4 +1817,4 @@ def test_google_signin_state_is_single_use_and_workspace_scoped(monkeypatch, fin
     )
     assert 'google_error=workspace_access_denied' in other_callback['Location']
     denied_start = APIClient().get('/api/v1/auth/oauth/google/start?workspace=missing-workspace')
-    assert denied_start.status_code == 400
+    assert denied_start.status_code == HTTPStatus.BAD_REQUEST

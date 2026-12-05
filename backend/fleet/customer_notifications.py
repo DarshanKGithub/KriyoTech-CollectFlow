@@ -6,6 +6,7 @@ import re
 from datetime import timedelta
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from uuid import UUID
 
 from django.conf import settings
 from django.core.mail import get_connection, send_mail
@@ -311,7 +312,6 @@ class CustomerNotificationStatus(APIView):
         return Response({**provider_status(), 'notices': notices})
 
     def post(self, request):
-        from uuid import UUID
 
         from .views import audit
 

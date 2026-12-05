@@ -1,8 +1,10 @@
 import hashlib
+import hmac
 import json
 import secrets
 from datetime import timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from unittest.mock import patch
 
 import pytest
@@ -88,22 +90,22 @@ def test_exception_review_rejects_foreign_assignment_stale_decision_and_keeps_hi
         },
         format='json',
     )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     version = case.updated_at.isoformat()
     response = client.patch(
         path, {'action': 'confirm', 'note': 'Receipt verified', 'expected_updated_at': version}, format='json'
     )
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     stale = client.patch(
         path, {'action': 'dismiss', 'note': 'Stale decision', 'expected_updated_at': version}, format='json'
     )
-    assert stale.status_code == 409
+    assert stale.status_code == HTTPStatus.CONFLICT
     assert client.get(path).data['history'][0]['details']['note'] == 'Receipt verified'
     other = Tenant.objects.create(name='Other', workspace_key='other-test')
     foreign_case = FleetExceptionCase.objects.create(tenant=other, source_key='foreign', category='FUEL')
-    assert client.get(f'/api/v1/fleet/exceptions/{foreign_case.id}').status_code == 404
+    assert client.get(f'/api/v1/fleet/exceptions/{foreign_case.id}').status_code == HTTPStatus.NOT_FOUND
     export = client.get('/api/v1/fleet/exceptions?export=csv')
-    assert export.status_code == 200
+    assert export.status_code == HTTPStatus.OK
     assert 'foreign' not in export.content.decode()
 
 
@@ -124,7 +126,7 @@ def test_trip_edit_cannot_reassign_a_resource_used_by_an_active_trip(workspace):
         },
         format='json',
     )
-    assert response.status_code == 409, response.data
+    assert response.status_code == HTTPStatus.CONFLICT, response.data
     trip.refresh_from_db()
     assert trip.vehicle_id == vehicle.id and trip.driver_id == driver.id
 
@@ -132,16 +134,16 @@ def test_trip_edit_cannot_reassign_a_resource_used_by_an_active_trip(workspace):
 def test_portal_is_scoped_revocable_and_hides_driver_and_gps(workspace):
     tenant, user, client, customer, vehicle, driver, order, trip = workspace
     created = client.post('/api/v1/fleet/shipment-links', {'trip_id': str(trip.id)}, format='json')
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     token = created.data['url'].rsplit('/', 1)[-1]
     public = APIClient()
     path = f'/api/v1/fleet/public/shipment/{token}'
     result = public.get(path)
-    assert result.status_code == 200
+    assert result.status_code == HTTPStatus.OK
     assert not {'driver', 'latitude', 'longitude', 'vehicle'} & set(result.data)
     assert result['Cache-Control'] == 'no-store'
     issue = public.post(path, {'description': 'Delivery package damaged'}, format='json')
-    assert issue.status_code == 201
+    assert issue.status_code == HTTPStatus.CREATED
     assert FleetExceptionCase.objects.get(id=issue.data['reference']).tenant_id == tenant.id
     case = FleetExceptionCase.objects.get(id=issue.data['reference'])
     resolved = client.patch(
@@ -154,13 +156,16 @@ def test_portal_is_scoped_revocable_and_hides_driver_and_gps(workspace):
         },
         format='json',
     )
-    assert resolved.status_code == 200, resolved.data
+    assert resolved.status_code == HTTPStatus.OK, resolved.data
     visible = public.get(path).data['issues'][0]
     assert visible['resolution'] == 'Replacement delivery arranged.' and 'review_note' not in visible
-    assert public.get(path + '/invoice').status_code == 404
+    assert public.get(path + '/invoice').status_code == HTTPStatus.NOT_FOUND
     client.delete('/api/v1/fleet/shipment-links', {'id': created.data['id']}, format='json')
-    assert public.get(path).status_code == 404
-    assert client.post('/api/v1/fleet/shipment-links', {'trip_id': 'bad-id'}, format='json').status_code == 400
+    assert public.get(path).status_code == HTTPStatus.NOT_FOUND
+    assert (
+        client.post('/api/v1/fleet/shipment-links', {'trip_id': 'bad-id'}, format='json').status_code
+        == HTTPStatus.BAD_REQUEST
+    )
 
 
 def test_detention_terms_are_snapshotted_and_billing_is_idempotent(workspace):
@@ -175,32 +180,37 @@ def test_detention_terms_are_snapshotted_and_billing_is_idempotent(workspace):
         idempotency_key=secrets.token_hex(16),
     )
     url = f'/api/v1/fleet/dock-appointments/{row.id}'
-    assert client.post(url + '/arrive', {}, format='json').status_code == 200
+    assert client.post(url + '/arrive', {}, format='json').status_code == HTTPStatus.OK
     row.refresh_from_db()
     assert row.free_minutes_snapshot == 60 and row.rate_snapshot == 100
     customer.detention_rate_per_hour = 500
     customer.save()
     row.checked_in_at = timezone.now() - timedelta(hours=3)
     row.save()
-    assert client.post(url + '/start', {}, format='json').status_code == 200
-    assert client.post(f'/api/v1/fleet/detention/{row.id}/finish-loading', {}, format='json').status_code == 200
-    assert client.post(url + '/complete', {'delay_reason': 'Loading bay unavailable'}, format='json').status_code == 200
+    assert client.post(url + '/start', {}, format='json').status_code == HTTPStatus.OK
+    assert (
+        client.post(f'/api/v1/fleet/detention/{row.id}/finish-loading', {}, format='json').status_code == HTTPStatus.OK
+    )
+    assert (
+        client.post(url + '/complete', {'delay_reason': 'Loading bay unavailable'}, format='json').status_code
+        == HTTPStatus.OK
+    )
     row.refresh_from_db()
     assert row.loading_started_at and row.loading_finished_at
     first = client.post(
         f'/api/v1/fleet/detention/{row.id}/prepare-billing', {'reason': 'Customer detention terms'}, format='json'
     )
-    assert first.status_code == 200, first.data
+    assert first.status_code == HTTPStatus.OK, first.data
     second = client.post(f'/api/v1/fleet/detention/{row.id}/prepare-billing', {}, format='json')
     assert second.data['detention_revenue_id'] == first.data['detention_revenue_id']
     row.refresh_from_db()
     assert row.detention_revenue.amount == Decimal('200')
     blocked = client.post('/api/v1/fleet/customer-invoices', {'trip_id': str(trip.id)}, format='json')
-    assert blocked.status_code == 409
+    assert blocked.status_code == HTTPStatus.CONFLICT
     row.detention_revenue.status = 'APPROVED'
     row.detention_revenue.save()
     invoiced = client.post('/api/v1/fleet/customer-invoices', {'trip_id': str(trip.id)}, format='json')
-    assert invoiced.status_code == 201, invoiced.data
+    assert invoiced.status_code == HTTPStatus.CREATED, invoiced.data
     assert Decimal(invoiced.data['amount']) == 1200
 
 
@@ -217,27 +227,27 @@ def test_return_load_booking_blocks_double_assignment_and_preserves_cancelled_hi
     )
     path = f'/api/v1/fleet/return-loads/{trip.id}/{target.id}'
     offered = client.post(path + '/offer', {'proposed_amount': '1600'}, format='json')
-    assert offered.status_code == 201
+    assert offered.status_code == HTTPStatus.CREATED
     booking = client.post(path + '/confirm', {'customer_accepted': True, 'suitability_confirmed': True}, format='json')
-    assert booking.status_code == 201, booking.data
+    assert booking.status_code == HTTPStatus.CREATED, booking.data
     duplicate = client.post(
         path + '/confirm', {'customer_accepted': True, 'suitability_confirmed': True}, format='json'
     )
-    assert duplicate.status_code == 409
+    assert duplicate.status_code == HTTPStatus.CONFLICT
     direct = client.post(
         '/api/v1/fleet/trips',
         {'trip_number': 'DOUBLE', 'vehicle_id': str(vehicle.id), 'driver_id': str(driver.id)},
         format='json',
     )
-    assert direct.status_code == 409, direct.data
+    assert direct.status_code == HTTPStatus.CONFLICT, direct.data
     cancelled = client.post(
         f'/api/v1/fleet/booking-history/{offered.data["id"]}/cancel', {'reason': 'Customer rescheduled'}, format='json'
     )
-    assert cancelled.status_code == 200, cancelled.data
+    assert cancelled.status_code == HTTPStatus.OK, cancelled.data
     target.refresh_from_db()
     assert target.status == 'OPEN'
     assert FleetTrip.objects.get(id=booking.data['trip_id']).status == 'CANCELLED'
-    assert client.post(path + '/offer', {'proposed_amount': '1700'}, format='json').status_code == 201
+    assert client.post(path + '/offer', {'proposed_amount': '1700'}, format='json').status_code == HTTPStatus.CREATED
     assert ReturnLoadOffer.objects.filter(order=target).count() == 2
 
 
@@ -263,7 +273,7 @@ def test_customer_notice_deduplication_and_unknown_send_is_not_retried(workspace
     denied = client.post(
         '/api/v1/fleet/customer-notifications', {'notice_id': str(notice.id), 'reason': 'Check'}, format='json'
     )
-    assert denied.status_code == 409
+    assert denied.status_code == HTTPStatus.CONFLICT
     assert AuditLog.objects.filter(object_type='ShipmentNotice', action='CUSTOMER_NOTICE_ATTEMPT').count() == 1
     from .customer_notifications import recover_stale_notices
 
@@ -318,7 +328,7 @@ def test_route_missing_configuration_and_stubbed_google_response(workspace, monk
     trip.refresh_from_db()
     assert trip.eta_source == 'GOOGLE_TRAFFIC' and trip.route_distance_m == 10000
     history = client.get(f'/api/v1/fleet/trips/{trip.id}/eta-history')
-    assert history.status_code == 200 and history.data['eta_source'] == 'GOOGLE_TRAFFIC'
+    assert history.status_code == HTTPStatus.OK and history.data['eta_source'] == 'GOOGLE_TRAFFIC'
     assert history.data['history'][0]['status'] == 'UPDATED'
 
 
@@ -413,14 +423,14 @@ def test_open_breakdown_blocks_assignment_and_return_to_service_unblocks(workspa
         breakdown_at=timezone.now() - timedelta(hours=2),
     )
     payload = {'trip_number': 'NEW', 'vehicle_id': str(vehicle.id), 'driver_id': str(driver.id)}
-    assert client.post('/api/v1/fleet/trips', payload, format='json').status_code == 409
+    assert client.post('/api/v1/fleet/trips', payload, format='json').status_code == HTTPStatus.CONFLICT
     assert (
         client.post(
             f'/api/v1/fleet/maintenance/{repair.id}/return-to-service', {'reason': 'Inspection passed'}, format='json'
         ).status_code
-        == 200
+        == HTTPStatus.OK
     )
-    assert client.post('/api/v1/fleet/trips', payload, format='json').status_code == 201
+    assert client.post('/api/v1/fleet/trips', payload, format='json').status_code == HTTPStatus.CREATED
 
 
 def test_vehicle_type_and_capacity_conversion(workspace):
@@ -442,7 +452,6 @@ def test_vehicle_type_and_capacity_conversion(workspace):
 
 
 def test_whatsapp_webhook_requires_signature_and_does_not_regress_delivery(workspace, monkeypatch):
-    import hmac
 
     tenant, user, client, customer, vehicle, driver, order, trip = workspace
     link = ShipmentAccessLink.objects.create(
@@ -464,10 +473,11 @@ def test_whatsapp_webhook_requires_signature_and_does_not_regress_delivery(works
     path = '/api/v1/fleet/public/whatsapp-status'
     payload = {'entry': [{'changes': [{'value': {'statuses': [{'id': 'test-provider-id', 'status': 'delivered'}]}}]}]}
     body = json.dumps(payload).encode()
-    assert public.post(path, body, content_type='application/json').status_code == 403
+    assert public.post(path, body, content_type='application/json').status_code == HTTPStatus.FORBIDDEN
     signature = 'sha256=' + hmac.new(b'test-secret', body, hashlib.sha256).hexdigest()
     assert (
-        public.post(path, body, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=signature).status_code == 200
+        public.post(path, body, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=signature).status_code
+        == HTTPStatus.OK
     )
     notice.refresh_from_db()
     assert notice.status == 'DELIVERED'
@@ -501,7 +511,7 @@ def test_assigned_reviewer_can_review_and_changed_evidence_reopens_closed_case(w
         {'action': 'dismiss', 'note': 'Receipt checked', 'expected_updated_at': case.updated_at.isoformat()},
         format='json',
     )
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     signal['amount'] = '100'
     signal['message'] = 'Cost per km 100'
     sync_cases(request)
@@ -587,7 +597,7 @@ def test_revenue_review_distinguishes_partial_collection_from_confirmed_bank_rec
         status='MATCHED',
     )
     first = client.get('/api/v1/fleet/revenue-leakage')
-    assert first.status_code == 200
+    assert first.status_code == HTTPStatus.OK
     kinds = {row['issue'] for row in first.data['items']}
     assert 'PARTIAL_CUSTOMER_COLLECTION' in kinds and 'COLLECTION_NOT_BANK_RECONCILED' in kinds
     bank.status = 'RECONCILED'
@@ -599,9 +609,9 @@ def test_revenue_review_distinguishes_partial_collection_from_confirmed_bank_rec
 def test_real_exception_evidence_collection_is_idempotent_and_assigns_an_owner(workspace):
     tenant, user, client, *_ = workspace
     first = client.post('/api/v1/fleet/exceptions', {}, format='json')
-    assert first.status_code == 200 and first.data['created'] > 0, first.data
+    assert first.status_code == HTTPStatus.OK and first.data['created'] > 0, first.data
     second = client.post('/api/v1/fleet/exceptions', {}, format='json')
-    assert second.status_code == 200 and second.data['created'] == 0, second.data
+    assert second.status_code == HTTPStatus.OK and second.data['created'] == 0, second.data
     assert not FleetExceptionCase.objects.filter(tenant=tenant, owner__isnull=True).exists()
 
 

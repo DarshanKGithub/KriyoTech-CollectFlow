@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -36,7 +38,7 @@ def test_pricing_update_is_audited_and_does_not_change_plan_or_access(commercial
         },
         format='json',
     )
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     feature.refresh_from_db()
     plan.refresh_from_db()
     assert feature.monthly_price == 79900
@@ -59,7 +61,7 @@ def test_invalid_prices_cannot_change_catalog(commercial, price):
         },
         format='json',
     )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     feature.refresh_from_db()
     assert feature.monthly_price == before
 
@@ -67,12 +69,12 @@ def test_invalid_prices_cannot_change_catalog(commercial, price):
 def test_pricing_is_super_admin_only_and_reason_is_required(commercial):
     client, staff, _, _ = commercial
     url = '/api/v1/admin/features/fleet_fuel/pricing'
-    assert client.patch(url, {'monthly_price': 100}, format='json').status_code == 400
+    assert client.patch(url, {'monthly_price': 100}, format='json').status_code == HTTPStatus.BAD_REQUEST
     staff.role = 'BILLING_ADMIN'
     staff.save()
     assert (
         client.patch(url, {'monthly_price': 100, 'reason': 'Unauthorized price update'}, format='json').status_code
-        == 403
+        == HTTPStatus.FORBIDDEN
     )
 
 
@@ -93,8 +95,8 @@ def test_fleet_module_override_is_enforced_at_api(commercial):
     workspace_client = APIClient()
     workspace_client.force_authenticate(user=ops)
     workspace_client.credentials(HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert workspace_client.get('/api/v1/fleet/fuel').status_code == 403
-    assert workspace_client.get('/api/v1/fleet/vehicles').status_code == 200
+    assert workspace_client.get('/api/v1/fleet/fuel').status_code == HTTPStatus.FORBIDDEN
+    assert workspace_client.get('/api/v1/fleet/vehicles').status_code == HTTPStatus.OK
     features = entitlements_for(tenant)['features']
     assert features['fleet_tracking']['enabled'] is True
     assert features['fleet_fuel']['enabled'] is False

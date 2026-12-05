@@ -1,6 +1,7 @@
 import logging
 import time
 import uuid
+from http import HTTPStatus
 
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
@@ -71,11 +72,11 @@ class RequestLoggingMiddleware(MiddlewareMixin):
             'client_ip': self._get_client_ip(request),
         }
 
-        if response.status_code >= 500:
+        if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             logger.error(
                 'HTTP %s %s %s %sms', request.method, request.path, response.status_code, latency_ms, extra=log_data
             )
-        elif response.status_code >= 400:
+        elif response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.warning(
                 'HTTP %s %s %s %sms', request.method, request.path, response.status_code, latency_ms, extra=log_data
             )
@@ -195,7 +196,7 @@ class RateLimitHeadersMiddleware(MiddlewareMixin):
             response['X-RateLimit-Reset'] = str(int(throttle_reset))
 
         # Add Retry-After for 429 responses
-        if response.status_code == 429:
+        if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
             retry_after = getattr(request, '_retry_after', 60)
             response['Retry-After'] = str(retry_after)
 

@@ -61,7 +61,7 @@ class EVChargingStationListCreate(APIView):
                     longitude__gte=lng - lng_range,
                     longitude__lte=lng + lng_range,
                 )
-            except:
+            except (ArithmeticError, TypeError, ValueError):
                 pass
 
         stations = stations.order_by('-created_at')
@@ -1287,6 +1287,7 @@ class EVFleetDashboard(APIView):
                 },
                 'battery_health': {
                     'avg_soh_pct': str(avg_soh.quantize(Decimal('0.01'))),
+                    'critical_count': critical_batteries,
                     'critical_batteries': critical_batteries,
                     'vehicles_needing_attention': FleetVehicle.objects.filter(
                         tenant=request.tenant,
@@ -1309,10 +1310,6 @@ class EVFleetDashboard(APIView):
                     'active': EVChargingStation.objects.filter(
                         tenant=request.tenant, status=EVChargingStation.Status.ACTIVE
                     ).count(),
-                },
-                'battery_health': {
-                    'avg_soh_pct': str(avg_soh.quantize(Decimal('0.01'))),
-                    'critical_count': critical_batteries,
                 },
             }
         )

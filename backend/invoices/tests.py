@@ -1,6 +1,7 @@
 import hashlib
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -51,10 +52,10 @@ def test_invoice_list_is_scoped_to_authenticated_membership():
     client = APIClient()
     client.force_authenticate(user=user)
     response = client.get('/api/v1/invoices/', HTTP_X_WORKSPACE='first')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert [row['invoice_number'] for row in response.data['results']] == ['VISIBLE']
     denied = client.get('/api/v1/invoices/', HTTP_X_WORKSPACE='second')
-    assert denied.status_code == 403
+    assert denied.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
@@ -71,15 +72,18 @@ def test_branch_finance_invoice_list_detail_and_create_are_scoped():
     client.force_authenticate(user=user)
 
     response = client.get('/api/v1/invoices/', HTTP_X_WORKSPACE='branch-finance')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert [row['invoice_number'] for row in response.data['results']] == ['NORTH-1']
-    assert client.get(f'/api/v1/invoices/{visible.id}/', HTTP_X_WORKSPACE='branch-finance').status_code == 200
-    assert client.get(f'/api/v1/invoices/{hidden.id}/', HTTP_X_WORKSPACE='branch-finance').status_code == 404
+    assert client.get(f'/api/v1/invoices/{visible.id}/', HTTP_X_WORKSPACE='branch-finance').status_code == HTTPStatus.OK
+    assert (
+        client.get(f'/api/v1/invoices/{hidden.id}/', HTTP_X_WORKSPACE='branch-finance').status_code
+        == HTTPStatus.NOT_FOUND
+    )
 
     created = client.post(
         '/api/v1/invoices/', {'invoice_number': 'NORTH-2'}, format='json', HTTP_X_WORKSPACE='branch-finance'
     )
-    assert created.status_code == 201, created.data
+    assert created.status_code == HTTPStatus.CREATED, created.data
     assert Invoice.objects.get(invoice_number='NORTH-2').branch_id == north.id
     rejected = client.post(
         '/api/v1/invoices/',
@@ -87,7 +91,7 @@ def test_branch_finance_invoice_list_detail_and_create_are_scoped():
         format='json',
         HTTP_X_WORKSPACE='branch-finance',
     )
-    assert rejected.status_code == 400
+    assert rejected.status_code == HTTPStatus.BAD_REQUEST
     assert not Invoice.objects.filter(invoice_number='WRONG-BRANCH').exists()
 
 
@@ -131,7 +135,7 @@ def test_last_active_owner_cannot_be_demoted():
     denied = client.patch(
         f'/api/v1/users/{owner.id}/role', {'role': 'FINANCE'}, format='json', HTTP_X_WORKSPACE='owners'
     )
-    assert denied.status_code == 409
+    assert denied.status_code == HTTPStatus.CONFLICT
     assert Membership.objects.get(tenant=tenant, user=owner).role == 'OWNER'
 
     token = 'existing-owner-role-change'
@@ -143,7 +147,7 @@ def test_last_active_owner_cannot_be_demoted():
         expires_at=timezone.now() + timedelta(days=1),
     )
     invited = client.post('/api/v1/auth/accept-invitation', {'token': token, 'password': 'example-pass'}, format='json')
-    assert invited.status_code == 409
+    assert invited.status_code == HTTPStatus.CONFLICT
     assert Membership.objects.get(tenant=tenant, user=owner).role == 'OWNER'
 
     second_owner = User.objects.create_user(username='owner-2@test', email='owner-2@test', password='example-pass')
@@ -151,7 +155,7 @@ def test_last_active_owner_cannot_be_demoted():
     allowed = client.patch(
         f'/api/v1/users/{owner.id}/role', {'role': 'FINANCE'}, format='json', HTTP_X_WORKSPACE='owners'
     )
-    assert allowed.status_code == 200
+    assert allowed.status_code == HTTPStatus.OK
 
 
 @pytest.mark.django_db
@@ -164,7 +168,7 @@ def test_auditor_can_read_but_cannot_create_invoice():
     response = client.post(
         '/api/v1/invoices/', {'invoice_number': 'NOPE'}, format='json', HTTP_X_WORKSPACE='audit-company'
     )
-    assert response.status_code == 403
+    assert response.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
@@ -187,7 +191,7 @@ def test_duplicate_review_is_tenant_scoped_and_audited():
         format='json',
         HTTP_X_WORKSPACE='review-company',
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     check.refresh_from_db()
     current.refresh_from_db()
     assert check.decision == 'NOT_DUPLICATE'
@@ -212,8 +216,8 @@ def test_matching_controls_validate_and_persist_changes():
         HTTP_X_WORKSPACE='controls',
     )
     bad = client.patch(path, {'tax_tolerance_percent': '101'}, format='json', HTTP_X_WORKSPACE='controls')
-    assert good.status_code == 200 and Decimal(str(good.data['rate_tolerance_percent'])) == Decimal('2.5')
-    assert bad.status_code == 400
+    assert good.status_code == HTTPStatus.OK and Decimal(str(good.data['rate_tolerance_percent'])) == Decimal('2.5')
+    assert bad.status_code == HTTPStatus.BAD_REQUEST
 
 
 @pytest.mark.django_db
@@ -240,7 +244,7 @@ def test_payment_requires_exact_allocation_and_updates_invoice_balance():
         'allocations': [{'invoice': str(invoice.id), 'amount': '100.00'}],
     }
     response = client.post('/api/v1/payments', payload, format='json', HTTP_X_WORKSPACE='payments')
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     invoice.refresh_from_db()
     assert invoice.payment_status == 'PAID'
     assert invoice.payment_allocations.count() == 1
@@ -286,7 +290,7 @@ def test_invoice_upload_extraction_approval_and_payment_workflow(tmp_path, monke
                 'lines': [],
             }
 
-    monkeypatch.setattr('invoices.tasks.get_extraction_provider', lambda: FakeProvider())
+    monkeypatch.setattr('invoices.tasks.get_extraction_provider', FakeProvider)
     monkeypatch.setattr('invoices.tasks.extract_invoice.delay', lambda *args, **kwargs: None)
     # Keep this workflow acceptance check focused on extraction/approval/payment;
     # subscription entitlement is covered by the admin access-control tests.
@@ -302,7 +306,7 @@ def test_invoice_upload_extraction_approval_and_payment_workflow(tmp_path, monke
             format='multipart',
             HTTP_X_WORKSPACE=tenant.workspace_key,
         )
-        assert uploaded.status_code == 201, uploaded.data
+        assert uploaded.status_code == HTTPStatus.CREATED, uploaded.data
         invoice_id = uploaded.data['id']
         queued = ExtractionResult.objects.get(invoice_id=invoice_id)
         assert queued.status == 'QUEUED'
@@ -323,7 +327,7 @@ def test_invoice_upload_extraction_approval_and_payment_workflow(tmp_path, monke
             format='json',
             HTTP_X_WORKSPACE=tenant.workspace_key,
         )
-        assert submitted.status_code == 200 and submitted.data['status'] == Invoice.Status.APPROVAL_PENDING, (
+        assert submitted.status_code == HTTPStatus.OK and submitted.data['status'] == Invoice.Status.APPROVAL_PENDING, (
             submitted.data
         )
         approver_client = APIClient()
@@ -331,7 +335,9 @@ def test_invoice_upload_extraction_approval_and_payment_workflow(tmp_path, monke
         approved = approver_client.post(
             f'/api/v1/invoices/{invoice_id}/approve/', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
         )
-        assert approved.status_code == 200 and approved.data['status'] == Invoice.Status.PAYMENT_READY, approved.data
+        assert approved.status_code == HTTPStatus.OK and approved.data['status'] == Invoice.Status.PAYMENT_READY, (
+            approved.data
+        )
         paid = client.post(
             '/api/v1/payments',
             {
@@ -345,7 +351,7 @@ def test_invoice_upload_extraction_approval_and_payment_workflow(tmp_path, monke
             format='json',
             HTTP_X_WORKSPACE=tenant.workspace_key,
         )
-        assert paid.status_code == 201, paid.data
+        assert paid.status_code == HTTPStatus.CREATED, paid.data
         invoice.refresh_from_db()
         assert invoice.payment_status == 'PAID'
         assert Payment.objects.filter(tenant=tenant, allocations__invoice=invoice).count() == 1
@@ -361,7 +367,7 @@ def test_inbound_email_is_authenticated_and_idempotent():
     path = '/api/v1/email-ingestion/inbox'
     client = APIClient()
     denied = client.post(path, {'message_id': 'msg-1'}, format='multipart')
-    assert denied.status_code == 401
+    assert denied.status_code == HTTPStatus.UNAUTHORIZED
     file = SimpleUploadedFile('invoice.pdf', b'%PDF fake test bytes', content_type='application/pdf')
     response = client.post(
         path,
@@ -369,9 +375,9 @@ def test_inbound_email_is_authenticated_and_idempotent():
         format='multipart',
         HTTP_X_INVOICE_INTAKE_TOKEN='intake-token',
     )
-    assert response.status_code == 202
+    assert response.status_code == HTTPStatus.ACCEPTED
     repeat = client.post(path, {'message_id': 'msg-1'}, format='multipart', HTTP_X_INVOICE_INTAKE_TOKEN='intake-token')
-    assert repeat.status_code == 200 and repeat.data['duplicate_delivery'] is True
+    assert repeat.status_code == HTTPStatus.OK and repeat.data['duplicate_delivery'] is True
     assert EmailIngestionLog.objects.filter(tenant=tenant, message_id='msg-1').count() == 1
     assert Invoice.objects.filter(tenant=tenant, source_email__message_id='msg-1').count() == 1
 
@@ -400,7 +406,7 @@ def test_inbound_email_accepts_multiple_supported_files_and_quarantines_unsuppor
         format='multipart',
         HTTP_X_INVOICE_INTAKE_TOKEN='secret-intake',
     )
-    assert response.status_code == 202, response.data
+    assert response.status_code == HTTPStatus.ACCEPTED, response.data
     assert response.data['status'] == EmailIngestionLog.Status.PARTIAL
     assert len(response.data['attachments']) == 3
     assert sum(row['status'] != 'QUARANTINED' for row in response.data['attachments']) == 2
@@ -446,13 +452,13 @@ def test_rule_driven_approval_requires_each_ordered_step():
     submitted = client.post(
         f'/api/v1/invoices/{invoice.id}/submit-for-approval/', {}, format='json', HTTP_X_WORKSPACE='rules'
     )
-    assert submitted.status_code == 200
+    assert submitted.status_code == HTTPStatus.OK
     client.force_authenticate(user=approver)
     first = client.post(f'/api/v1/invoices/{invoice.id}/approve/', {}, format='json', HTTP_X_WORKSPACE='rules')
-    assert first.status_code == 200 and first.data['status'] == 'APPROVAL_PENDING'
+    assert first.status_code == HTTPStatus.OK and first.data['status'] == 'APPROVAL_PENDING'
     client.force_authenticate(user=finance)
     second = client.post(f'/api/v1/invoices/{invoice.id}/approve/', {}, format='json', HTTP_X_WORKSPACE='rules')
-    assert second.status_code == 200 and second.data['status'] == 'PAYMENT_READY'
+    assert second.status_code == HTTPStatus.OK and second.data['status'] == 'PAYMENT_READY'
 
 
 @pytest.mark.django_db
@@ -477,14 +483,14 @@ def test_bulk_exception_action_requires_preview_token_and_audit():
         format='json',
         HTTP_X_WORKSPACE='bulk',
     )
-    assert preview.status_code == 201
+    assert preview.status_code == HTTPStatus.CREATED
     committed = client.post(
         f'/api/v1/bulk-jobs/{preview.data["id"]}/commit',
         {'preview_token': preview.data['preview_token']},
         format='json',
         HTTP_X_WORKSPACE='bulk',
     )
-    assert committed.status_code == 200
+    assert committed.status_code == HTTPStatus.OK
     exc.refresh_from_db()
     invoice.refresh_from_db()
     assert exc.status == 'RESOLVED' and invoice.status == 'MATCHED'
@@ -493,9 +499,6 @@ def test_bulk_exception_action_requires_preview_token_and_audit():
 
 @pytest.mark.django_db
 def test_exception_sla_applies_deadline_and_overdue_escalation_notifies_owner():
-    from datetime import timedelta
-
-    from django.utils import timezone
 
     from exceptions_app.models import ExceptionSLA, InvoiceException
     from notifications.models import Notification
@@ -514,7 +517,7 @@ def test_exception_sla_applies_deadline_and_overdue_escalation_notifies_owner():
     client = APIClient()
     client.force_authenticate(user=user)
     response = client.post('/api/v1/exceptions/escalate-overdue', {}, format='json', HTTP_X_WORKSPACE='sla')
-    assert response.status_code == 200 and response.data['escalated'] == 1
+    assert response.status_code == HTTPStatus.OK and response.data['escalated'] == 1
     assert Notification.objects.filter(tenant=tenant, recipient=user, payload__title='Exception escalated').exists()
 
 
@@ -539,13 +542,12 @@ def test_custom_field_values_validate_types_and_are_tenant_scoped():
     path = f'/api/v1/invoices/{invoice.id}/custom-fields'
     valid = client.patch(path, {field.key: 'OPS'}, format='json', HTTP_X_WORKSPACE='fields')
     invalid = client.patch(path, {field.key: 'FINANCE'}, format='json', HTTP_X_WORKSPACE='fields')
-    assert valid.status_code == 200 and valid.data[field.key]['value'] == 'OPS'
-    assert invalid.status_code == 400
+    assert valid.status_code == HTTPStatus.OK and valid.data[field.key]['value'] == 'OPS'
+    assert invalid.status_code == HTTPStatus.BAD_REQUEST
 
 
 @pytest.mark.django_db
 def test_credit_note_cannot_reduce_payable_below_allocated_payment():
-    from datetime import date
 
     from invoices.phase2 import invoice_net_payable
     from payments.models import CreditDebitNote, Payment, PaymentAllocation
@@ -577,5 +579,5 @@ def test_credit_note_cannot_reduce_payable_below_allocated_payment():
         format='json',
         HTTP_X_WORKSPACE='notes',
     )
-    assert response.status_code == 409
+    assert response.status_code == HTTPStatus.CONFLICT
     assert invoice_net_payable(invoice) == Decimal('100')

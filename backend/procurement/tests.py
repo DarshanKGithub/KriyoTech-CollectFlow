@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from rest_framework.test import APIClient
@@ -57,7 +58,7 @@ def test_purchase_order_branch_scoping_and_isolation():
         ],
     }
     resp = client_north.post('/api/v1/purchase-orders', payload_north, format='json')
-    assert resp.status_code == 201, resp.data
+    assert resp.status_code == HTTPStatus.CREATED, resp.data
     po_north_id = resp.data['id']
     assert resp.data['branch_id'] == str(branch_north.id)
     assert resp.data['branch_code'] == 'north-depot'
@@ -71,7 +72,7 @@ def test_purchase_order_branch_scoping_and_isolation():
         'lines': [{'description': 'Spare Parts', 'quantity': 1, 'rate': 100}],
     }
     resp_forbidden = client_north.post('/api/v1/purchase-orders', payload_south_forbidden, format='json')
-    assert resp_forbidden.status_code == 403
+    assert resp_forbidden.status_code == HTTPStatus.FORBIDDEN
     assert not PurchaseOrder.objects.filter(number='PO-FORBIDDEN-001').exists()
 
     # 3. Cross-tenant branch injection attempt -> rejected 404
@@ -83,11 +84,11 @@ def test_purchase_order_branch_scoping_and_isolation():
         'lines': [{'description': 'Spare Parts', 'quantity': 1, 'rate': 100}],
     }
     resp_cross = client_north.post('/api/v1/purchase-orders', payload_cross_tenant, format='json')
-    assert resp_cross.status_code == 404
+    assert resp_cross.status_code == HTTPStatus.NOT_FOUND
 
     # 4. User North lists POs -> sees only PO-NORTH-001
     list_north = client_north.get('/api/v1/purchase-orders')
-    assert list_north.status_code == 200
+    assert list_north.status_code == HTTPStatus.OK
     assert len(list_north.data) == 1
     assert list_north.data[0]['number'] == 'PO-NORTH-001'
 
@@ -95,7 +96,7 @@ def test_purchase_order_branch_scoping_and_isolation():
     client_south = APIClient(HTTP_X_WORKSPACE=tenant.workspace_key)
     client_south.force_authenticate(user=user_south)
     list_south = client_south.get('/api/v1/purchase-orders')
-    assert list_south.status_code == 200
+    assert list_south.status_code == HTTPStatus.OK
     assert len(list_south.data) == 0
 
     # 6. User South creates PO for South Depot
@@ -116,7 +117,7 @@ def test_purchase_order_branch_scoping_and_isolation():
         ],
     }
     resp_s = client_south.post('/api/v1/purchase-orders', payload_south, format='json')
-    assert resp_s.status_code == 201
+    assert resp_s.status_code == HTTPStatus.CREATED
     po_south_id = resp_s.data['id']
 
     # 7. User North tries to access User South's PO -> rejected 403
@@ -125,18 +126,18 @@ def test_purchase_order_branch_scoping_and_isolation():
         {'purchase_order_id': po_south_id, 'action': 'submit'},
         format='json',
     )
-    assert resp_unauthorized_patch.status_code == 403
+    assert resp_unauthorized_patch.status_code == HTTPStatus.FORBIDDEN
 
     # 8. Corporate owner (unscoped) lists POs -> sees both branches
     client_owner = APIClient(HTTP_X_WORKSPACE=tenant.workspace_key)
     client_owner.force_authenticate(user=owner)
     list_owner = client_owner.get('/api/v1/purchase-orders')
-    assert list_owner.status_code == 200
+    assert list_owner.status_code == HTTPStatus.OK
     assert len(list_owner.data) == 2
 
     # 9. Corporate owner filters by branch_id=north
     list_filtered = client_owner.get(f'/api/v1/purchase-orders?branch_id={branch_north.id}')
-    assert list_filtered.status_code == 200
+    assert list_filtered.status_code == HTTPStatus.OK
     assert len(list_filtered.data) == 1
     assert list_filtered.data[0]['number'] == 'PO-NORTH-001'
 
@@ -184,18 +185,18 @@ def test_purchase_order_detail_and_print_view():
         },
         format='json',
     )
-    assert po_res.status_code == 201
+    assert po_res.status_code == HTTPStatus.CREATED
     po_id = po_res.data['id']
 
     # Submit and approve
     sub_res = client.patch('/api/v1/purchase-orders', {'purchase_order_id': po_id, 'action': 'submit'}, format='json')
-    assert sub_res.status_code == 200
+    assert sub_res.status_code == HTTPStatus.OK
     app_res = client.patch('/api/v1/purchase-orders', {'purchase_order_id': po_id, 'action': 'approve'}, format='json')
-    assert app_res.status_code == 200
+    assert app_res.status_code == HTTPStatus.OK
 
     # 1. Test PODetail endpoint
     detail = client.get(f'/api/v1/purchase-orders/{po_id}')
-    assert detail.status_code == 200
+    assert detail.status_code == HTTPStatus.OK
     data = detail.data
     assert data['number'] == 'PO-EXP-8899'
     assert data['status'] == 'APPROVED'
@@ -213,7 +214,7 @@ def test_purchase_order_detail_and_print_view():
 
     # 2. Test POPrintView endpoint
     print_view = client.get(f'/api/v1/purchase-orders/{po_id}/print')
-    assert print_view.status_code == 200
+    assert print_view.status_code == HTTPStatus.OK
     assert 'text/html' in print_view['Content-Type']
     content = print_view.content.decode('utf-8')
     assert 'PO-EXP-8899' in content
@@ -261,7 +262,7 @@ def test_grn_inherits_purchase_order_branch():
         },
         format='json',
     )
-    assert grn_res.status_code == 201
+    assert grn_res.status_code == HTTPStatus.CREATED
 
     grn = GRN.objects.get(id=grn_res.data['id'])
     assert grn.branch_id == branch_mumbai.id
@@ -339,7 +340,7 @@ def test_grn_branch_scoping_and_isolation():
         'lines': [{'purchase_order_line_id': str(po_delhi_line.id), 'quantity_received': 15}],
     }
     resp_delhi = client_delhi.post('/api/v1/grns', payload_delhi, format='json')
-    assert resp_delhi.status_code == 201, resp_delhi.data
+    assert resp_delhi.status_code == HTTPStatus.CREATED, resp_delhi.data
     assert resp_delhi.data['branch_code'] == 'delhi-depot'
     grn_delhi_id = resp_delhi.data['id']
 
@@ -351,12 +352,12 @@ def test_grn_branch_scoping_and_isolation():
         'lines': [{'purchase_order_line_id': str(po_jaipur_line.id), 'quantity_received': 5}],
     }
     resp_forbidden = client_delhi.post('/api/v1/grns', payload_jaipur_forbidden, format='json')
-    assert resp_forbidden.status_code == 403
+    assert resp_forbidden.status_code == HTTPStatus.FORBIDDEN
     assert not GRN.objects.filter(number='GRN-JAIPUR-FORBIDDEN').exists()
 
     # 3. Delhi store keeper lists GRNs -> sees only Delhi GRN
     list_delhi = client_delhi.get('/api/v1/grns')
-    assert list_delhi.status_code == 200
+    assert list_delhi.status_code == HTTPStatus.OK
     assert len(list_delhi.data) == 1
     assert list_delhi.data[0]['number'] == 'GRN-DELHI-001'
     assert list_delhi.data[0]['branch_name'] == 'Delhi Depot'
@@ -365,7 +366,7 @@ def test_grn_branch_scoping_and_isolation():
     client_jaipur = APIClient(HTTP_X_WORKSPACE=tenant.workspace_key)
     client_jaipur.force_authenticate(user=user_jaipur)
     list_jaipur = client_jaipur.get('/api/v1/grns')
-    assert list_jaipur.status_code == 200
+    assert list_jaipur.status_code == HTTPStatus.OK
     assert len(list_jaipur.data) == 0
 
     # 5. Jaipur store keeper tries to update Delhi GRN quality status -> rejected 403
@@ -377,13 +378,13 @@ def test_grn_branch_scoping_and_isolation():
         },
         format='json',
     )
-    assert patch_forbidden.status_code == 403
+    assert patch_forbidden.status_code == HTTPStatus.FORBIDDEN
 
     # 6. Corporate owner lists GRNs -> sees all
     client_owner = APIClient(HTTP_X_WORKSPACE=tenant.workspace_key)
     client_owner.force_authenticate(user=owner)
     list_owner = client_owner.get('/api/v1/grns')
-    assert list_owner.status_code == 200
+    assert list_owner.status_code == HTTPStatus.OK
     assert len(list_owner.data) == 1
 
 
@@ -444,7 +445,7 @@ def test_grn_detail_and_print_view():
         },
         format='json',
     )
-    assert grn_create.status_code == 201
+    assert grn_create.status_code == HTTPStatus.CREATED
     grn_id = grn_create.data['id']
 
     # 2. Update quality status and note
@@ -457,12 +458,12 @@ def test_grn_detail_and_print_view():
         },
         format='json',
     )
-    assert patch_res.status_code == 200
+    assert patch_res.status_code == HTTPStatus.OK
     assert patch_res.data['quality_status'] == 'ACCEPTED'
 
     # 3. Test GRNDetail endpoint
     detail = client.get(f'/api/v1/grns/{grn_id}')
-    assert detail.status_code == 200
+    assert detail.status_code == HTTPStatus.OK
     data = detail.data
     assert data['number'] == 'GRN-NAG-7711'
     assert data['quality_status'] == 'ACCEPTED'
@@ -478,7 +479,7 @@ def test_grn_detail_and_print_view():
 
     # 4. Test GRNPrintView endpoint
     print_res = client.get(f'/api/v1/grns/{grn_id}/print')
-    assert print_res.status_code == 200
+    assert print_res.status_code == HTTPStatus.OK
     assert 'text/html' in print_res['Content-Type']
     content = print_res.content.decode('utf-8')
     assert 'GRN-NAG-7711' in content

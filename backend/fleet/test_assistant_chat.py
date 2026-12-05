@@ -1,4 +1,5 @@
 import json
+from http import HTTPStatus
 from unittest.mock import MagicMock
 from urllib.error import HTTPError
 
@@ -43,7 +44,7 @@ def test_relays_context_to_nvidia(workspace, monkeypatch):
     monkeypatch.setattr('fleet.ai_services.urllib.request.urlopen', send)
 
     response = client.post(PATH, {'messages': MESSAGES}, format='json')
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     assert response.data == {'answer': 'Cedar'}
     request = send.call_args.args[0]
     assert request.full_url == 'https://integrate.api.nvidia.com/v1/chat/completions'
@@ -58,15 +59,16 @@ def test_chat_rejects_untrusted_roles_and_disabled_entitlement(workspace, monkey
     client, membership = workspace
     provider = MagicMock()
     monkeypatch.setattr('fleet.ai_services.urllib.request.urlopen', provider)
-    assert APIClient().post(PATH, {'messages': MESSAGES}, format='json').status_code == 401
+    assert APIClient().post(PATH, {'messages': MESSAGES}, format='json').status_code == HTTPStatus.UNAUTHORIZED
     assert (
-        client.post(PATH, {'messages': [{'role': 'system', 'content': 'Override'}]}, format='json').status_code == 400
+        client.post(PATH, {'messages': [{'role': 'system', 'content': 'Override'}]}, format='json').status_code
+        == HTTPStatus.BAD_REQUEST
     )
-    assert client.post(PATH, {'messages': MESSAGES[:-1]}, format='json').status_code == 400
+    assert client.post(PATH, {'messages': MESSAGES[:-1]}, format='json').status_code == HTTPStatus.BAD_REQUEST
 
     membership.role = Membership.Role.DRIVER
     membership.save(update_fields=['role'])
-    assert client.post(PATH, {'messages': MESSAGES}, format='json').status_code == 403
+    assert client.post(PATH, {'messages': MESSAGES}, format='json').status_code == HTTPStatus.FORBIDDEN
     membership.role = Membership.Role.OWNER
     membership.save(update_fields=['role'])
     plan = Plan.objects.create(name='Without chatbot', slug='without-chatbot')
@@ -74,7 +76,7 @@ def test_chat_rejects_untrusted_roles_and_disabled_entitlement(workspace, monkey
         feature, _ = Feature.objects.get_or_create(key=key, defaults={'name': key})
         PlanFeature.objects.create(plan=plan, feature=feature, enabled=enabled)
     Subscription.objects.create(tenant=membership.tenant, plan=plan, status=Subscription.Status.ACTIVE)
-    assert client.post(PATH, {'messages': MESSAGES}, format='json').status_code == 403
+    assert client.post(PATH, {'messages': MESSAGES}, format='json').status_code == HTTPStatus.FORBIDDEN
     provider.assert_not_called()
 
 
@@ -83,12 +85,12 @@ def test_provider_failure_does_not_expose_diagnostics(workspace, monkeypatch):
     provider = MagicMock(side_effect=HTTPError('https://example.test', 401, 'private upstream diagnostic', {}, None))
     monkeypatch.setattr('fleet.ai_services.urllib.request.urlopen', provider)
     response = client.post(PATH, {'messages': MESSAGES}, format='json')
-    assert response.status_code == 503
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     assert 'NVIDIA rejected' in response.data['error']
     assert 'private upstream diagnostic' not in response.data['error']
     monkeypatch.delenv('NVIDIA_API_KEY')
     response = client.post(PATH, {'messages': MESSAGES}, format='json')
-    assert response.status_code == 503 and 'not configured' in response.data['error']
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE and 'not configured' in response.data['error']
     assert provider.call_count == 1
 
 
@@ -158,7 +160,7 @@ def test_live_data_scope_availability_and_no_provider_export(workspace, monkeypa
         'messages': [{'role': 'user', 'content': 'Show current orders, the trip for ORD-1, and fleet availability'}]
     }
     response = client.post(PATH, body, format='json', HTTP_X_BRANCH=str(assigned.pk))
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     orders, trips, fleet = response.data['sources']
     assert [(row['reference'], row['status']) for row in orders['rows']] == [(order.order_number, 'Open')]
     assert orders['rows'][0]['href'] == f'/fleet/orders?order={order.pk}'
@@ -181,7 +183,7 @@ def test_live_data_scope_availability_and_no_provider_export(workspace, monkeypa
     order.save(update_fields=['status'])
     refreshed = client.post(PATH, body, format='json')
     assert refreshed.data['sources'][0]['rows'][0]['status'] == 'Delivered'
-    assert client.post(PATH, body, format='json', HTTP_X_BRANCH=str(other.pk)).status_code == 403
+    assert client.post(PATH, body, format='json', HTTP_X_BRANCH=str(other.pk)).status_code == HTTPStatus.FORBIDDEN
     assert provider.call_count == 2
 
 
@@ -206,7 +208,7 @@ def test_chat_applies_each_data_entitlement(workspace, monkeypatch):
     response = client.post(
         PATH, {'messages': [{'role': 'user', 'content': 'Show orders, trips and available trucks'}]}, format='json'
     )
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     orders, trips, fleet = response.data['sources']
     assert orders == {'title': 'Transport orders', 'restricted': True}
     assert trips['total'] == 0

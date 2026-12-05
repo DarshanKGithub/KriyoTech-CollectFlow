@@ -1,7 +1,9 @@
 from decimal import Decimal
 from statistics import median
+from statistics import median as median_value
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Sum
+from django.utils import timezone
 
 from .compatibility import canonical_unit
 from .models import FleetTrip, TripExpenseLine
@@ -97,7 +99,6 @@ def contextual_fuel_alerts(tenant):
 
 def full_fill_consumption_alerts(tenant):
     """Flag reviewable, evidence-backed full-to-full efficiency drops; never label them theft."""
-    from statistics import median as median_value
 
     from .operations import fuel_interval_summary
 
@@ -163,8 +164,6 @@ def full_fill_consumption_alerts(tenant):
 
 def fuel_budget_alerts(tenant):
     """Create explainable budget review prompts from approved, actual fuel records."""
-    from django.db.models import Sum
-    from django.utils import timezone
 
     from .models import FleetFuelBudget
     from .operations import fuel_interval_summary

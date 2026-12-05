@@ -1,4 +1,5 @@
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from django.utils import timezone
@@ -70,12 +71,12 @@ def test_correction_and_scheduled_retry_after_receipt_review(delivery):
         client.post(
             path, {'receiver_name': 'Receiver', 'reason': 'From the signed delivery sheet'}, format='json'
         ).status_code
-        == 200
+        == HTTPStatus.OK
     )
     result = client.post(
         path, {'order_id': str(order.pk), 'agreed_amount': '1200.00', 'reason': 'Confirmed on booking'}, format='json'
     )
-    assert result.status_code == 200, result.data
+    assert result.status_code == HTTPStatus.OK, result.data
     assert 'receipt' in result.data['orders'][0]['reason']
     assert not TransportInvoice.objects.filter(order=order).exists()
     assert prepare_pending_transport_drafts.run()['drafts_created'] == 0
@@ -92,7 +93,7 @@ def test_correction_and_scheduled_retry_after_receipt_review(delivery):
     blocked = client.post(
         path, {'order_id': str(order.pk), 'agreed_amount': '1300.00', 'reason': 'Changed'}, format='json'
     )
-    assert blocked.status_code == 409
+    assert blocked.status_code == HTTPStatus.CONFLICT
 
 
 def test_split_shipment_and_workspace_permissions(delivery):
@@ -116,8 +117,8 @@ def test_split_shipment_and_workspace_permissions(delivery):
     assert 'split' in result.data['orders'][0]['reason'].lower()
     assert not TransportInvoice.objects.filter(order=order).exists()
     client.force_authenticate(driver_user)
-    assert client.get('/api/v1/fleet/ready-to-bill').status_code == 403
-    assert client.post(path, {}, format='json').status_code == 403
+    assert client.get('/api/v1/fleet/ready-to-bill').status_code == HTTPStatus.FORBIDDEN
+    assert client.post(path, {}, format='json').status_code == HTTPStatus.FORBIDDEN
 
     another = Tenant.objects.create(name='Another workspace', workspace_key='another-closeout')
     owner = User.objects.create_user(username='another-closeout-owner', email='another-closeout@example.test')
@@ -125,7 +126,7 @@ def test_split_shipment_and_workspace_permissions(delivery):
     outsider = APIClient(HTTP_X_WORKSPACE=another.workspace_key)
     outsider.force_authenticate(owner)
     assert outsider.get('/api/v1/fleet/ready-to-bill').data['count'] == 0
-    assert outsider.post(path, {}, format='json').status_code == 404
+    assert outsider.post(path, {}, format='json').status_code == HTTPStatus.NOT_FOUND
 
 
 def test_approval_requires_delivery_exception_note_and_issue_rechecks_holds(delivery):
@@ -139,24 +140,24 @@ def test_approval_requires_delivery_exception_note_and_issue_rechecks_holds(deli
         trip=trip, receiver_name='Receiver', damage='Crushed carton', photo_count=0, pdf=b'proof'
     )
     approval = f'/api/v1/fleet/trips/{trip.pk}/approve'
-    assert client.post(approval, {}, format='json').status_code == 400
+    assert client.post(approval, {}, format='json').status_code == HTTPStatus.BAD_REQUEST
     assert not TransportInvoice.objects.filter(order=order).exists()
     approved = client.post(approval, {'note': 'Customer accepted delivery at the agreed rate.'}, format='json')
-    assert approved.status_code == 200, approved.data
+    assert approved.status_code == HTTPStatus.OK, approved.data
     invoice = TransportInvoice.objects.get(order=order)
     hold = FleetFollowUp.objects.create(
         tenant=tenant, trip=trip, category='BUDGET_VARIANCE', description='Check corrected diesel receipt'
     )
     issue = f'/api/v1/fleet/customer-invoices/{invoice.pk}/issue'
-    assert client.post(issue, {}, format='json').status_code == 409
+    assert client.post(issue, {}, format='json').status_code == HTTPStatus.CONFLICT
     correction = f'/api/v1/fleet/ready-to-bill/{trip.pk}/correction'
     resolved = client.post(
         correction,
         {'followup_id': str(hold.pk), 'followup_action': 'resolve', 'reason': 'Checked against the original receipt.'},
         format='json',
     )
-    assert resolved.status_code == 200, resolved.data
+    assert resolved.status_code == HTTPStatus.OK, resolved.data
     hold.refresh_from_db()
     assert hold.status == FleetFollowUp.Status.RESOLVED
     assert TransportInvoice.objects.filter(order=order).count() == 1
-    assert client.post(issue, {}, format='json').status_code == 200
+    assert client.post(issue, {}, format='json').status_code == HTTPStatus.OK

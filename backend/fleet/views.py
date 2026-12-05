@@ -2,6 +2,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import statistics
 import unicodedata
 from datetime import date, timedelta
@@ -1295,8 +1296,6 @@ class TransportInvoicePdfDownload(APIView):
             ),
             id=invoice_id,
         )
-
-        import re
 
         from fleet.invoice_pdf import render_transport_invoice_pdf
 
@@ -4854,7 +4853,6 @@ class FleetFollowUps(APIView):
 
 def prepare_driver_settlements(tenant, period_start, actor=None):
     """Create idempotent salary drafts from effective policies and approved trip earnings."""
-    import json
 
     next_month = date(period_start.year + (period_start.month == 12), period_start.month % 12 + 1, 1)
     policies = list(

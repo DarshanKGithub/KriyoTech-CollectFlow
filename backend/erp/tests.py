@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -107,7 +108,7 @@ def prepare(s, invoice):
         {'connection_id': str(s.connection.id), 'resource': 'invoices', 'local_id': str(invoice.id)},
         format='json',
     )
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     return ERPRecord.objects.get(pk=response.data['id'])
 
 
@@ -116,7 +117,7 @@ def test_saved_secrets_encrypted_and_absent_from_api(setup):
     assert 'secret-private' not in s.connection.encrypted_credentials
     assert credentials(s.connection)['api_secret'] == 'secret-private'
     response = s.client.get('/api/v1/erp/connections')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert 'secret-private' not in json.dumps(response.data)
     assert 'encrypted_credentials' not in json.dumps(response.data)
 
@@ -125,11 +126,14 @@ def test_cross_tenant_and_purchase_role_cannot_manage_connections(setup):
     s = setup
     other = Tenant.objects.create(name='Other', workspace_key='erp-other')
     external = ERPConnection.objects.create(tenant=other, provider='TALLY', name='Other', config={})
-    assert s.client.post(f'/api/v1/erp/connections/{external.id}/test', {}, format='json').status_code == 404
+    assert (
+        s.client.post(f'/api/v1/erp/connections/{external.id}/test', {}, format='json').status_code
+        == HTTPStatus.NOT_FOUND
+    )
     membership = Membership.objects.get(tenant=s.tenant, user=s.user)
     membership.role = 'PURCHASE'
     membership.save()
-    assert s.client.get('/api/v1/erp/connections').status_code == 403
+    assert s.client.get('/api/v1/erp/connections').status_code == HTTPStatus.FORBIDDEN
 
 
 def test_connection_edit_invalidates_verification_but_retains_blank_secrets(setup):
@@ -139,7 +143,7 @@ def test_connection_edit_invalidates_verification_but_retains_blank_secrets(setu
         {'name': 'Changed', 'credentials': {'api_secret': ''}},
         format='json',
     )
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     s.connection.refresh_from_db()
     assert not s.connection.enabled
     assert credentials(s.connection)['api_secret'] == 'secret-private'
@@ -155,7 +159,7 @@ def test_test_does_not_enable_a_connection_changed_during_network_call(setup, mo
 
     monkeypatch.setattr('erp.views.adapter', lambda connection: SimpleNamespace(test=changed))
     response = s.client.post(f'/api/v1/erp/connections/{s.connection.id}/test', {}, format='json')
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_pull_duplicate_delivery_is_idempotent_and_changes_become_conflicts(setup, monkeypatch):
@@ -208,14 +212,14 @@ def test_unapproved_invoice_cannot_prepare_and_source_change_blocks_send(setup):
         {'connection_id': str(s.connection.id), 'resource': 'invoices', 'local_id': str(invoice.id)},
         format='json',
     )
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     invoice.status = 'PAYMENT_READY'
     invoice.save()
     record = prepare(s, invoice)
     invoice.invoice_total = 101
     invoice.save()
     response = s.client.post(f'/api/v1/erp/records/{record.id}/send', {'confirm_send': True}, format='json')
-    assert response.status_code == 400
+    assert response.status_code == HTTPStatus.BAD_REQUEST
 
 
 def test_network_timeout_fences_outbound_without_a_second_financial_post(setup, monkeypatch):
@@ -224,10 +228,10 @@ def test_network_timeout_fences_outbound_without_a_second_financial_post(setup, 
     send = Mock(side_effect=ERPError('ERP connection failed.'))
     monkeypatch.setattr('erp.views.adapter', lambda connection: SimpleNamespace(send=send))
     url = f'/api/v1/erp/records/{record.id}/send'
-    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == 409
+    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == HTTPStatus.CONFLICT
     record.refresh_from_db()
     assert record.status == 'UNKNOWN'
-    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == 400
+    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == HTTPStatus.BAD_REQUEST
     assert send.call_count == 1
 
 
@@ -237,9 +241,9 @@ def test_successful_send_requires_confirmation_and_stores_remote_id_once(setup, 
     send = Mock(return_value='PINV-001')
     monkeypatch.setattr('erp.views.adapter', lambda connection: SimpleNamespace(send=send))
     url = f'/api/v1/erp/records/{record.id}/send'
-    assert s.client.post(url, {}, format='json').status_code == 400
-    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == 200
-    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == 400
+    assert s.client.post(url, {}, format='json').status_code == HTTPStatus.BAD_REQUEST
+    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == HTTPStatus.OK
+    assert s.client.post(url, {'confirm_send': True}, format='json').status_code == HTTPStatus.BAD_REQUEST
     record.refresh_from_db()
     assert record.external_id == 'PINV-001' and record.status == 'SENT'
     assert send.call_count == 1
@@ -435,7 +439,7 @@ def test_background_import_stops_when_finance_access_is_revoked(setup, monkeypat
 def test_branch_scoped_members_cannot_read_company_wide_erp_records(setup):
     s = setup
     Membership.objects.filter(tenant=s.tenant, user=s.user).update(branch_scope_enabled=True)
-    assert s.client.get('/api/v1/erp/connections').status_code == 403
+    assert s.client.get('/api/v1/erp/connections').status_code == HTTPStatus.FORBIDDEN
 
 
 def test_conflict_acknowledgement_preserves_approved_local_history(setup):
@@ -454,7 +458,7 @@ def test_conflict_acknowledgement_preserves_approved_local_history(setup):
         {'note': 'Reviewed with accountant; retaining original pending correction.'},
         format='json',
     )
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     record.refresh_from_db()
     invoice.refresh_from_db()
     assert record.status == 'ACKNOWLEDGED'
@@ -468,7 +472,7 @@ def test_export_candidates_are_approved_and_scoped_to_workspace(setup):
     other = Tenant.objects.create(name='Other', workspace_key='candidate-other')
     Vendor.objects.create(tenant=other, name='Private', approved=True)
     response = s.client.get('/api/v1/erp/local-records?resource=suppliers')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert [row['id'] for row in response.data['results']] == [str(approved.pk)]
 
 

@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from django.utils import timezone
@@ -76,7 +77,7 @@ def fuel_history(db):
 def test_spend_bridge_reconciles_by_truck_and_route(fuel_history, group):
     _, client, _, _, _ = fuel_history
     result = client.get(URL, {**DATES, 'group': group})
-    assert result.status_code == 200, result.data
+    assert result.status_code == HTTPStatus.OK, result.data
     assert result.data['periods']['previous'] == {'from': '2026-01-01', 'to': '2026-01-05'}
     assert result.data['totals'] == {'previous': '4500.00', 'current': '6450.00', 'change': '1950.00'}
     (row,) = result.data['results']
@@ -144,15 +145,15 @@ def test_route_analysis_does_not_allocate_consumption_from_a_mixed_route_interva
 
 def test_group_validation_and_workspace_scope(fuel_history):
     _, client, _, _, _ = fuel_history
-    assert client.get(URL, {**DATES, 'group': 'invalid'}).status_code == 400
-    assert client.get(URL, {'from': '2026-01-10', 'to': '2026-01-01'}).status_code == 400
+    assert client.get(URL, {**DATES, 'group': 'invalid'}).status_code == HTTPStatus.BAD_REQUEST
+    assert client.get(URL, {'from': '2026-01-10', 'to': '2026-01-01'}).status_code == HTTPStatus.BAD_REQUEST
     other = Tenant.objects.create(name='Other fuel workspace', workspace_key='other-fuel-explanations')
     owner = User.objects.create_user(username='other-fuel-owner', email='other-fuel-owner@example.test')
     Membership.objects.create(tenant=other, user=owner, role='OWNER')
     outsider = APIClient(HTTP_X_WORKSPACE=other.workspace_key)
     outsider.force_authenticate(owner)
     result = outsider.get(URL, DATES)
-    assert result.status_code == 200
+    assert result.status_code == HTTPStatus.OK
     assert result.data['results'] == []
     assert result.data['totals']['change'] == '0.00'
 
@@ -162,7 +163,7 @@ def test_fuel_trend_uses_price_before_credits_and_excludes_spend_without_litres(
     today = timezone.localdate()
     TripExpenseLine.objects.filter(tenant=tenant, incurred_at__gte=date(2026, 1, 6)).update(incurred_at=today)
     response = client.get('/api/v1/fleet/fuel', {'from': today.isoformat(), 'to': today.isoformat()})
-    assert response.status_code == 200, response.data
+    assert response.status_code == HTTPStatus.OK, response.data
     assert response.data['totals']['spend'] == '6450.00'
     assert response.data['monthly_trends'][-1]['average_price_per_litre'] == '100.00'
 

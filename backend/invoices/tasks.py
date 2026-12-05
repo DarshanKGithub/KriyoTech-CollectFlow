@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
@@ -29,7 +30,6 @@ def maintain_extraction_queue():
 @shared_task
 def escalate_overdue_invoice_exceptions(batch_size=500):
     """Advance overdue AP exceptions on a durable, deduplicated SLA schedule."""
-    from datetime import timedelta
 
     from accounts.workspace_access import workspace_is_operational
     from exceptions_app.models import ExceptionEscalation, ExceptionSLA, InvoiceException
@@ -336,7 +336,6 @@ def extract_invoice(self, invoice_id, extraction_id=None):
 
 @shared_task(bind=True, max_retries=3, acks_late=True, reject_on_worker_lost=True)
 def advance_invoice(self, invoice_id, run_id):
-    from datetime import timedelta
 
     from invoices.automation import _state, advance_workflow
 
@@ -376,7 +375,6 @@ def advance_invoice(self, invoice_id, run_id):
 
 @shared_task
 def maintain_invoice_workflows():
-    from datetime import timedelta
 
     from django.utils.dateparse import parse_datetime
 

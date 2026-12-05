@@ -12,6 +12,7 @@ import json
 import logging
 import os
 from dataclasses import dataclass
+from math import atan2, cos, radians, sin, sqrt
 from typing import Any
 
 logger = logging.getLogger('fleet.pin_distance')
@@ -85,7 +86,6 @@ def get_pincode_location(pincode: str) -> PincodeLocation | None:
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Calculate great-circle distance between two points in kilometers."""
-    from math import atan2, cos, radians, sin, sqrt
 
     R = 6371.0  # Earth radius in km
 

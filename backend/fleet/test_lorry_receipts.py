@@ -1,4 +1,6 @@
 from datetime import date
+from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from rest_framework.test import APIClient
@@ -50,8 +52,8 @@ def test_lorry_receipt_issue_assigns_tenant_scoped_numbers_and_links_trip():
     first = client.post('/api/v1/fleet/lorry-receipts', payload, format='json')
     second = client.post('/api/v1/fleet/lorry-receipts', payload, format='json')
 
-    assert first.status_code == 201, first.data
-    assert second.status_code == 201, second.data
+    assert first.status_code == HTTPStatus.CREATED, first.data
+    assert second.status_code == HTTPStatus.CREATED, second.data
     assert first.data['lr_number'].startswith(f'LR-{date.today().year}-')
     assert second.data['lr_number'] != first.data['lr_number']
     assert first.data['trip_number'] == trip.trip_number
@@ -85,7 +87,7 @@ def test_lorry_receipt_rejects_cross_tenant_order_and_driver_cannot_issue():
     cross_tenant = owner_client.post(
         '/api/v1/fleet/lorry-receipts', payload, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert cross_tenant.status_code == 400
+    assert cross_tenant.status_code == HTTPStatus.BAD_REQUEST
     assert not LorryReceipt.objects.exists()
 
     driver_client = APIClient()
@@ -93,7 +95,7 @@ def test_lorry_receipt_rejects_cross_tenant_order_and_driver_cannot_issue():
     denied = driver_client.post(
         '/api/v1/fleet/lorry-receipts', payload, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert denied.status_code == 403
+    assert denied.status_code == HTTPStatus.FORBIDDEN
 
 
 @pytest.mark.django_db
@@ -122,15 +124,15 @@ def test_lorry_receipt_cancellation_requires_reason_and_is_audited():
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert issued.status_code == 201, issued.data
+    assert issued.status_code == HTTPStatus.CREATED, issued.data
 
     url = f'/api/v1/fleet/lorry-receipts/{issued.data["id"]}/cancel'
     invalid = client.post(url, {'reason': 'no'}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert invalid.status_code == 400
+    assert invalid.status_code == HTTPStatus.BAD_REQUEST
     cancelled = client.post(
         url, {'reason': 'Order was entered twice'}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert cancelled.status_code == 200, cancelled.data
+    assert cancelled.status_code == HTTPStatus.OK, cancelled.data
     assert cancelled.data['status'] == LorryReceipt.Status.CANCELLED
     assert AuditLog.objects.filter(tenant=tenant, action='LORRY_RECEIPT_CANCELLED').count() == 1
 
@@ -174,12 +176,12 @@ def test_lorry_receipt_pdf_download():
     create_res = client.post(
         '/api/v1/fleet/lorry-receipts', payload, format='json', HTTP_X_WORKSPACE=tenant.workspace_key
     )
-    assert create_res.status_code == 201, create_res.data
+    assert create_res.status_code == HTTPStatus.CREATED, create_res.data
     lr_id = create_res.data['id']
 
     # Download PDF
     pdf_res = client.get(f'/api/v1/fleet/lorry-receipts/{lr_id}/pdf', HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert pdf_res.status_code == 200
+    assert pdf_res.status_code == HTTPStatus.OK
     assert pdf_res['Content-Type'] == 'application/pdf'
     assert 'attachment; filename=' in pdf_res['Content-Disposition']
     assert pdf_res.content.startswith(b'%PDF-')
@@ -232,7 +234,7 @@ def test_pod_verification_workflow():
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert reject_res.status_code == 200, reject_res.data
+    assert reject_res.status_code == HTTPStatus.OK, reject_res.data
     assert reject_res.data['verification_status'] == 'REJECTED'
     assert reject_res.data['shortage_claim_amount'] == '1500.00'
     assert reject_res.data['damage_claim_amount'] == '500.00'
@@ -240,7 +242,7 @@ def test_pod_verification_workflow():
 
     # 2. Get status
     status_res = client.get(verify_url, HTTP_X_WORKSPACE=tenant.workspace_key)
-    assert status_res.status_code == 200
+    assert status_res.status_code == HTTPStatus.OK
     assert status_res.data['verification_status'] == 'REJECTED'
     assert status_res.data['shortage_claim_amount'] == '1500.00'
 
@@ -256,14 +258,13 @@ def test_pod_verification_workflow():
         format='json',
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
-    assert approve_res.status_code == 200
+    assert approve_res.status_code == HTTPStatus.OK
     assert approve_res.data['verification_status'] == 'APPROVED'
     assert AuditLog.objects.filter(tenant=tenant, action='POD_APPROVED').count() == 1
 
 
 @pytest.mark.django_db
 def test_eway_bill_generation_not_configured():
-    from decimal import Decimal
     from unittest.mock import patch
 
     tenant = Tenant.objects.create(name='EWB Workspace 1', workspace_key='ewb-ws-1')
@@ -303,14 +304,13 @@ def test_eway_bill_generation_not_configured():
     }
     with patch.dict('os.environ', nic_keys):
         res = client.post(url)
-        assert res.status_code == 200
+        assert res.status_code == HTTPStatus.OK
         assert res.data['status'] == 'not_configured'
         assert 'not configured' in res.data['message'].lower()
 
 
 @pytest.mark.django_db
 def test_eway_bill_generation_mock_success():
-    from decimal import Decimal
     from unittest.mock import patch
 
     tenant = Tenant.objects.create(name='EWB Workspace 2', workspace_key='ewb-ws-2')
@@ -363,7 +363,7 @@ def test_eway_bill_generation_mock_success():
 
     with patch.dict('os.environ', env_vars), patch('fleet.eway_bill._post_json', side_effect=mock_post_json):
         res = client.post(url)
-        assert res.status_code == 200, res.data
+        assert res.status_code == HTTPStatus.OK, res.data
         assert res.data['status'] == 'ok'
         assert res.data['eway_bill_number'] == '121098765432'
 

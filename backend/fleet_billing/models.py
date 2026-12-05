@@ -1,5 +1,6 @@
 import uuid
 from decimal import Decimal
+from math import atan2, cos, radians, sin, sqrt
 
 from django.db import models
 from django.db.models import Q
@@ -816,7 +817,6 @@ class TripDeliveryProof(models.Model):
             return False
         if not self.trip.destination_latitude or not self.trip.destination_longitude:
             return False
-        from math import atan2, cos, radians, sin, sqrt
 
         R = 6371000  # Earth radius in meters
         lat1, lon1 = radians(float(self.delivery_latitude)), radians(float(self.delivery_longitude))

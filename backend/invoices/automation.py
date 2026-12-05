@@ -8,6 +8,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from accounts.models import Membership
 from admin_console.services import has_feature
@@ -241,7 +242,6 @@ def advance_workflow(invoice_id, run_id):
             'NEEDS_ATTENTION',
             'Supplier history exceeds the automatic duplicate-search limit. Complete a manual duplicate review and approval.',
         )
-    from rest_framework.exceptions import ValidationError
 
     from approvals.workflow import submit_for_approval
     from matching.services import run_matching

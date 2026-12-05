@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -380,7 +381,6 @@ def apply_inbound(record, data, actor):
 
 
 def snapshot(resource, local):
-    import json
 
     from django.core.serializers.json import DjangoJSONEncoder
 

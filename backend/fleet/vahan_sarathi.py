@@ -178,7 +178,7 @@ class VahanAdapter:
                 'permit_type': data.get('permit_type') or data.get('permit_cat'),
                 'tax_upto': data.get('tax_upto') or data.get('tax_valid_upto'),
                 'pucc_upto': data.get('pucc_upto') or data.get('puc_valid_upto'),
-                'status': data.get('status') or data.get('rc_status'),
+                'registration_status': data.get('rc_status') or data.get('status'),
                 'hypothecation': data.get('hypothecation') or data.get('financier'),
                 'raw_response': data,
             }
@@ -329,7 +329,7 @@ class SarathiAdapter:
                 'expiry_date': data.get('expiry_date') or data.get('exp_date'),
                 'vehicle_classes': data.get('vehicle_classes') or data.get('cov_desc') or [],
                 'endorsements': data.get('endorsements') or [],
-                'status': data.get('status') or data.get('lic_status'),
+                'license_status': data.get('lic_status') or data.get('status'),
                 'blood_group': data.get('blood_group'),
                 'raw_response': data,
             }
@@ -370,7 +370,7 @@ class SarathiAdapter:
         return {
             'status': 'ok',
             'license_number': license_number,
-            'is_valid': result.get('status') == 'Valid' and not is_expired,
+            'is_valid': str(result.get('license_status', '')).casefold() == 'valid' and not is_expired,
             'is_expired': is_expired,
             'badge_expired': badge_expired,
             'expiry_date': expiry_str,

@@ -22,6 +22,7 @@ from django.db import IntegrityError, transaction
 from django.http import FileResponse, HttpResponseRedirect
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
@@ -1280,8 +1281,6 @@ class BankReconciliation(APIView):
         if not can_review(request):
             return Response({'error': 'Finance role required'}, status=403)
         from collections.abc import Mapping
-
-        from rest_framework.exceptions import ValidationError
 
         from . import reconciliation as matching
 

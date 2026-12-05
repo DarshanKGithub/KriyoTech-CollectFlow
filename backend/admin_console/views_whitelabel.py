@@ -1,3 +1,5 @@
+import re
+
 from django.db import transaction
 from rest_framework import status
 from rest_framework.response import Response
@@ -83,7 +85,6 @@ class DomainVerificationView(APIView):
             return Response({'error': 'domain is required'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Validate domain format
-        import re
 
         if not re.match(r'^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+$', domain):
             return Response({'error': 'Invalid domain format'}, status=status.HTTP_400_BAD_REQUEST)

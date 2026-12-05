@@ -290,7 +290,6 @@ def maintain_billing_webhooks():
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, retry_kwargs={'max_retries': 5})
 def verify_domain_dns(self, verification_id):
     """Verify CNAME/TXT DNS record for custom domain."""
-    from django.utils import timezone
 
     from config.models import DomainVerification
 

@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import PlanFeature, TenantFeatureOverride
@@ -59,7 +60,6 @@ def entitlements_for(tenant):
 
 
 def models_q_expiry(now):
-    from django.db.models import Q
 
     return Q(expires_at__isnull=True) | Q(expires_at__gt=now)
 

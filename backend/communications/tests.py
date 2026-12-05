@@ -1,8 +1,11 @@
 import hashlib
 import hmac
 import json
+from datetime import timedelta
+from http import HTTPStatus
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import Membership, User
@@ -42,14 +45,14 @@ def test_webhook_verifies_signature_and_deduplicates_message(monkeypatch):
     signature = 'sha256=' + hmac.new(b'test-app-secret', body, hashlib.sha256).hexdigest()
     client = APIClient()
     denied = client.post('/api/v1/whatsapp/webhook', body, content_type='application/json')
-    assert denied.status_code == 403
+    assert denied.status_code == HTTPStatus.FORBIDDEN
     first = client.post(
         '/api/v1/whatsapp/webhook', body, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=signature
     )
     again = client.post(
         '/api/v1/whatsapp/webhook', body, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=signature
     )
-    assert first.status_code == 200 and again.status_code == 200
+    assert first.status_code == HTTPStatus.OK and again.status_code == HTTPStatus.OK
     assert WhatsAppMessage.objects.filter(tenant=tenant, external_id='wamid.test-1').count() == 1
 
 
@@ -71,16 +74,16 @@ def test_vendor_message_draft_requires_consent_and_human_send_action(monkeypatch
         'body': 'Please clarify invoice WA-1.',
     }
     missing_consent = client.post(url, payload, format='json', HTTP_X_WORKSPACE='wa-drafts')
-    assert missing_consent.status_code == 409
+    assert missing_consent.status_code == HTTPStatus.CONFLICT
     consent = client.post(
         '/api/v1/whatsapp/consents',
         {'phone': '+919876543210', 'action': 'opt_in', 'evidence_note': 'Vendor confirmed by signed email.'},
         format='json',
         HTTP_X_WORKSPACE='wa-drafts',
     )
-    assert consent.status_code == 201 and consent.data['status'] == 'OPTED_IN'
+    assert consent.status_code == HTTPStatus.CREATED and consent.data['status'] == 'OPTED_IN'
     created = client.post(url, payload, format='json', HTTP_X_WORKSPACE='wa-drafts')
-    assert created.status_code == 201
+    assert created.status_code == HTTPStatus.CREATED
     assert created.data['status'] == 'DRAFT'
     inbound = WhatsAppMessage.objects.create(
         tenant=tenant,
@@ -97,14 +100,14 @@ def test_vendor_message_draft_requires_consent_and_human_send_action(monkeypatch
         format='json',
         HTTP_X_WORKSPACE='wa-drafts',
     )
-    assert linked.status_code == 200 and linked.data['invoice_id'] == str(invoice.id)
+    assert linked.status_code == HTTPStatus.OK and linked.data['invoice_id'] == str(invoice.id)
     inbound.refresh_from_db()
     assert inbound.invoice_id == invoice.id
     monkeypatch.delenv('WHATSAPP_ACCESS_TOKEN', raising=False)
     send = client.post(
         f'/api/v1/whatsapp/drafts/{created.data["id"]}/send', {}, format='json', HTTP_X_WORKSPACE='wa-drafts'
     )
-    assert send.status_code == 503
+    assert send.status_code == HTTPStatus.SERVICE_UNAVAILABLE
 
 
 @pytest.mark.django_db
@@ -124,7 +127,7 @@ def test_inbound_stop_keyword_revokes_consent_and_blocks_existing_draft(monkeypa
         format='json',
         HTTP_X_WORKSPACE='wa-optout',
     )
-    assert consent.status_code == 201
+    assert consent.status_code == HTTPStatus.CREATED
     draft = client.post(
         '/api/v1/whatsapp/drafts',
         {
@@ -137,7 +140,7 @@ def test_inbound_stop_keyword_revokes_consent_and_blocks_existing_draft(monkeypa
         format='json',
         HTTP_X_WORKSPACE='wa-optout',
     )
-    assert draft.status_code == 201
+    assert draft.status_code == HTTPStatus.CREATED
     monkeypatch.setenv('WHATSAPP_APP_SECRET', 'opt-out-secret')
     payload = {
         'entry': [
@@ -160,13 +163,13 @@ def test_inbound_stop_keyword_revokes_consent_and_blocks_existing_draft(monkeypa
     webhook = APIClient().post(
         '/api/v1/whatsapp/webhook', body, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=signature
     )
-    assert webhook.status_code == 200
+    assert webhook.status_code == HTTPStatus.OK
     stored = WhatsAppConsent.objects.get(tenant=tenant, phone='+919876543210')
     assert stored.status == WhatsAppConsent.Status.OPTED_OUT and stored.source == WhatsAppConsent.Source.INBOUND_KEYWORD
     blocked = client.post(
         f'/api/v1/whatsapp/drafts/{draft.data["id"]}/send', {}, format='json', HTTP_X_WORKSPACE='wa-optout'
     )
-    assert blocked.status_code == 409 and 'opted out' in blocked.data['error']
+    assert blocked.status_code == HTTPStatus.CONFLICT and 'opted out' in blocked.data['error']
 
 
 @pytest.mark.django_db
@@ -186,7 +189,7 @@ def test_whatsapp_consent_updates_are_tenant_scoped_and_audited():
         format='json',
         HTTP_X_WORKSPACE='consent-tenant',
     )
-    assert bad_note.status_code == 400
+    assert bad_note.status_code == HTTPStatus.BAD_REQUEST
     saved = client.post(
         '/api/v1/whatsapp/consents',
         {'phone': '+919876543210', 'action': 'opt_in', 'evidence_note': 'Confirmed during signed vendor onboarding.'},
@@ -194,15 +197,12 @@ def test_whatsapp_consent_updates_are_tenant_scoped_and_audited():
         HTTP_X_WORKSPACE='consent-tenant',
     )
     listed = client.get('/api/v1/whatsapp/consents', HTTP_X_WORKSPACE='consent-tenant')
-    assert saved.status_code == 201 and listed.data[0]['phone'] == '+919876543210'
+    assert saved.status_code == HTTPStatus.CREATED and listed.data[0]['phone'] == '+919876543210'
     assert AuditLog.objects.filter(tenant=tenant, action='WHATSAPP_CONSENT_OPTED_IN').count() == 1
 
 
 @pytest.mark.django_db
 def test_stuck_whatsapp_send_can_only_be_reconciled_with_evidence():
-    from datetime import timedelta
-
-    from django.utils import timezone
 
     from audit.models import AuditLog
 
@@ -265,14 +265,14 @@ def test_stuck_whatsapp_send_can_only_be_reconciled_with_evidence():
         format='json',
         HTTP_X_WORKSPACE='wa-reconcile',
     )
-    assert early.status_code == 409
+    assert early.status_code == HTTPStatus.CONFLICT
     missing_evidence = client.post(
         f'/api/v1/whatsapp/drafts/{not_sent_draft.id}/reconcile',
         {'action': 'confirm_not_sent', 'evidence_note': 'No'},
         format='json',
         HTTP_X_WORKSPACE='wa-reconcile',
     )
-    assert missing_evidence.status_code == 400
+    assert missing_evidence.status_code == HTTPStatus.BAD_REQUEST
     confirmed_sent = client.post(
         f'/api/v1/whatsapp/drafts/{sent_draft.id}/reconcile',
         {
@@ -283,7 +283,7 @@ def test_stuck_whatsapp_send_can_only_be_reconciled_with_evidence():
         format='json',
         HTTP_X_WORKSPACE='wa-reconcile',
     )
-    assert confirmed_sent.status_code == 200 and confirmed_sent.data['status'] == 'SENT'
+    assert confirmed_sent.status_code == HTTPStatus.OK and confirmed_sent.data['status'] == 'SENT'
     message = WhatsAppMessage.objects.get(tenant=tenant, external_id='wamid.reconcile-1')
     assert message.invoice_id == invoice.id and message.metadata['manually_reconciled'] is True
     confirmed_not_sent = client.post(
@@ -295,7 +295,7 @@ def test_stuck_whatsapp_send_can_only_be_reconciled_with_evidence():
         format='json',
         HTTP_X_WORKSPACE='wa-reconcile',
     )
-    assert confirmed_not_sent.status_code == 200 and confirmed_not_sent.data['status'] == 'FAILED'
+    assert confirmed_not_sent.status_code == HTTPStatus.OK and confirmed_not_sent.data['status'] == 'FAILED'
     assert 'Checked delivery records' in confirmed_not_sent.data['error']
     assert AuditLog.objects.filter(tenant=tenant, action='WHATSAPP_MESSAGE_OUTCOME_CONFIRMED_SENT').count() == 1
     assert AuditLog.objects.filter(tenant=tenant, action='WHATSAPP_MESSAGE_OUTCOME_CONFIRMED_NOT_SENT').count() == 1
@@ -344,7 +344,7 @@ def test_whatsapp_timeout_keeps_draft_unresolved_instead_of_inviting_duplicate_s
     client.force_authenticate(user=user)
     response = client.post(f'/api/v1/whatsapp/drafts/{draft.id}/send', {}, format='json', HTTP_X_WORKSPACE='wa-timeout')
     draft.refresh_from_db()
-    assert response.status_code == 502
+    assert response.status_code == HTTPStatus.BAD_GATEWAY
     assert draft.status == WhatsAppMessageDraft.Status.SENDING and draft.send_started_at is not None
     assert 'outcome is unknown' in draft.error
     assert AuditLog.objects.filter(
@@ -389,7 +389,7 @@ def test_whatsapp_delivery_callbacks_do_not_downgrade_terminal_states(monkeypatc
     response = APIClient().post(
         '/api/v1/whatsapp/webhook', body, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=signature
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     read_message.refresh_from_db()
     failed_message.refresh_from_db()
     assert read_message.status == WhatsAppMessage.Status.READ

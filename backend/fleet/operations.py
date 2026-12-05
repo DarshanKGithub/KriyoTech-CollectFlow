@@ -1,6 +1,8 @@
 import csv
 import io
 from datetime import date, datetime, time
+from datetime import date as date_type
+from datetime import time as time_type
 from decimal import Decimal
 
 from django.db import transaction
@@ -626,8 +628,6 @@ def fuel_interval_summary(lines, limit=10):
 
 def fuel_load_state_summary(tenant, start, end):
     """Attribute measured full-to-full fuel intervals only when trip odometers cover the whole interval in one known load state."""
-    from datetime import date as date_type
-    from datetime import time as time_type
 
     from .models import FleetTrip
 

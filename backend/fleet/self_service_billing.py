@@ -492,9 +492,9 @@ class CustomerStatementView(APIView):
             line['balance'] = str(balance.quantize(Decimal('0.01')))
 
         # Summary
-        total_invoiced = sum(Decimal(l['debit']) for l in lines if l['type'] == 'INVOICE')
-        total_received = sum(Decimal(l['credit']) for l in lines if l['type'] == 'RECEIPT')
-        total_credited = sum(Decimal(l['credit']) for l in lines if l['type'] == 'CREDIT_NOTE')
+        total_invoiced = sum(Decimal(line['debit']) for line in lines if line['type'] == 'INVOICE')
+        total_received = sum(Decimal(line['credit']) for line in lines if line['type'] == 'RECEIPT')
+        total_credited = sum(Decimal(line['credit']) for line in lines if line['type'] == 'CREDIT_NOTE')
         closing_balance = total_invoiced - total_received - total_credited
 
         return Response(

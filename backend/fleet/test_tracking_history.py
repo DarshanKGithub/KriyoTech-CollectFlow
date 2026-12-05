@@ -1,4 +1,5 @@
 from datetime import timedelta
+from http import HTTPStatus
 from uuid import uuid4
 
 import pytest
@@ -55,19 +56,19 @@ def test_driver_location_updates_are_retained_and_playback_is_bounded():
             format='json',
         )
 
-    assert report(0, '19.100000', first_event_id).status_code == 201
-    assert report(10, '19.200000').status_code == 201
+    assert report(0, '19.100000', first_event_id).status_code == HTTPStatus.CREATED
+    assert report(10, '19.200000').status_code == HTTPStatus.CREATED
     late = report(5, '19.150000')
-    assert late.status_code == 200 and late.data['historical_sample_recorded'] is True
+    assert late.status_code == HTTPStatus.OK and late.data['historical_sample_recorded'] is True
     duplicate = report(0, '19.100000', first_event_id)
-    assert duplicate.status_code == 200 and duplicate.data['duplicate'] is True
+    assert duplicate.status_code == HTTPStatus.OK and duplicate.data['duplicate'] is True
     assert FleetTripLocationSample.objects.filter(tenant=tenant, trip=trip).count() == 3
     latest = FleetTripLocation.objects.get(tenant=tenant, trip=trip)
     assert str(latest.latitude) == '19.200000'
 
     client.force_authenticate(user=ops_user)
     history = client.get(f'/api/v1/fleet/trips/{trip.id}/location-history?limit=1')
-    assert history.status_code == 200
+    assert history.status_code == HTTPStatus.OK
     assert history.data['count'] == 1 and history.data['has_more'] is True
     assert history.data['next_offset'] == 1
     second_page = client.get(f'/api/v1/fleet/trips/{trip.id}/location-history?limit=1&offset=1')
@@ -103,12 +104,12 @@ def test_location_history_is_tenant_and_driver_scoped():
     client.force_authenticate(user=driver_user)
     client.credentials(HTTP_X_WORKSPACE=tenant.workspace_key)
     root = '/api/v1/fleet/trips/{}'
-    assert client.get(root.format(assigned.id) + '/location-history').status_code == 200
-    assert client.get(root.format(unassigned.id) + '/location-history').status_code == 404
+    assert client.get(root.format(assigned.id) + '/location-history').status_code == HTTPStatus.OK
+    assert client.get(root.format(unassigned.id) + '/location-history').status_code == HTTPStatus.NOT_FOUND
     assert (
         client.get(
             root.format(foreign.id) + '/location-history', HTTP_X_WORKSPACE=other_tenant.workspace_key
         ).status_code
-        == 404
+        == HTTPStatus.NOT_FOUND
     )
-    assert client.get(root.format(assigned.id) + '/location-history?limit=5001').status_code == 400
+    assert client.get(root.format(assigned.id) + '/location-history?limit=5001').status_code == HTTPStatus.BAD_REQUEST

@@ -18,6 +18,7 @@ Features:
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -414,7 +415,6 @@ class RazorpayUPIAdapter(BaseUPIAdapter):
 
     def verify_webhook(self, payload: dict, signature: str) -> bool:
         """Verify Razorpay webhook signature."""
-        import hmac
 
         expected = hmac.new(
             self._cfg.key_secret.encode(),

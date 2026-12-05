@@ -1,3 +1,4 @@
+import logging
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -5,7 +6,7 @@ from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import Exists, F, OuterRef, Q, Sum
 from django.utils import timezone
 
 from accounts.models import Membership
@@ -42,10 +43,8 @@ def prepare_maintenance_work_orders():
 @shared_task
 def prepare_pending_transport_drafts():
     """Recheck approved deliveries after holds are fixed or a worker is restarted."""
-    import logging
 
     from django.db import DatabaseError
-    from django.db.models import Exists, OuterRef, Q
 
     from .closeout import delivered_trips, prepare_drafts
     from .models import FleetTripManifestItem, TransportInvoice

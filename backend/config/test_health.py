@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 import pytest
 from django.test import Client
 
@@ -6,7 +8,7 @@ from django.test import Client
 def test_liveness_check():
     client = Client()
     response = client.get('/api/v1/health/live')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     data = response.json()
     assert data['alive'] is True
     assert data['service'] == 'kriyopay'
@@ -17,7 +19,7 @@ def test_liveness_check():
 def test_readiness_check():
     client = Client()
     response = client.get('/api/v1/health/ready')
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     data = response.json()
     assert data['ready'] is True
     assert 'checks' in data

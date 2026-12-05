@@ -1,4 +1,7 @@
+import csv
+import io
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 from django.db import transaction as db_transaction
@@ -854,10 +857,6 @@ class FuelCardTransactionImport(APIView):
         file = request.FILES.get('file')
         if not file:
             raise ValidationError({'file': 'File is required.'})
-
-        import csv
-        import io
-        from datetime import datetime
 
         decoded = file.read().decode('utf-8')
         reader = csv.DictReader(io.StringIO(decoded))

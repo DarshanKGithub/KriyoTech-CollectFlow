@@ -2,6 +2,7 @@ import json
 import os
 from datetime import timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from unittest.mock import patch
 from urllib.error import URLError
 from uuid import uuid4
@@ -89,7 +90,7 @@ def test_maintenance_booking_excludes_truck_and_invalidates_existing_option(disp
 
     tenant, _, client, _, truck, _, orders, starts_at, ends_at = dispatch_workspace
     plan = _plan(client, orders, starts_at, ends_at)
-    assert plan.status_code == 201, plan.data
+    assert plan.status_code == HTTPStatus.CREATED, plan.data
     service = FleetMaintenanceRecord.objects.create(
         tenant=tenant,
         vehicle=truck,
@@ -110,20 +111,20 @@ def test_maintenance_booking_excludes_truck_and_invalidates_existing_option(disp
         {'starts_at': starts_at, 'ends_at': ends_at, 'workshop': 'Test workshop'},
         format='json',
     )
-    assert approval.status_code == 200, approval.data
+    assert approval.status_code == HTTPStatus.OK, approval.data
     body = {
         'option_id': plan.data['options'][0]['option_id'],
         'fingerprint': plan.data['fingerprint'],
         'trip_number': 'MAINTENANCE-CONFLICT',
     }
     confirmation = client.post(f'/api/v1/fleet/dispatch-plans/{plan.data["plan_id"]}/confirm', body, format='json')
-    assert confirmation.status_code == 409 and 'maintenance' in confirmation.data['error']
+    assert confirmation.status_code == HTTPStatus.CONFLICT and 'maintenance' in confirmation.data['error']
     replanned = _plan(client, orders, starts_at, ends_at)
-    assert replanned.status_code == 200
+    assert replanned.status_code == HTTPStatus.OK
     assert replanned.data['options'] == []
     assert replanned.data['maintenance_conflicts'][0]['work_order_id'] == str(work_order.pk)
     suggestions = client.get('/api/v1/fleet/dispatch-recommendations', {'order_id': orders[0].pk})
-    assert suggestions.status_code == 200
+    assert suggestions.status_code == HTTPStatus.OK
     assert suggestions.data['excluded']['maintenance_bookings'] == 1
     assert suggestions.data['vehicles'] == []
 
@@ -132,32 +133,32 @@ def test_maintenance_booking_excludes_truck_and_invalidates_existing_option(disp
 def test_dispatch_plan_confirms_multi_stop_manifest_and_is_idempotent(dispatch_workspace):
     tenant, _, client, _, _, _, orders, starts_at, ends_at = dispatch_workspace
     plan = _plan(client, orders, starts_at, ends_at)
-    assert plan.status_code == 201, plan.data
+    assert plan.status_code == HTTPStatus.CREATED, plan.data
     option = plan.data['options'][0]
     assert len(option['route']['stops']) == 4
     assert [stop['kind'] for stop in option['route']['stops']].count('PICKUP') == 2
     body = {'option_id': option['option_id'], 'fingerprint': plan.data['fingerprint'], 'trip_number': 'PLAN-TRIP-1'}
     confirmed = client.post(f'/api/v1/fleet/dispatch-plans/{plan.data["plan_id"]}/confirm', body, format='json')
-    assert confirmed.status_code == 201, confirmed.data
+    assert confirmed.status_code == HTTPStatus.CREATED, confirmed.data
     trip_id = confirmed.data['trip']['id']
     assert FleetTripManifestItem.objects.filter(tenant=tenant, trip_id=trip_id).count() == 2
     assert FleetTripStop.objects.filter(tenant=tenant, trip_id=trip_id).count() == 4
     assert FleetResourceReservation.objects.filter(tenant=tenant, trip_id=trip_id, released_at__isnull=True).exists()
     replay = client.post(f'/api/v1/fleet/dispatch-plans/{plan.data["plan_id"]}/confirm', body, format='json')
-    assert replay.status_code == 200 and replay.data['idempotent_replay'] is True
+    assert replay.status_code == HTTPStatus.OK and replay.data['idempotent_replay'] is True
     trip = FleetTrip.objects.get(tenant=tenant, id=trip_id)
     trip.starts_at = timezone.now() - timedelta(minutes=5)
     trip.save(update_fields=['starts_at'])
-    assert client.post(f'/api/v1/fleet/trips/{trip_id}/start', {}, format='json').status_code == 200
+    assert client.post(f'/api/v1/fleet/trips/{trip_id}/start', {}, format='json').status_code == HTTPStatus.OK
     for stop in confirmed.data['trip']['stops']:
         arrived = client.post(f'/api/v1/fleet/trips/{trip_id}/stops/{stop["id"]}/arrive', {}, format='json')
-        assert arrived.status_code == 200, arrived.data
+        assert arrived.status_code == HTTPStatus.OK, arrived.data
         completed = client.post(f'/api/v1/fleet/trips/{trip_id}/stops/{stop["id"]}/complete', {}, format='json')
-        assert completed.status_code == 200, completed.data
+        assert completed.status_code == HTTPStatus.OK, completed.data
     finished = client.post(
         f'/api/v1/fleet/trips/{trip_id}/complete', {'delivery_signature_name': 'Receiver'}, format='json'
     )
-    assert finished.status_code == 200, finished.data
+    assert finished.status_code == HTTPStatus.OK, finished.data
     assert all(
         order.status == TransportOrder.Status.DELIVERED for order in TransportOrder.objects.filter(tenant=tenant)
     )
@@ -173,10 +174,10 @@ def test_dispatch_plan_rejects_driver_leave_and_stale_order(dispatch_workspace):
     finish = timezone.datetime.fromisoformat(ends_at)
     FleetDriverSchedule.objects.create(tenant=tenant, driver=driver, kind='LEAVE', starts_at=start, ends_at=finish)
     blocked = _plan(client, orders, starts_at, ends_at)
-    assert blocked.status_code == 200 and blocked.data['options'] == []
+    assert blocked.status_code == HTTPStatus.OK and blocked.data['options'] == []
     FleetDriverSchedule.objects.all().delete()
     plan = _plan(client, orders, starts_at, ends_at)
-    assert plan.status_code == 201, plan.data
+    assert plan.status_code == HTTPStatus.CREATED, plan.data
     orders[0].origin = 'Changed after plan'
     orders[0].save(update_fields=['origin', 'updated_at'])
     option = plan.data['options'][0]
@@ -189,7 +190,7 @@ def test_dispatch_plan_rejects_driver_leave_and_stale_order(dispatch_workspace):
         },
         format='json',
     )
-    assert confirmed.status_code == 409
+    assert confirmed.status_code == HTTPStatus.CONFLICT
     assert not FleetTrip.objects.filter(tenant=tenant, trip_number='STALE-TRIP').exists()
 
 
@@ -210,7 +211,7 @@ def test_dispatch_batch_splits_incompatible_shipments_across_trucks_atomically(d
     )
     FleetDriver.objects.create(tenant=tenant, name='Second planning driver')
     plan = _plan(client, orders, starts_at, ends_at)
-    assert plan.status_code == 201, plan.data
+    assert plan.status_code == HTTPStatus.CREATED, plan.data
     option = next(option for option in plan.data['options'] if len(option.get('assignments', [])) == 2)
     assert not option['unserved_orders']
     response = client.post(
@@ -222,7 +223,7 @@ def test_dispatch_batch_splits_incompatible_shipments_across_trucks_atomically(d
         },
         format='json',
     )
-    assert response.status_code == 201, response.data
+    assert response.status_code == HTTPStatus.CREATED, response.data
     assert len(response.data['trips']) == 2
     assert {trip['vehicle']['registration_number'] for trip in response.data['trips']} == {'PLAN-001', 'PLAN-002'}
     assert (
@@ -246,7 +247,7 @@ def test_dispatch_batch_splits_incompatible_shipments_across_trucks_atomically(d
         },
         format='json',
     )
-    assert replay.status_code == 200 and len(replay.data['trips']) == 2
+    assert replay.status_code == HTTPStatus.OK and len(replay.data['trips']) == 2
 
 
 @pytest.mark.django_db
@@ -284,7 +285,7 @@ def test_google_routes_provider_reorders_valid_stops_and_saves_route_snapshot(di
         patch('fleet.dispatch_planning.urlopen', return_value=FakeResponse()),
     ):
         plan = _plan(client, orders, starts_at, ends_at)
-        assert plan.status_code == 201, plan.data
+        assert plan.status_code == HTTPStatus.CREATED, plan.data
         option = plan.data['options'][0]
         assert option['route']['provider_status'] == 'UPDATED'
         assert option['route']['distance_kind'] == 'GOOGLE_ROAD_ESTIMATE'
@@ -304,7 +305,7 @@ def test_google_routes_provider_reorders_valid_stops_and_saves_route_snapshot(di
             },
             format='json',
         )
-    assert confirmed.status_code == 201, confirmed.data
+    assert confirmed.status_code == HTTPStatus.CREATED, confirmed.data
     trip = FleetTrip.objects.get(tenant=tenant, trip_number='GOOGLE-ROUTE-1')
     saved_plan = FleetDispatchPlan.objects.get(tenant=tenant, id=plan.data['plan_id'])
     assert trip.route_distance_m == 150000 and trip.eta_source == 'GOOGLE_TRAFFIC', saved_plan.selected_option
@@ -321,7 +322,7 @@ def test_google_routes_failure_keeps_the_heuristic_proposal(dispatch_workspace):
         patch('fleet.dispatch_planning.urlopen', side_effect=URLError('provider timeout')),
     ):
         plan = _plan(client, orders, starts_at, ends_at)
-    assert plan.status_code == 201, plan.data
+    assert plan.status_code == HTTPStatus.CREATED, plan.data
     route = plan.data['options'][0]['route']
     assert route['provider_status'] == 'FALLBACK'
     assert route['distance_kind'] == 'STRAIGHT_LINE_LOWER_BOUND'

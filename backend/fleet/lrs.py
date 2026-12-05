@@ -1,3 +1,4 @@
+import json
 import re
 import textwrap
 from decimal import Decimal
@@ -9,6 +10,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from PIL import Image, ImageDraw, ImageFont
+from qrcode.exceptions import DataOverflowError
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -303,7 +305,6 @@ def generate_qr_code_data_dict(lr_number, lr_date, consignor_name, consignee_nam
         'origin': origin,
         'destination': destination,
     }
-    import json
 
     return json.dumps(data)
 
@@ -369,7 +370,7 @@ def render_lorry_receipt_pdf(receipt):
             qr_img = qrcode.make(receipt.qr_code_data)
             qr_img = qr_img.resize((120, 120))
             img.paste(qr_img, (1070, 205))
-        except:
+        except (DataOverflowError, OSError, ValueError):
             pass
 
     # 3. Transit & Route Banner
@@ -494,7 +495,7 @@ def render_lorry_receipt_pdf(receipt):
             qr_img = qrcode.make(receipt.qr_code_data)
             qr_img = qr_img.resize((100, 100))
             img.paste(qr_img, (1070, 1630))
-        except:
+        except (DataOverflowError, OSError, ValueError):
             pass
 
     # 9. Document Security Footer

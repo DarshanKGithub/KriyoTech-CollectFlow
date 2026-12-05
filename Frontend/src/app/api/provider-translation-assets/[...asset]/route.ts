@@ -28,9 +28,10 @@ const files = new Map<string, string>([
 
 export async function GET(
   _request: Request,
-  { params }: { params: { asset: string[] } },
+  { params }: { params: Promise<{ asset: string[] }> },
 ) {
-  const relative = files.get(params.asset.join("/"));
+  const { asset } = await params;
+  const relative = files.get(asset.join("/"));
   if (!relative) return new Response(null, { status: 404 });
 
   const file = path.join(process.cwd(), relative);

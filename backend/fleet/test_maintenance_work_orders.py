@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 
 import pytest
 from django.utils import timezone
@@ -80,20 +81,20 @@ def test_km_reminder_to_booking_dispatch_and_service_completion(maintenance_work
     }
 
     # A saved workshop proposal does not hold the truck.
-    assert client.post(work_order + '/schedule', window, format='json').status_code == 200
+    assert client.post(work_order + '/schedule', window, format='json').status_code == HTTPStatus.OK
     trip = client.post('/api/v1/fleet/trips', trip_input, format='json')
-    assert trip.status_code == 201, trip.data
+    assert trip.status_code == HTTPStatus.CREATED, trip.data
     blocked = client.post(work_order + '/approve', {}, format='json')
-    assert blocked.status_code == 409 and 'NEXT' in blocked.data['error']
+    assert blocked.status_code == HTTPStatus.CONFLICT and 'NEXT' in blocked.data['error']
     FleetTrip.objects.filter(pk=trip.data['id']).update(status=FleetTrip.Status.CANCELLED)
     from .models import FleetResourceReservation
 
     FleetResourceReservation.objects.filter(trip_id=trip.data['id']).update(released_at=timezone.now())
 
     booked = client.post(work_order + '/approve', {}, format='json')
-    assert booked.status_code == 200 and booked.data['status'] == 'APPROVED', booked.data
+    assert booked.status_code == HTTPStatus.OK and booked.data['status'] == 'APPROVED', booked.data
     conflict = client.post('/api/v1/fleet/trips', {**trip_input, 'trip_number': 'OVERLAP'}, format='json')
-    assert conflict.status_code == 409 and 'maintenance' in conflict.data['error']
+    assert conflict.status_code == HTTPStatus.CONFLICT and 'maintenance' in conflict.data['error']
     future = timezone.now() + timedelta(hours=4)
     outside = client.post(
         '/api/v1/fleet/trips',
@@ -105,7 +106,7 @@ def test_km_reminder_to_booking_dispatch_and_service_completion(maintenance_work
         },
         format='json',
     )
-    assert outside.status_code == 201, outside.data
+    assert outside.status_code == HTTPStatus.CREATED, outside.data
 
     completion = {
         'service_date': timezone.localdate().isoformat(),
@@ -115,7 +116,7 @@ def test_km_reminder_to_booking_dispatch_and_service_completion(maintenance_work
         'notes': 'Oil and filter replaced',
     }
     completed = client.post(work_order + '/complete', completion, format='json')
-    assert completed.status_code == 200, completed.data
+    assert completed.status_code == HTTPStatus.OK, completed.data
     assert completed.data['status'] == 'COMPLETED'
     record = FleetMaintenanceRecord.objects.get(pk=completed.data['completed_service_id'])
     assert record.next_due_odometer_km == Decimal('6500') and record.cost == Decimal('3800')
@@ -124,7 +125,6 @@ def test_km_reminder_to_booking_dispatch_and_service_completion(maintenance_work
     assert FleetMaintenanceWorkOrder.objects.get(source_service=service).completed_service_id == record.pk
     assert prepare_maintenance_work_orders.run()['drafts_created'] == 0
     assert AuditLog.objects.filter(tenant=tenant, action='FLEET_MAINTENANCE_WORK_ORDER_COMPLETED').count() == 1
-    from datetime import datetime
 
     from .maintenance_availability import maintenance_conflict
 
@@ -143,7 +143,7 @@ def test_cancelled_booking_releases_availability_and_reopens_same_draft(maintena
     order = FleetMaintenanceWorkOrder.objects.get(source_service=service)
     path = f'{URL}/{order.pk}'
     window = booking_window()
-    assert client.post(path + '/approve', window, format='json').status_code == 200
+    assert client.post(path + '/approve', window, format='json').status_code == HTTPStatus.OK
     response = client.post(path + '/cancel', {'reason': 'Workshop appointment cancelled'}, format='json')
     assert response.data['status'] == 'CANCELLED'
     assert client.post(URL + '/scan', {}, format='json').data['drafts_created'] == 0
@@ -155,4 +155,4 @@ def test_cancelled_booking_releases_availability_and_reopens_same_draft(maintena
     outsider = APIClient(HTTP_X_WORKSPACE=other.workspace_key)
     outsider.force_authenticate(other_owner)
     assert outsider.get(URL).data['count'] == 0
-    assert outsider.post(path + '/approve', window, format='json').status_code == 404
+    assert outsider.post(path + '/approve', window, format='json').status_code == HTTPStatus.NOT_FOUND
