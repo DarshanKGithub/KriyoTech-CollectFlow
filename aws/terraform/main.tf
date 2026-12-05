@@ -329,13 +329,13 @@ resource "aws_elasticache_parameter_group" "redis" {
 }
 
 resource "aws_elasticache_replication_group" "redis" {
-  replication_group_id          = "kriyopay-${var.environment}"
-  replication_group_description = "Redis for KriyoPay ${var.environment}"
+  replication_group_id = "kriyopay-${var.environment}"
+  description          = "Redis for KriyoPay ${var.environment}"
 
-  engine                = "redis"
-  engine_version        = "7.1"
-  node_type             = var.redis_node_type
-  number_cache_clusters = var.environment == "production" ? 2 : 1
+  engine             = "redis"
+  engine_version     = "7.1"
+  node_type          = var.redis_node_type
+  num_cache_clusters = var.environment == "production" ? 2 : 1
 
   automatic_failover_enabled = var.environment == "production"
   multi_az_enabled           = var.environment == "production"
@@ -347,12 +347,10 @@ resource "aws_elasticache_replication_group" "redis" {
 
   at_rest_encryption_enabled = true
   transit_encryption_enabled = true
-  auth_token_enabled         = true
   auth_token                 = var.redis_auth_token
 
-  automatic_backup_retention_limit = 7
-  snapshot_window                  = "03:00-04:00"
-  snapshot_retention_limit         = 7
+  snapshot_window          = "03:00-04:00"
+  snapshot_retention_limit = 7
 
   tags = {
     Name = "kriyopay-${var.environment}-redis"
@@ -484,15 +482,6 @@ resource "aws_ecs_service" "backend" {
   deployment_circuit_breaker {
     enable   = true
     rollback = true
-  }
-
-  deployment_circuit_breaker {
-    enable   = true
-    rollback = true
-  }
-
-  deployment_controller {
-    type = "ECS"
   }
 
   wait_for_steady_state = true

@@ -14,6 +14,7 @@ import {
   UiText,
 } from "@/components/product-ui";
 import { ArrowRight, MapPin, Truck } from "lucide-react";
+import Link from "next/link";
 
 type Order = {
   id: string;
@@ -405,12 +406,12 @@ export default function DispatchPlannerPage() {
             )}
           </UiText>
         </div>
-        <a
+        <Link
           className="text-sm font-semibold text-forest underline"
           href="/fleet/dispatch"
         >
           {t("Back to dispatch")}
-        </a>
+        </Link>
       </header>
       {message && (
         <UiAlert role="status">
