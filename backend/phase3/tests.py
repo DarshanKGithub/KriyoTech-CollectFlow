@@ -1553,7 +1553,7 @@ def test_month_end_review_requires_finance_role(finance_client):
 
 
 @pytest.mark.django_db
-def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatch, finance_client):
+def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatch, finance_client, tmp_path):
 
     from cryptography.fernet import Fernet
     from django.conf import settings
@@ -1561,11 +1561,27 @@ def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatc
     from audit.models import AuditLog
 
     tenant, _, client = finance_client
+    redirect_uri = 'http://localhost:3000/integrations/gmail/callback'
+    oauth_client_file = tmp_path / 'gmail-oauth-client.json'
+    oauth_client_file.write_text(
+        json.dumps(
+            {
+                'web': {
+                    'client_id': 'gmail-test-client',
+                    'client_secret': 'gmail-test-placeholder',
+                    'redirect_uris': [redirect_uri],
+                }
+            }
+        ),
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(settings, 'GOOGLE_GMAIL_CLIENT_FILE', str(oauth_client_file))
+    monkeypatch.setattr(settings, 'GOOGLE_GMAIL_REDIRECT_URI', redirect_uri)
     monkeypatch.setattr(settings, 'WEBHOOK_FERNET_KEY', Fernet.generate_key().decode())
     started = client.post('/api/v1/google/gmail', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
     assert started.status_code == HTTPStatus.OK, started.data
     query = parse_qs(urlparse(started.data['authorization_url']).query)
-    assert query['redirect_uri'][0] == 'http://localhost:3000/integrations/gmail/callback'
+    assert query['redirect_uri'][0] == redirect_uri
     assert 'https://www.googleapis.com/auth/gmail.readonly' in query['scope'][0].split()
     assert query['access_type'] == ['offline'] and query['prompt'] == ['consent']
     state = query['state'][0]
