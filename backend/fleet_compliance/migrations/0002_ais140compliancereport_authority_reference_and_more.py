@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet_compliance', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -41,7 +40,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='ais140compliancereport',
             name='reviewed_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ais140_reports_reviewed', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='ais140_reports_reviewed',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='ais140compliancereport',

@@ -1,1 +1,1 @@
-default_app_config = "accounts.mfa.apps.MfaConfig"
+default_app_config = 'accounts.mfa.apps.MfaConfig'

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0070_add_branch_to_operational_models'),
         ('invoices', '0010_invoice_branch_index'),
@@ -22,47 +21,101 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='aireviewsuggestion',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='ai_review_suggestions', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='ai_review_suggestions',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='bankstatement',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='bank_statements', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='bank_statements',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='banktransaction',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='bank_transactions', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='bank_transactions',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='monthendchecklist',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='month_end_checklist', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='month_end_checklist',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='reconciliationgroup',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='reconciliation_groups', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='reconciliation_groups',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='reconciliationreview',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='reconciliation_reviews', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='reconciliation_reviews',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='taxreview',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='tax_reviews', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='tax_reviews',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='vendorportalinvite',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='vendor_portal_invites', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='vendor_portal_invites',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='vendorportalmessage',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='vendor_portal_messages', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='vendor_portal_messages',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='aireviewsuggestion',

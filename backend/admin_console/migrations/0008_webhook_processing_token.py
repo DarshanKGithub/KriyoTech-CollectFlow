@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0007_admin_mfa_challenge'),
     ]

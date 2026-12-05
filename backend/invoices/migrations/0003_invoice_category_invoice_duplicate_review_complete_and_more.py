@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('invoices', '0002_invoice_supplier_gstin_invoice_supplier_name'),
         ('tenants', '0002_tenant_invoice_intake_token'),
@@ -28,7 +27,17 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='invoice',
             name='payment_status',
-            field=models.CharField(choices=[('UNPAID', 'Unpaid'), ('PARTIALLY_PAID', 'Partially paid'), ('PAID', 'Paid'), ('CANCELLED', 'Cancelled')], db_index=True, default='UNPAID', max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('UNPAID', 'Unpaid'),
+                    ('PARTIALLY_PAID', 'Partially paid'),
+                    ('PAID', 'Paid'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                db_index=True,
+                default='UNPAID',
+                max_length=20,
+            ),
         ),
         migrations.AddField(
             model_name='invoice',
@@ -49,21 +58,69 @@ class Migration(migrations.Migration):
             name='DuplicateCheck',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('kind', models.CharField(choices=[('FILE', 'File'), ('EXACT', 'Exact'), ('NEAR', 'Near')], max_length=12)),
+                (
+                    'kind',
+                    models.CharField(choices=[('FILE', 'File'), ('EXACT', 'Exact'), ('NEAR', 'Near')], max_length=12),
+                ),
                 ('score', models.DecimalField(decimal_places=4, default=0, max_digits=5)),
                 ('reasons', models.JSONField(default=list)),
-                ('decision', models.CharField(choices=[('PENDING', 'Pending'), ('CONFIRM_DUPLICATE', 'Confirm Duplicate'), ('NOT_DUPLICATE', 'Not Duplicate')], db_index=True, default='PENDING', max_length=24)),
+                (
+                    'decision',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('CONFIRM_DUPLICATE', 'Confirm Duplicate'),
+                            ('NOT_DUPLICATE', 'Not Duplicate'),
+                        ],
+                        db_index=True,
+                        default='PENDING',
+                        max_length=24,
+                    ),
+                ),
                 ('decision_note', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('decided_at', models.DateTimeField(blank=True, null=True)),
-                ('candidate_invoice', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='suspected_duplicates', to='invoices.invoice')),
-                ('decided_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='duplicate_checks', to='invoices.invoice')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='duplicate_checks', to='tenants.tenant')),
+                (
+                    'candidate_invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='suspected_duplicates',
+                        to='invoices.invoice',
+                    ),
+                ),
+                (
+                    'decided_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='duplicate_checks',
+                        to='invoices.invoice',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='duplicate_checks',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'decision'], name='invoices_du_tenant__138dd0_idx'), models.Index(fields=['tenant', 'invoice'], name='invoices_du_tenant__ed217d_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'invoice', 'candidate_invoice', 'kind'), name='uniq_invoice_duplicate_check')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'decision'], name='invoices_du_tenant__138dd0_idx'),
+                    models.Index(fields=['tenant', 'invoice'], name='invoices_du_tenant__ed217d_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'invoice', 'candidate_invoice', 'kind'), name='uniq_invoice_duplicate_check'
+                    )
+                ],
             },
         ),
     ]

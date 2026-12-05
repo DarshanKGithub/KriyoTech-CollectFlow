@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('exceptions_app', '0002_invoiceexception_escalation_level_and_more'),
         ('invoices', '0010_invoice_branch_index'),
@@ -19,17 +18,35 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='exceptionescalation',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='exception_escalations', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='exception_escalations',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='exceptionsla',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='exception_slas', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='exception_slas',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='invoiceexception',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='invoice_exceptions', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='invoice_exceptions',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='exceptionescalation',

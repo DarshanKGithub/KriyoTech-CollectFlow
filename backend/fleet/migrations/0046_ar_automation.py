@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0045_lorry_receipt'),
         ('tenants', '0006_productbrandprofile'),
@@ -29,7 +28,14 @@ class Migration(migrations.Migration):
                 ('freight_rate', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('payment_days', models.PositiveSmallIntegerField(default=30)),
                 ('terms', models.TextField(blank=True)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='billing_contracts', to='fleet.fleetcustomer')),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='billing_contracts',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),
@@ -41,7 +47,14 @@ class Migration(migrations.Migration):
                 ('name', models.CharField(max_length=120)),
                 ('unit', models.CharField(max_length=32)),
                 ('unit_rate', models.DecimalField(decimal_places=2, max_digits=12)),
-                ('contract', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='rates', to='fleet.customerbillingcontract')),
+                (
+                    'contract',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='rates',
+                        to='fleet.customerbillingcontract',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -52,14 +65,31 @@ class Migration(migrations.Migration):
                 ('note', models.CharField(blank=True, max_length=240)),
                 ('recorded_at', models.DateTimeField(auto_now_add=True)),
                 ('order', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='fleet.transportorder')),
-                ('rate', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='fleet.customerservicerate')),
-                ('recorded_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='billable_services', to='fleet.fleettrip')),
+                (
+                    'rate',
+                    models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='fleet.customerservicerate'),
+                ),
+                (
+                    'recorded_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='billable_services',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
         ),
         migrations.AddConstraint(
             model_name='customerbillingcontract',
-            constraint=models.UniqueConstraint(fields=('customer', 'reference'), name='fleet_unique_customer_contract_ref'),
+            constraint=models.UniqueConstraint(
+                fields=('customer', 'reference'), name='fleet_unique_customer_contract_ref'
+            ),
         ),
         migrations.AddConstraint(
             model_name='customerservicerate',
@@ -67,6 +97,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='tripbillableservice',
-            constraint=models.UniqueConstraint(fields=('trip', 'order', 'rate'), name='fleet_unique_trip_order_service'),
+            constraint=models.UniqueConstraint(
+                fields=('trip', 'order', 'rate'), name='fleet_unique_trip_order_service'
+            ),
         ),
     ]

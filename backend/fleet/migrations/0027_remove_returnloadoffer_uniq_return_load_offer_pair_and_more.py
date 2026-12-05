@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0026_dockappointment_delay_reason_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -19,6 +18,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='returnloadoffer',
-            constraint=models.UniqueConstraint(condition=models.Q(('status', 'CANCELLED'), _negated=True), fields=('tenant', 'source_trip', 'order'), name='uniq_return_load_offer_pair'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('status', 'CANCELLED'), _negated=True),
+                fields=('tenant', 'source_trip', 'order'),
+                name='uniq_return_load_offer_pair',
+            ),
         ),
     ]

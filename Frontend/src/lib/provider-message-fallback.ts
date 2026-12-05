@@ -32,19 +32,42 @@ const copy = {
 } as const;
 
 const knownMessages = [
-  ["timeout", /^(?:HTTP(?:\s+error)?\s+(?:408|504)\b|(?:connection|request|gateway) (?:timed out|timeout)\b|gateway_timeout\b)/i],
-  ["rateLimit", /^(?:HTTP(?:\s+error)?\s+429\b|too many requests\b|rate limit exceeded\b|rate_limit_exceeded\b)/i],
-  ["authentication", /^(?:HTTP(?:\s+error)?\s+401\b|authentication failed\b|invalid (?:api key|credentials|(?:access )?token)\b)/i],
-  ["permission", /^(?:HTTP(?:\s+error)?\s+403\b|forbidden\b|access denied\b|permission denied\b)/i],
-  ["unavailable", /^(?:HTTP(?:\s+error)?\s+(?:502|503)\b|service (?:temporarily )?unavailable\b|bad gateway\b)/i],
-  ["declined", /^(?:(?:card|payment|transaction|authorization) (?:was )?declined\b|(?:the )?(?:issuer|bank) declined (?:the|this|your) (?:payment|transaction|authorization|request)\b|card_declined\b)/i],
+  [
+    "timeout",
+    /^(?:HTTP(?:\s+error)?\s+(?:408|504)\b|(?:connection|request|gateway) (?:timed out|timeout)\b|gateway_timeout\b)/i,
+  ],
+  [
+    "rateLimit",
+    /^(?:HTTP(?:\s+error)?\s+429\b|too many requests\b|rate limit exceeded\b|rate_limit_exceeded\b)/i,
+  ],
+  [
+    "authentication",
+    /^(?:HTTP(?:\s+error)?\s+401\b|authentication failed\b|invalid (?:api key|credentials|(?:access )?token)\b)/i,
+  ],
+  [
+    "permission",
+    /^(?:HTTP(?:\s+error)?\s+403\b|forbidden\b|access denied\b|permission denied\b)/i,
+  ],
+  [
+    "unavailable",
+    /^(?:HTTP(?:\s+error)?\s+(?:502|503)\b|service (?:temporarily )?unavailable\b|bad gateway\b)/i,
+  ],
+  [
+    "declined",
+    /^(?:(?:card|payment|transaction|authorization) (?:was )?declined\b|(?:the )?(?:issuer|bank) declined (?:the|this|your) (?:payment|transaction|authorization|request)\b|card_declined\b)/i,
+  ],
   ["unreadable", /^JSON parse error\s*-/i],
   ["error", /^Unexpected error\s*:/i],
 ] as const;
 
-export function providerMessageFallback(language: ProviderLanguage, source: string) {
+export function providerMessageFallback(
+  language: ProviderLanguage,
+  source: string,
+) {
   // Only summarize explicit outcomes. Provider prose can describe an uncertain payment or delivery.
-  const kind = knownMessages.find(([, pattern]) => pattern.test(source.trim()))?.[0] ?? "generic";
+  const kind =
+    knownMessages.find(([, pattern]) => pattern.test(source.trim()))?.[0] ??
+    "generic";
   const { showOriginal, hideOriginal, translating } = copy[language];
   return {
     text: copy[language][kind],

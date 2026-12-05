@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('invoices', '0005_invoice_source_channel'),
         ('phase3', '0002_remove_banktransaction_uniq_bank_txn_fingerprint_and_more'),
@@ -26,28 +25,64 @@ class Migration(migrations.Migration):
                 ('revoked_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('last_used_at', models.DateTimeField(blank=True, null=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vendor_portal_invites', to='tenants.tenant')),
-                ('vendor', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='portal_invites', to='vendors.vendor')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='vendor_portal_invites',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='portal_invites', to='vendors.vendor'
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vendor', 'expires_at'], name='phase3_vend_tenant__8a465e_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'vendor', 'expires_at'], name='phase3_vend_tenant__8a465e_idx')
+                ],
             },
         ),
         migrations.CreateModel(
             name='VendorPortalMessage',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('direction', models.CharField(choices=[('INBOUND', 'Inbound'), ('OUTBOUND', 'Outbound')], max_length=8)),
+                (
+                    'direction',
+                    models.CharField(choices=[('INBOUND', 'Inbound'), ('OUTBOUND', 'Outbound')], max_length=8),
+                ),
                 ('body', models.TextField()),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='portal_messages', to='invoices.invoice')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='portal_messages',
+                        to='invoices.invoice',
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
                 ('vendor', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='vendors.vendor')),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'invoice', 'created_at'], name='phase3_vend_tenant__2f0c2d_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'invoice', 'created_at'], name='phase3_vend_tenant__2f0c2d_idx')
+                ],
             },
         ),
     ]

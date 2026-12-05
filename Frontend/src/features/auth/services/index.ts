@@ -1,2 +1,2 @@
 // Auth Services Barrel Exports
-export * from './authService'
+export * from "./authService";

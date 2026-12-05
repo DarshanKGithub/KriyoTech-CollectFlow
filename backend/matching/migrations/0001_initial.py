@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -24,11 +23,18 @@ class Migration(migrations.Migration):
                 ('details', models.JSONField(default=dict)),
                 ('rules_version', models.CharField(default='1', max_length=30)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='match_results', to='invoices.invoice')),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='match_results', to='invoices.invoice'
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'invoice', 'run_number'), name='uniq_match_run')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'invoice', 'run_number'), name='uniq_match_run')
+                ],
             },
         ),
     ]

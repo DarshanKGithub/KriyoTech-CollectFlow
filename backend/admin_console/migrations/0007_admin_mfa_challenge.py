@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0006_adminstaff_mfa_enabled_adminstaff_mfa_enforced_and_more'),
     ]
@@ -23,7 +22,10 @@ class Migration(migrations.Migration):
                 ('consumed_at', models.DateTimeField(blank=True, null=True)),
                 ('attempts', models.PositiveSmallIntegerField(default=0)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('staff', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='admin_console.adminstaff')),
+                (
+                    'staff',
+                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='admin_console.adminstaff'),
+                ),
             ],
         ),
     ]

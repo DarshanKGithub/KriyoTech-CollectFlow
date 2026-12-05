@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0070_add_branch_to_operational_models'),
         ('tenants', '0006_productbrandprofile'),
@@ -19,7 +18,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='lorryreceiptsequence',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='lorry_receipt_sequences', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='lorry_receipt_sequences',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='lorryreceiptsequence',
@@ -32,10 +37,16 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='lorryreceiptsequence',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'year'), name='uniq_lr_sequence_tenant_branch_year'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'year'), name='uniq_lr_sequence_tenant_branch_year'
+            ),
         ),
         migrations.AddConstraint(
             model_name='lorryreceiptsequence',
-            constraint=models.UniqueConstraint(condition=models.Q(('year__isnull', True)), fields=('tenant', 'branch'), name='uniq_lr_sequence_tenant_branch_default'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('year__isnull', True)),
+                fields=('tenant', 'branch'),
+                name='uniq_lr_sequence_tenant_branch_default',
+            ),
         ),
     ]

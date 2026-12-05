@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0033_route_deviation_episodes'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -19,7 +18,14 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('provider', models.CharField(default='GOOGLE_ROUTES', max_length=32)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('UPDATED', 'Updated'), ('FAILED', 'Failed')], default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('PENDING', 'Pending'), ('UPDATED', 'Updated'), ('FAILED', 'Failed')],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('requested_at', models.DateTimeField(default=django.utils.timezone.now)),
                 ('completed_at', models.DateTimeField(blank=True, null=True)),
                 ('response_code', models.PositiveSmallIntegerField(blank=True, null=True)),
@@ -27,11 +33,29 @@ class Migration(migrations.Migration):
                 ('eta_at', models.DateTimeField(blank=True, null=True)),
                 ('distance_m', models.PositiveIntegerField(blank=True, null=True)),
                 ('error_code', models.CharField(blank=True, max_length=32)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_route_provider_attempts', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='route_provider_attempts', to='fleet.fleettrip')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_route_provider_attempts',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='route_provider_attempts',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'requested_at'], name='fleet_fleet_tenant__59b805_idx'), models.Index(fields=['tenant', 'trip', 'requested_at'], name='fleet_fleet_tenant__4af862_idx'), models.Index(fields=['tenant', 'status', 'requested_at'], name='fleet_fleet_tenant__fff7f8_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'requested_at'], name='fleet_fleet_tenant__59b805_idx'),
+                    models.Index(fields=['tenant', 'trip', 'requested_at'], name='fleet_fleet_tenant__4af862_idx'),
+                    models.Index(fields=['tenant', 'status', 'requested_at'], name='fleet_fleet_tenant__fff7f8_idx'),
+                ],
             },
         ),
     ]

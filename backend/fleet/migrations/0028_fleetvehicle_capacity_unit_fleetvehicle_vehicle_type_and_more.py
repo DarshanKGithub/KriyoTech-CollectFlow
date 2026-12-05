@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0027_remove_returnloadoffer_uniq_return_load_offer_pair_and_more'),
     ]

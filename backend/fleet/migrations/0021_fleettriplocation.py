@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0020_freightimportbatch_freightimportrow_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -27,13 +26,44 @@ class Migration(migrations.Migration):
                 ('captured_at', models.DateTimeField()),
                 ('received_at', models.DateTimeField(auto_now=True)),
                 ('client_event_id', models.UUIDField()),
-                ('reported_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fleet_trip_locations_reported', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_trip_locations', to='tenants.tenant')),
-                ('trip', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='latest_phone_location', to='fleet.fleettrip')),
+                (
+                    'reported_by',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_trip_locations_reported',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_trip_locations',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='latest_phone_location',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'captured_at'], name='fleet_fleet_tenant__5bbd8f_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'client_event_id'), name='uniq_fleet_location_event'), models.CheckConstraint(condition=models.Q(('latitude__gte', -90), ('latitude__lte', 90)), name='fleet_location_latitude_range'), models.CheckConstraint(condition=models.Q(('longitude__gte', -180), ('longitude__lte', 180)), name='fleet_location_longitude_range')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'client_event_id'), name='uniq_fleet_location_event'),
+                    models.CheckConstraint(
+                        condition=models.Q(('latitude__gte', -90), ('latitude__lte', 90)),
+                        name='fleet_location_latitude_range',
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(('longitude__gte', -180), ('longitude__lte', 180)),
+                        name='fleet_location_longitude_range',
+                    ),
+                ],
             },
         ),
     ]

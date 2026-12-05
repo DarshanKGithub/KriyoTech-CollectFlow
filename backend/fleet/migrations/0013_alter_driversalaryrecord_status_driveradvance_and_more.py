@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0012_driversalaryrecord_review_note'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -19,22 +18,61 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='driversalaryrecord',
             name='status',
-            field=models.CharField(choices=[('DRAFT', 'Draft'), ('SUBMITTED', 'Awaiting approval'), ('APPROVED', 'Approved'), ('PARTIALLY_PAID', 'Partially paid'), ('PAID', 'Paid'), ('SETTLED', 'Settled by advance recovery')], default='DRAFT', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('DRAFT', 'Draft'),
+                    ('SUBMITTED', 'Awaiting approval'),
+                    ('APPROVED', 'Approved'),
+                    ('PARTIALLY_PAID', 'Partially paid'),
+                    ('PAID', 'Paid'),
+                    ('SETTLED', 'Settled by advance recovery'),
+                ],
+                default='DRAFT',
+                max_length=16,
+            ),
         ),
         migrations.CreateModel(
             name='DriverAdvance',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('PARTIALLY_RECOVERED', 'Partially recovered'), ('RECOVERED', 'Recovered')], default='OPEN', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('PARTIALLY_RECOVERED', 'Partially recovered'),
+                            ('RECOVERED', 'Recovered'),
+                        ],
+                        default='OPEN',
+                        max_length=20,
+                    ),
+                ),
                 ('given_date', models.DateField(default=django.utils.timezone.localdate)),
                 ('reference', models.CharField(blank=True, max_length=120)),
                 ('idempotency_key', models.UUIDField(blank=True, null=True)),
                 ('notes', models.CharField(blank=True, max_length=240)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='advances', to='fleet.fleetdriver')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_advances', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='advances', to='fleet.fleetdriver'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_advances',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -44,10 +82,34 @@ class Migration(migrations.Migration):
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('idempotency_key', models.UUIDField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('advance', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='recoveries', to='fleet.driveradvance')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('salary_record', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='advance_recoveries', to='fleet.driversalaryrecord')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_advance_recoveries', to='tenants.tenant')),
+                (
+                    'advance',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='recoveries', to='fleet.driveradvance'
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'salary_record',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='advance_recoveries',
+                        to='fleet.driversalaryrecord',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_advance_recoveries',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -56,7 +118,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driveradvance',
-            constraint=models.UniqueConstraint(condition=models.Q(('idempotency_key__isnull', False)), fields=('tenant', 'idempotency_key'), name='uniq_fleet_driver_advance_idempotency'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('idempotency_key__isnull', False)),
+                fields=('tenant', 'idempotency_key'),
+                name='uniq_fleet_driver_advance_idempotency',
+            ),
         ),
         migrations.AddIndex(
             model_name='driveradvancerecovery',
@@ -68,6 +134,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driveradvancerecovery',
-            constraint=models.UniqueConstraint(condition=models.Q(('idempotency_key__isnull', False)), fields=('tenant', 'idempotency_key'), name='uniq_fleet_advance_recovery_idempotency'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('idempotency_key__isnull', False)),
+                fields=('tenant', 'idempotency_key'),
+                name='uniq_fleet_advance_recovery_idempotency',
+            ),
         ),
     ]

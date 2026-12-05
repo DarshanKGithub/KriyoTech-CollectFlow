@@ -1,12 +1,13 @@
 """Reject retired reseller sessions without changing existing KriyoPay logins."""
+
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer, TokenBlacklistSerializer
+from rest_framework_simplejwt.serializers import TokenBlacklistSerializer, TokenRefreshSerializer
 
 
 def check_binding(token):
-    if token.get("partner_schema", "public") != "public" or token.get("product_instance"):
-        raise AuthenticationFailed("This retired product session cannot access KriyoPay. Sign in again.")
+    if token.get('partner_schema', 'public') != 'public' or token.get('product_instance'):
+        raise AuthenticationFailed('This retired product session cannot access KriyoPay. Sign in again.')
 
 
 class KriyoPayJWTAuthentication(JWTAuthentication):
@@ -18,11 +19,11 @@ class KriyoPayJWTAuthentication(JWTAuthentication):
 
 class KriyoPayTokenRefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
-        check_binding(self.token_class(attrs["refresh"]))
+        check_binding(self.token_class(attrs['refresh']))
         return super().validate(attrs)
 
 
 class KriyoPayTokenBlacklistSerializer(TokenBlacklistSerializer):
     def validate(self, attrs):
-        check_binding(self.token_class(attrs["refresh"]))
+        check_binding(self.token_class(attrs['refresh']))
         return super().validate(attrs)

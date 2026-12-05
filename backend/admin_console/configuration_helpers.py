@@ -2,11 +2,14 @@
 Configuration helper utilities for admin console.
 Provides high-level configuration management functions and validation.
 """
-from django.db.models import Q
+
 from django.utils import timezone
-from .models import Feature, PlanFeature, TenantFeatureOverride
-from .configuration import config_service
 from rest_framework.exceptions import ValidationError
+
+from .configuration import config_service
+from .models import Feature, PlanFeature, TenantFeatureOverride
+
+
 class ConfigurationHelpers:
     """High-level configuration helpers."""
 
@@ -14,11 +17,11 @@ class ConfigurationHelpers:
     def validate_feature_key(feature_key):
         """Validate that a feature key exists and is active."""
         if not feature_key:
-            raise ValidationError({"error": "feature_key is required."})
+            raise ValidationError({'error': 'feature_key is required.'})
 
         feature = Feature.objects.filter(key=feature_key, is_active=True).first()
         if not feature:
-            raise ValidationError({"error": f"Feature '{feature_key}' not found or inactive."})
+            raise ValidationError({'error': f"Feature '{feature_key}' not found or inactive."})
 
         return feature
 
@@ -26,7 +29,7 @@ class ConfigurationHelpers:
     def validate_reason(reason):
         """Validate that reason meets minimum requirements."""
         if not reason or len(reason.strip()) < 8:
-            raise ValidationError({"error": "reason must be at least 8 characters."})
+            raise ValidationError({'error': 'reason must be at least 8 characters.'})
         return reason.strip()
 
     @staticmethod
@@ -38,10 +41,10 @@ class ConfigurationHelpers:
         try:
             limit_value = int(limit_value)
             if limit_value < 0:
-                raise ValidationError({"error": "limit_value must be non-negative."})
+                raise ValidationError({'error': 'limit_value must be non-negative.'})
             return limit_value
-        except (ValueError, TypeError):
-            raise ValidationError({"error": "limit_value must be an integer."})
+        except (ValueError, TypeError) as cause:
+            raise ValidationError({'error': 'limit_value must be an integer.'}) from cause
 
     @staticmethod
     def validate_expires_at(expires_at):
@@ -50,14 +53,15 @@ class ConfigurationHelpers:
             return None
 
         from django.utils.dateparse import parse_datetime
+
         if isinstance(expires_at, str):
             expires_at = parse_datetime(expires_at)
 
         if not expires_at or timezone.is_naive(expires_at):
-            raise ValidationError({"error": "expires_at must be a valid datetime with timezone."})
+            raise ValidationError({'error': 'expires_at must be a valid datetime with timezone.'})
 
         if expires_at <= timezone.now():
-            raise ValidationError({"error": "expires_at must be in the future."})
+            raise ValidationError({'error': 'expires_at must be in the future.'})
 
         return expires_at
 
@@ -82,33 +86,28 @@ class ConfigurationHelpers:
     @staticmethod
     def validate_feature_override_compatibility(tenant, feature_key, enabled):
         """Validate if a feature override is compatible with tenant state."""
-        from tenants.models import Tenant
 
         # Get tenant subscription
-        subscription = tenant.admin_subscriptions.select_related("plan").order_by("-created_at").first()
+        subscription = tenant.admin_subscriptions.select_related('plan').order_by('-created_at').first()
         if not subscription:
-            raise ValidationError({"error": "Tenant must have an active subscription."})
+            raise ValidationError({'error': 'Tenant must have an active subscription.'})
 
         # Check if feature is part of current plan
         feature = ConfigurationHelpers.validate_feature_key(feature_key)
         plan_feature = PlanFeature.objects.filter(plan=subscription.plan, feature=feature).first()
 
         if not plan_feature:
-            raise ValidationError({
-                "error": f"Feature '{feature_key}' is not included in the current plan."
-            })
+            raise ValidationError({'error': f"Feature '{feature_key}' is not included in the current plan."})
 
         # Special validation for disabling features
         if not enabled:
             # Check if there are other overrides for this feature
-            other_overrides = TenantFeatureOverride.objects.filter(
-                tenant=tenant, feature=feature
-            ).exclude(enabled=True).count()
+            other_overrides = (
+                TenantFeatureOverride.objects.filter(tenant=tenant, feature=feature).exclude(enabled=True).count()
+            )
 
             if other_overrides > 0:
-                raise ValidationError({
-                    "error": f"Cannot disable '{feature_key}' - other active overrides exist."
-                })
+                raise ValidationError({'error': f"Cannot disable '{feature_key}' - other active overrides exist."})
 
         return True
 
@@ -116,7 +115,7 @@ class ConfigurationHelpers:
     def create_feature_override(tenant, feature_key, enabled, **kwargs):
         """Create a feature override with full validation."""
         # Validate feature
-        feature = ConfigurationHelpers.validate_feature_key(feature_key)
+        ConfigurationHelpers.validate_feature_key(feature_key)
 
         # Validate override compatibility
         ConfigurationHelpers.validate_feature_override_compatibility(tenant, feature_key, enabled)
@@ -134,7 +133,7 @@ class ConfigurationHelpers:
             limit_value=limit_value,
             reason=reason,
             expires_at=expires_at,
-            created_by=kwargs.get('created_by')
+            created_by=kwargs.get('created_by'),
         )
 
         return override
@@ -147,41 +146,40 @@ class ConfigurationHelpers:
 
         for override_data in overrides:
             try:
-                override = ConfigurationHelpers.create_feature_override(
-                    tenant=tenant,
-                    **override_data
+                override = ConfigurationHelpers.create_feature_override(tenant=tenant, **override_data)
+                results.append(
+                    {'feature_key': override_data['feature_key'], 'status': 'success', 'override_id': str(override.id)}
                 )
-                results.append({
-                    'feature_key': override_data['feature_key'],
-                    'status': 'success',
-                    'override_id': str(override.id)
-                })
             except ValidationError as e:
-                errors.append({
-                    'feature_key': override_data['feature_key'],
-                    'status': 'error',
-                    'error': str(e.detail[0]['error']) if isinstance(e.detail, list) else str(e)
-                })
+                errors.append(
+                    {
+                        'feature_key': override_data['feature_key'],
+                        'status': 'error',
+                        'error': str(e.detail[0]['error']) if isinstance(e.detail, list) else str(e),
+                    }
+                )
             except Exception as e:
-                errors.append({
-                    'feature_key': override_data['feature_key'],
-                    'status': 'error',
-                    'error': f"Unexpected error: {str(e)}"
-                })
+                errors.append(
+                    {
+                        'feature_key': override_data['feature_key'],
+                        'status': 'error',
+                        'error': f'Unexpected error: {str(e)}',
+                    }
+                )
 
         return {
             'tenant_id': str(tenant.id),
             'results': results,
             'errors': errors,
             'success_count': len(results),
-            'error_count': len(errors)
+            'error_count': len(errors),
         }
 
     @staticmethod
     def get_feature_configuration_report(tenant):
         """Get a comprehensive configuration report for a tenant."""
         features = ConfigurationHelpers.get_effective_features(tenant)
-        subscription = tenant.admin_subscriptions.select_related("plan").order_by("-created_at").first()
+        subscription = tenant.admin_subscriptions.select_related('plan').order_by('-created_at').first()
 
         report = {
             'tenant_id': str(tenant.id),
@@ -216,19 +214,20 @@ class ConfigurationHelpers:
             enabled = change.get('enabled')
 
             if not feature_key or enabled is None:
-                errors.append({
-                    'feature_key': feature_key or 'unknown',
-                    'error': 'Both feature_key and enabled are required'
-                })
+                errors.append(
+                    {'feature_key': feature_key or 'unknown', 'error': 'Both feature_key and enabled are required'}
+                )
                 continue
 
             try:
                 ConfigurationHelpers.validate_feature_override_compatibility(tenant, feature_key, enabled)
             except ValidationError as e:
-                errors.append({
-                    'feature_key': feature_key,
-                    'error': str(e.detail[0]['error']) if isinstance(e.detail, list) else str(e)
-                })
+                errors.append(
+                    {
+                        'feature_key': feature_key,
+                        'error': str(e.detail[0]['error']) if isinstance(e.detail, list) else str(e),
+                    }
+                )
 
         return errors
 
@@ -238,12 +237,7 @@ class ConfigurationHelpers:
         config1 = ConfigurationHelpers.get_effective_features(tenant1)
         config2 = ConfigurationHelpers.get_effective_features(tenant2)
 
-        diff = {
-            'only_in_tenant1': {},
-            'only_in_tenant2': {},
-            'different_in_both': {},
-            'same_in_both': {}
-        }
+        diff = {'only_in_tenant1': {}, 'only_in_tenant2': {}, 'different_in_both': {}, 'same_in_both': {}}
 
         all_features = set(config1.keys()) | set(config2.keys())
 
@@ -255,15 +249,11 @@ class ConfigurationHelpers:
                 diff['only_in_tenant1'][feature_key] = features1
             elif feature_key not in config1 and feature_key in config2:
                 diff['only_in_tenant2'][feature_key] = features2
+            # Both have the feature, check if they're the same
+            elif features1 == features2:
+                diff['same_in_both'][feature_key] = features1
             else:
-                # Both have the feature, check if they're the same
-                if features1 == features2:
-                    diff['same_in_both'][feature_key] = features1
-                else:
-                    diff['different_in_both'][feature_key] = {
-                        'tenant1': features1,
-                        'tenant2': features2
-                    }
+                diff['different_in_both'][feature_key] = {'tenant1': features1, 'tenant2': features2}
 
         return diff
 
@@ -275,28 +265,21 @@ class ConfigurationHelpers:
 
         for override_data in feature_overrides:
             try:
-                override = ConfigurationHelpers.create_feature_override(
-                    tenant=tenant,
-                    **override_data
+                override = ConfigurationHelpers.create_feature_override(tenant=tenant, **override_data)
+                results.append(
+                    {'feature_key': override_data['feature_key'], 'status': 'success', 'override_id': str(override.id)}
                 )
-                results.append({
-                    'feature_key': override_data['feature_key'],
-                    'status': 'success',
-                    'override_id': str(override.id)
-                })
             except Exception as e:
-                errors.append({
-                    'feature_key': override_data['feature_key'],
-                    'status': 'error',
-                    'error': str(e)
-                })
+                errors.append({'feature_key': override_data['feature_key'], 'status': 'error', 'error': str(e)})
 
         return {
             'tenant_id': str(tenant.id),
             'results': results,
             'errors': errors,
             'success_count': len(results),
-            'error_count': len(errors)
+            'error_count': len(errors),
         }
+
+
 # Global instance
 helpers = ConfigurationHelpers()

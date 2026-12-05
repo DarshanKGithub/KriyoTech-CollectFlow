@@ -1,1 +1,1 @@
-default_app_config = "finance.budgets.apps.BudgetsConfig"
+default_app_config = 'finance.budgets.apps.BudgetsConfig'

@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0016_driversalarypayment_currency_and_more'),
         ('settlements', '0001_initial'),
@@ -15,7 +14,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='driversalarypayment',
             name='source_account',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='settlements.sourceaccount'),
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='settlements.sourceaccount'
+            ),
         ),
         migrations.AddField(
             model_name='transportcollection',
@@ -30,6 +31,8 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='transportcollection',
             name='source_account',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='settlements.sourceaccount'),
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='settlements.sourceaccount'
+            ),
         ),
     ]

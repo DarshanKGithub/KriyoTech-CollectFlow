@@ -1,4 +1,5 @@
 import uuid
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -6,30 +7,31 @@ from django.utils import timezone
 
 class AdminStaff(models.Model):
     class Role(models.TextChoices):
-        SUPER_ADMIN = "SUPER_ADMIN", "Super admin"
-        ADMIN = "ADMIN", "Admin"
-        SUPPORT = "SUPPORT", "Support"
-        BILLING_ADMIN = "BILLING_ADMIN", "Billing admin"
-        READ_ONLY = "READ_ONLY", "Read only"
+        SUPER_ADMIN = 'SUPER_ADMIN', 'Super admin'
+        ADMIN = 'ADMIN', 'Admin'
+        SUPPORT = 'SUPPORT', 'Support'
+        BILLING_ADMIN = 'BILLING_ADMIN', 'Billing admin'
+        READ_ONLY = 'READ_ONLY', 'Read only'
 
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="admin_staff_profile")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='admin_staff_profile')
     role = models.CharField(max_length=20, choices=Role.choices)
     is_active = models.BooleanField(default=True)
     mfa_enabled = models.BooleanField(default=False)
-    mfa_secret = models.CharField(max_length=255, blank=True, null=True, help_text="Encrypted TOTP secret")
+    mfa_secret = models.CharField(max_length=255, blank=True, null=True, help_text='Encrypted TOTP secret')
     mfa_enforced = models.BooleanField(default=True)  # Enforce MFA by default for all admin staff
     mfa_last_verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.user.email} ({self.role})"
+        return f'{self.user.email} ({self.role})'
 
 
 class AdminMFAChallenge(models.Model):
     """Single-use password-authenticated credential, never an API session."""
+
     token_hash = models.CharField(max_length=64, unique=True)
     staff = models.ForeignKey(AdminStaff, on_delete=models.CASCADE)
-    mode = models.CharField(max_length=8, choices=[("setup", "Setup"), ("auth", "Verify")])
+    mode = models.CharField(max_length=8, choices=[('setup', 'Setup'), ('auth', 'Verify')])
     credential_fingerprint = models.CharField(max_length=64)
     setup_secret = models.CharField(max_length=255, blank=True)
     expires_at = models.DateTimeField(db_index=True)
@@ -45,10 +47,10 @@ class Plan(models.Model):
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     is_public = models.BooleanField(default=True)
-    monthly_price = models.PositiveBigIntegerField(null=True, blank=True, help_text="Amount in paise")
-    quarterly_price = models.PositiveBigIntegerField(null=True, blank=True, help_text="Amount in paise")
-    annual_price = models.PositiveBigIntegerField(null=True, blank=True, help_text="Amount in paise")
-    currency = models.CharField(max_length=3, default="INR")
+    monthly_price = models.PositiveBigIntegerField(null=True, blank=True, help_text='Amount in paise')
+    quarterly_price = models.PositiveBigIntegerField(null=True, blank=True, help_text='Amount in paise')
+    annual_price = models.PositiveBigIntegerField(null=True, blank=True, help_text='Amount in paise')
+    currency = models.CharField(max_length=3, default='INR')
     invoice_limit = models.PositiveIntegerField(null=True, blank=True)
     user_limit = models.PositiveIntegerField(null=True, blank=True)
     storage_limit_mb = models.PositiveIntegerField(null=True, blank=True)
@@ -66,40 +68,46 @@ class Feature(models.Model):
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
     solution_name = models.CharField(max_length=80, blank=True)
-    monthly_price = models.PositiveBigIntegerField(null=True, blank=True, help_text="Catalog price in paise; null means not priced")
-    price_basis = models.CharField(max_length=20, choices=[("COMPANY", "Per company / month"), ("VEHICLE", "Per vehicle / month")], default="COMPANY")
+    monthly_price = models.PositiveBigIntegerField(
+        null=True, blank=True, help_text='Catalog price in paise; null means not priced'
+    )
+    price_basis = models.CharField(
+        max_length=20,
+        choices=[('COMPANY', 'Per company / month'), ('VEHICLE', 'Per vehicle / month')],
+        default='COMPANY',
+    )
 
 
 class PlanFeature(models.Model):
-    plan = models.ForeignKey(Plan, on_delete=models.CASCADE, related_name="feature_entitlements")
-    feature = models.ForeignKey(Feature, on_delete=models.CASCADE, related_name="plan_entitlements")
+    plan = models.ForeignKey(Plan, on_delete=models.CASCADE, related_name='feature_entitlements')
+    feature = models.ForeignKey(Feature, on_delete=models.CASCADE, related_name='plan_entitlements')
     enabled = models.BooleanField(default=False)
     limit_value = models.PositiveIntegerField(null=True, blank=True)
     limit_period = models.CharField(max_length=20, blank=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["plan", "feature"], name="uniq_admin_plan_feature")]
+        constraints = [models.UniqueConstraint(fields=['plan', 'feature'], name='uniq_admin_plan_feature')]
 
 
 class Subscription(models.Model):
     class Status(models.TextChoices):
-        ONBOARDING = "ONBOARDING", "Onboarding"
-        TRIAL = "TRIAL", "Trial"
-        ACTIVE = "ACTIVE", "Active"
-        PAST_DUE = "PAST_DUE", "Past due"
-        GRACE_PERIOD = "GRACE_PERIOD", "Grace period"
-        SUSPENDED = "SUSPENDED", "Suspended"
-        CANCELLED = "CANCELLED", "Cancelled"
-        CHURNED = "CHURNED", "Churned"
+        ONBOARDING = 'ONBOARDING', 'Onboarding'
+        TRIAL = 'TRIAL', 'Trial'
+        ACTIVE = 'ACTIVE', 'Active'
+        PAST_DUE = 'PAST_DUE', 'Past due'
+        GRACE_PERIOD = 'GRACE_PERIOD', 'Grace period'
+        SUSPENDED = 'SUSPENDED', 'Suspended'
+        CANCELLED = 'CANCELLED', 'Cancelled'
+        CHURNED = 'CHURNED', 'Churned'
 
     class Cycle(models.TextChoices):
-        MONTHLY = "MONTHLY", "Monthly"
-        QUARTERLY = "QUARTERLY", "Quarterly"
-        ANNUAL = "ANNUAL", "Annual"
+        MONTHLY = 'MONTHLY', 'Monthly'
+        QUARTERLY = 'QUARTERLY', 'Quarterly'
+        ANNUAL = 'ANNUAL', 'Annual'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="admin_subscriptions")
-    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.CASCADE, related_name='admin_subscriptions')
+    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name='subscriptions')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.TRIAL)
     billing_cycle = models.CharField(max_length=12, choices=Cycle.choices, default=Cycle.MONTHLY)
     starts_at = models.DateTimeField(default=timezone.now)
@@ -114,8 +122,8 @@ class Subscription(models.Model):
 
 class TenantFeatureOverride(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="feature_overrides")
-    feature = models.ForeignKey(Feature, on_delete=models.CASCADE, related_name="tenant_overrides")
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.CASCADE, related_name='feature_overrides')
+    feature = models.ForeignKey(Feature, on_delete=models.CASCADE, related_name='tenant_overrides')
     enabled = models.BooleanField(default=True)
     limit_value = models.PositiveIntegerField(null=True, blank=True)
     reason = models.CharField(max_length=500)
@@ -124,11 +132,11 @@ class TenantFeatureOverride(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ['-created_at']
 
 
 class TenantUsage(models.Model):
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="admin_usage")
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.CASCADE, related_name='admin_usage')
     period_start = models.DateField()
     period_end = models.DateField()
     metric = models.SlugField(max_length=60)
@@ -137,29 +145,35 @@ class TenantUsage(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["tenant", "period_start", "metric"], name="uniq_tenant_usage_period_metric")]
+        constraints = [
+            models.UniqueConstraint(fields=['tenant', 'period_start', 'metric'], name='uniq_tenant_usage_period_metric')
+        ]
 
 
 class Payment(models.Model):
     class Status(models.TextChoices):
-        CREATED = "CREATED", "Created"
-        PENDING = "PENDING", "Pending"
-        PAID = "PAID", "Paid"
-        FAILED = "FAILED", "Failed"
-        PARTIALLY_REFUNDED = "PARTIALLY_REFUNDED", "Partially refunded"
-        REFUNDED = "REFUNDED", "Refunded"
+        CREATED = 'CREATED', 'Created'
+        PENDING = 'PENDING', 'Pending'
+        PAID = 'PAID', 'Paid'
+        FAILED = 'FAILED', 'Failed'
+        PARTIALLY_REFUNDED = 'PARTIALLY_REFUNDED', 'Partially refunded'
+        REFUNDED = 'REFUNDED', 'Refunded'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT, related_name="admin_payments")
-    subscription = models.ForeignKey(Subscription, null=True, blank=True, on_delete=models.SET_NULL, related_name="payments")
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.PROTECT, related_name='admin_payments')
+    subscription = models.ForeignKey(
+        Subscription, null=True, blank=True, on_delete=models.SET_NULL, related_name='payments'
+    )
     razorpay_order_id = models.CharField(max_length=120, blank=True)
     razorpay_payment_id = models.CharField(max_length=120, blank=True)
     razorpay_signature = models.CharField(max_length=128, blank=True)
     offline_reference = models.CharField(max_length=120, blank=True)
-    requested_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.SET_NULL, related_name="payments")
-    billing_cycle = models.CharField(max_length=12, choices=Subscription.Cycle.choices, default=Subscription.Cycle.MONTHLY)
-    amount = models.PositiveBigIntegerField(help_text="Amount in paise")
-    currency = models.CharField(max_length=3, default="INR")
+    requested_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.SET_NULL, related_name='payments')
+    billing_cycle = models.CharField(
+        max_length=12, choices=Subscription.Cycle.choices, default=Subscription.Cycle.MONTHLY
+    )
+    amount = models.PositiveBigIntegerField(help_text='Amount in paise')
+    currency = models.CharField(max_length=3, default='INR')
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.PENDING)
     payment_method = models.CharField(max_length=30, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
@@ -170,16 +184,16 @@ class Payment(models.Model):
 
 class BillingInvoice(models.Model):
     class Status(models.TextChoices):
-        DRAFT = "DRAFT", "Draft"
-        ISSUED = "ISSUED", "Issued"
-        PAYMENT_PENDING = "PAYMENT_PENDING", "Payment pending"
-        PAID = "PAID", "Paid"
-        OVERDUE = "OVERDUE", "Overdue"
-        CANCELLED = "CANCELLED", "Cancelled"
-        REFUNDED = "REFUNDED", "Refunded"
+        DRAFT = 'DRAFT', 'Draft'
+        ISSUED = 'ISSUED', 'Issued'
+        PAYMENT_PENDING = 'PAYMENT_PENDING', 'Payment pending'
+        PAID = 'PAID', 'Paid'
+        OVERDUE = 'OVERDUE', 'Overdue'
+        CANCELLED = 'CANCELLED', 'Cancelled'
+        REFUNDED = 'REFUNDED', 'Refunded'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT, related_name="billing_invoices")
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.PROTECT, related_name='billing_invoices')
     subscription = models.ForeignKey(Subscription, null=True, blank=True, on_delete=models.SET_NULL)
     invoice_number = models.CharField(max_length=40, unique=True)
     plan_name = models.CharField(max_length=80)
@@ -189,7 +203,7 @@ class BillingInvoice(models.Model):
     discount_amount = models.PositiveBigIntegerField(default=0)
     tax_amount = models.PositiveBigIntegerField(default=0)
     total_amount = models.PositiveBigIntegerField(default=0)
-    currency = models.CharField(max_length=3, default="INR")
+    currency = models.CharField(max_length=3, default='INR')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ISSUED)
     due_date = models.DateField(null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
@@ -198,10 +212,14 @@ class BillingInvoice(models.Model):
 
 class AdminAuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="admin_audit_events")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='admin_audit_events'
+    )
     actor_role = models.CharField(max_length=20, blank=True)
     action = models.CharField(max_length=100)
-    tenant = models.ForeignKey("tenants.Tenant", null=True, blank=True, on_delete=models.SET_NULL, related_name="admin_audit_events")
+    tenant = models.ForeignKey(
+        'tenants.Tenant', null=True, blank=True, on_delete=models.SET_NULL, related_name='admin_audit_events'
+    )
     object_type = models.CharField(max_length=80, blank=True)
     object_id = models.CharField(max_length=80, blank=True)
     reason = models.CharField(max_length=500, blank=True)
@@ -209,23 +227,23 @@ class AdminAuditLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
         if self.pk and type(self).objects.filter(pk=self.pk).exists():
-            raise ValueError("Admin audit records are append-only")
+            raise ValueError('Admin audit records are append-only')
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValueError("Admin audit records are append-only")
+        raise ValueError('Admin audit records are append-only')
 
 
 class RazorpayWebhookEvent(models.Model):
     class Status(models.TextChoices):
-        RECEIVED = "RECEIVED", "Received"
-        PROCESSING = "PROCESSING", "Processing"
-        PROCESSED = "PROCESSED", "Processed"
-        FAILED = "FAILED", "Failed"
+        RECEIVED = 'RECEIVED', 'Received'
+        PROCESSING = 'PROCESSING', 'Processing'
+        PROCESSED = 'PROCESSED', 'Processed'
+        FAILED = 'FAILED', 'Failed'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event_id = models.CharField(max_length=160, unique=True)
@@ -238,7 +256,7 @@ class RazorpayWebhookEvent(models.Model):
     processed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-received_at"]
+        ordering = ['-received_at']
 
     publish_count = models.PositiveSmallIntegerField(default=0)
     next_attempt_at = models.DateTimeField(null=True, blank=True, db_index=True)
@@ -247,15 +265,15 @@ class RazorpayWebhookEvent(models.Model):
 
 class PaymentRefund(models.Model):
     class Status(models.TextChoices):
-        PENDING = "PENDING", "Pending"
-        PROCESSED = "PROCESSED", "Processed"
-        FAILED = "FAILED", "Failed"
+        PENDING = 'PENDING', 'Pending'
+        PROCESSED = 'PROCESSED', 'Processed'
+        FAILED = 'FAILED', 'Failed'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT, related_name="admin_refunds")
-    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refunds")
+    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.PROTECT, related_name='admin_refunds')
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name='refunds')
     razorpay_refund_id = models.CharField(max_length=120, unique=True)
-    amount = models.PositiveBigIntegerField(help_text="Amount in paise")
+    amount = models.PositiveBigIntegerField(help_text='Amount in paise')
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     reason = models.CharField(max_length=500)
     raw_gateway_payload = models.JSONField(default=dict, blank=True)
@@ -264,20 +282,20 @@ class PaymentRefund(models.Model):
     processed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ['-created_at']
 
 
 class RefundIntent(models.Model):
     class Status(models.TextChoices):
-        RESERVED = "RESERVED", "Reserved"
-        SUBMITTING = "SUBMITTING", "Submitting"
-        UNKNOWN = "UNKNOWN", "Provider outcome unknown"
-        PENDING = "PENDING", "Pending"
-        PROCESSED = "PROCESSED", "Processed"
-        FAILED = "FAILED", "Failed"
+        RESERVED = 'RESERVED', 'Reserved'
+        SUBMITTING = 'SUBMITTING', 'Submitting'
+        UNKNOWN = 'UNKNOWN', 'Provider outcome unknown'
+        PENDING = 'PENDING', 'Pending'
+        PROCESSED = 'PROCESSED', 'Processed'
+        FAILED = 'FAILED', 'Failed'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refund_intents")
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name='refund_intents')
     request_key = models.UUIDField()
     requested_amount = models.PositiveBigIntegerField(null=True)
     amount = models.PositiveBigIntegerField()
@@ -288,21 +306,24 @@ class RefundIntent(models.Model):
     attempted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["payment", "request_key"], name="uniq_billing_refund_intent"),
-                       models.CheckConstraint(condition=models.Q(amount__gt=0), name="refund_intent_positive")]
+        constraints = [
+            models.UniqueConstraint(fields=['payment', 'request_key'], name='uniq_billing_refund_intent'),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name='refund_intent_positive'),
+        ]
 
 
 class InvitationDelivery(models.Model):
     class Status(models.TextChoices):
-        PENDING = "PENDING", "Pending"
-        PROCESSING = "PROCESSING", "Processing"
-        SUBMITTED = "SUBMITTED", "Submitted to email provider"
-        CONSOLE_ONLY = "CONSOLE_ONLY", "Console only"
-        FAILED = "FAILED", "Failed"
-        CANCELLED = "CANCELLED", "Cancelled"
+        PENDING = 'PENDING', 'Pending'
+        PROCESSING = 'PROCESSING', 'Processing'
+        SUBMITTED = 'SUBMITTED', 'Submitted to email provider'
+        CONSOLE_ONLY = 'CONSOLE_ONLY', 'Console only'
+        FAILED = 'FAILED', 'Failed'
+        CANCELLED = 'CANCELLED', 'Cancelled'
 
-    invitation = models.OneToOneField("accounts.Invitation", on_delete=models.CASCADE, related_name="delivery")
+    invitation = models.OneToOneField('accounts.Invitation', on_delete=models.CASCADE, related_name='delivery')
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
     encrypted_token = models.TextField(blank=True)
     attempt_count = models.PositiveSmallIntegerField(default=0)
@@ -313,4 +334,4 @@ class InvitationDelivery(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        indexes = [models.Index(fields=["status", "next_attempt_at"])]
+        indexes = [models.Index(fields=['status', 'next_attempt_at'])]

@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('approvals', '0002_approval_method_approval_rule_evaluation_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -16,6 +15,8 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='approval',
             name='approver',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL
+            ),
         ),
     ]

@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -25,14 +24,45 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('reference_number', models.CharField(blank=True, max_length=120)),
-                ('mode', models.CharField(choices=[('BANK_TRANSFER', 'Bank Transfer'), ('UPI', 'Upi'), ('CHEQUE', 'Cheque'), ('CASH', 'Cash'), ('OTHER', 'Other')], default='BANK_TRANSFER', max_length=20)),
+                (
+                    'mode',
+                    models.CharField(
+                        choices=[
+                            ('BANK_TRANSFER', 'Bank Transfer'),
+                            ('UPI', 'Upi'),
+                            ('CHEQUE', 'Cheque'),
+                            ('CASH', 'Cash'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='BANK_TRANSFER',
+                        max_length=20,
+                    ),
+                ),
                 ('paid_at', models.DateField()),
                 ('remarks', models.TextField(blank=True)),
                 ('cancelled_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='tenants.tenant')),
-                ('vendor', models.ForeignKey(null=True, on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='vendors.vendor')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='payments',
+                        to='vendors.vendor',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -40,8 +70,20 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='payment_allocations', to='invoices.invoice')),
-                ('payment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='allocations', to='payments.payment')),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='payment_allocations',
+                        to='invoices.invoice',
+                    ),
+                ),
+                (
+                    'payment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='allocations', to='payments.payment'
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),
@@ -52,20 +94,89 @@ class Migration(migrations.Migration):
                 ('kind', models.CharField(choices=[('CREDIT', 'Credit'), ('DEBIT', 'Debit')], max_length=8)),
                 ('note_number', models.CharField(max_length=100)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('reason', models.CharField(choices=[('QUANTITY_SHORTAGE', 'Quantity Shortage'), ('DAMAGED_GOODS', 'Damaged Goods'), ('RATE_CORRECTION', 'Rate Correction'), ('DISCOUNT', 'Discount'), ('RETURN', 'Return'), ('TAX_CORRECTION', 'Tax Correction'), ('OTHER', 'Other')], max_length=30)),
+                (
+                    'reason',
+                    models.CharField(
+                        choices=[
+                            ('QUANTITY_SHORTAGE', 'Quantity Shortage'),
+                            ('DAMAGED_GOODS', 'Damaged Goods'),
+                            ('RATE_CORRECTION', 'Rate Correction'),
+                            ('DISCOUNT', 'Discount'),
+                            ('RETURN', 'Return'),
+                            ('TAX_CORRECTION', 'Tax Correction'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=30,
+                    ),
+                ),
                 ('remarks', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected')], db_index=True, default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('PENDING', 'Pending'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected')],
+                        db_index=True,
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('approved_at', models.DateTimeField(blank=True, null=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='approved_financial_notes', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_financial_notes', to=settings.AUTH_USER_MODEL)),
-                ('grn', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='credit_debit_notes', to='procurement.grn')),
-                ('invoice', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='credit_debit_notes', to='invoices.invoice')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='credit_debit_notes', to='tenants.tenant')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='approved_financial_notes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_financial_notes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'grn',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='credit_debit_notes',
+                        to='procurement.grn',
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='credit_debit_notes',
+                        to='invoices.invoice',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='credit_debit_notes',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'status'], name='payments_cr_tenant__e6ae04_idx')],
-                'constraints': [models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='note_amount_positive'), models.UniqueConstraint(fields=('tenant', 'kind', 'note_number'), name='uniq_note_number_per_tenant')],
+                'constraints': [
+                    models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='note_amount_positive'),
+                    models.UniqueConstraint(
+                        fields=('tenant', 'kind', 'note_number'), name='uniq_note_number_per_tenant'
+                    ),
+                ],
             },
         ),
         migrations.AddIndex(

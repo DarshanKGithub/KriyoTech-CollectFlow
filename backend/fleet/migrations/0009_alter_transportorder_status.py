@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0008_fleettrip_loaded_at'),
     ]
@@ -13,6 +12,17 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='transportorder',
             name='status',
-            field=models.CharField(choices=[('OPEN', 'Open'), ('ASSIGNED', 'Assigned'), ('LOADING', 'At pickup'), ('IN_TRANSIT', 'In transit'), ('DELIVERED', 'Delivered'), ('CANCELLED', 'Cancelled')], default='OPEN', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('OPEN', 'Open'),
+                    ('ASSIGNED', 'Assigned'),
+                    ('LOADING', 'At pickup'),
+                    ('IN_TRANSIT', 'In transit'),
+                    ('DELIVERED', 'Delivered'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                default='OPEN',
+                max_length=16,
+            ),
         ),
     ]

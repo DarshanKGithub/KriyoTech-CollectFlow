@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('invoices', '0009_invoice_branch_ownership'),

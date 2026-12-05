@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0018_tripexpenseline_paid_by_driver_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -26,27 +25,80 @@ class Migration(migrations.Migration):
                 ('active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_docks', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='fleet_docks', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='DockAppointment',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('appointment_type', models.CharField(choices=[('PICKUP', 'Pickup'), ('DELIVERY', 'Delivery')], default='PICKUP', max_length=10)),
+                (
+                    'appointment_type',
+                    models.CharField(
+                        choices=[('PICKUP', 'Pickup'), ('DELIVERY', 'Delivery')], default='PICKUP', max_length=10
+                    ),
+                ),
                 ('starts_at', models.DateTimeField()),
                 ('ends_at', models.DateTimeField()),
-                ('status', models.CharField(choices=[('BOOKED', 'Booked'), ('ARRIVED', 'Arrived'), ('LOADING', 'Loading / unloading'), ('COMPLETED', 'Completed'), ('CANCELLED', 'Cancelled'), ('NO_SHOW', 'No show')], db_index=True, default='BOOKED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('BOOKED', 'Booked'),
+                            ('ARRIVED', 'Arrived'),
+                            ('LOADING', 'Loading / unloading'),
+                            ('COMPLETED', 'Completed'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('NO_SHOW', 'No show'),
+                        ],
+                        db_index=True,
+                        default='BOOKED',
+                        max_length=12,
+                    ),
+                ),
                 ('idempotency_key', models.UUIDField()),
                 ('checked_in_at', models.DateTimeField(blank=True, null=True)),
                 ('checked_out_at', models.DateTimeField(blank=True, null=True)),
                 ('notes', models.CharField(blank=True, max_length=500)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='dock_appointments_created', to=settings.AUTH_USER_MODEL)),
-                ('order', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='dock_appointments', to='fleet.transportorder')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='dock_appointments', to='tenants.tenant')),
-                ('dock', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='appointments', to='fleet.fleetdock')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='dock_appointments_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'order',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='dock_appointments',
+                        to='fleet.transportorder',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='dock_appointments',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'dock',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='appointments', to='fleet.fleetdock'
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -59,7 +111,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleetdock',
-            constraint=models.CheckConstraint(condition=models.Q(('parallel_capacity__gt', 0)), name='fleet_dock_capacity_positive'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('parallel_capacity__gt', 0)), name='fleet_dock_capacity_positive'
+            ),
         ),
         migrations.AddIndex(
             model_name='dockappointment',
@@ -67,18 +121,28 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='dockappointment',
-            index=models.Index(fields=['tenant', 'dock', 'starts_at', 'ends_at'], name='fleet_docka_tenant__f25d92_idx'),
+            index=models.Index(
+                fields=['tenant', 'dock', 'starts_at', 'ends_at'], name='fleet_docka_tenant__f25d92_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='dockappointment',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='dock_appointment_end_after_start'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='dock_appointment_end_after_start'
+            ),
         ),
         migrations.AddConstraint(
             model_name='dockappointment',
-            constraint=models.UniqueConstraint(fields=('tenant', 'idempotency_key'), name='uniq_dock_appointment_idempotency'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'idempotency_key'), name='uniq_dock_appointment_idempotency'
+            ),
         ),
         migrations.AddConstraint(
             model_name='dockappointment',
-            constraint=models.UniqueConstraint(condition=models.Q(('status__in', ['BOOKED', 'ARRIVED', 'LOADING'])), fields=('tenant', 'order', 'appointment_type'), name='uniq_active_order_dock_appointment'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('status__in', ['BOOKED', 'ARRIVED', 'LOADING'])),
+                fields=('tenant', 'order', 'appointment_type'),
+                name='uniq_active_order_dock_appointment',
+            ),
         ),
     ]

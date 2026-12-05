@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0071_remove_lorryreceiptsequence_uniq_lr_sequence_tenant_year_and_more'),
@@ -30,16 +29,53 @@ class Migration(migrations.Migration):
                 ('is_default', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_dispatch_checklist_templates', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_dispatch_templates', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_dispatch_checklist_templates', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_dispatch_checklist_templates',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_dispatch_templates',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_dispatch_checklist_templates',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetDispatchChecklist',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('IN_PROGRESS', 'In Progress'), ('COMPLETED', 'Completed'), ('FAILED', 'Failed'), ('WAIVED', 'Waived')], default='PENDING', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('IN_PROGRESS', 'In Progress'),
+                            ('COMPLETED', 'Completed'),
+                            ('FAILED', 'Failed'),
+                            ('WAIVED', 'Waived'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
                 ('verified_at', models.DateTimeField(blank=True, null=True)),
                 ('loading_started_at', models.DateTimeField(blank=True, null=True)),
                 ('loading_completed_at', models.DateTimeField(blank=True, null=True)),
@@ -50,21 +86,105 @@ class Migration(migrations.Migration):
                 ('failure_reason', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_dispatch_checklists', to='tenants.branch')),
-                ('dispatch_plan', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='checklists', to='fleet.fleetdispatchplan')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_dispatch_checklists', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='dispatch_checklists', to='fleet.fleettrip')),
-                ('verified_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='verified_dispatch_checklists', to=settings.AUTH_USER_MODEL)),
-                ('template', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetdispatchchecklisttemplate')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_dispatch_checklists',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'dispatch_plan',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='checklists',
+                        to='fleet.fleetdispatchplan',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_dispatch_checklists',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='dispatch_checklists',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'verified_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='verified_dispatch_checklists',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'template',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to='fleet.fleetdispatchchecklisttemplate',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetDispatchException',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('exception_type', models.CharField(choices=[('VEHICLE_BREAKDOWN', 'Vehicle Breakdown'), ('DRIVER_ISSUE', 'Driver Issue'), ('LOADING_ISSUE', 'Loading Issue'), ('CUSTOMER_ISSUE', 'Customer Issue'), ('ROUTE_DEVIATION', 'Route Deviation'), ('ACCIDENT', 'Accident'), ('DELAY', 'Delay'), ('DOCUMENT_MISSING', 'Missing Document'), ('OTHER', 'Other')], max_length=24)),
-                ('severity', models.CharField(choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')], default='MEDIUM', max_length=12)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('ACKNOWLEDGED', 'Acknowledged'), ('IN_PROGRESS', 'In Progress'), ('RESOLVED', 'Resolved'), ('ESCALATED', 'Escalated'), ('CLOSED', 'Closed')], default='OPEN', max_length=16)),
+                (
+                    'exception_type',
+                    models.CharField(
+                        choices=[
+                            ('VEHICLE_BREAKDOWN', 'Vehicle Breakdown'),
+                            ('DRIVER_ISSUE', 'Driver Issue'),
+                            ('LOADING_ISSUE', 'Loading Issue'),
+                            ('CUSTOMER_ISSUE', 'Customer Issue'),
+                            ('ROUTE_DEVIATION', 'Route Deviation'),
+                            ('ACCIDENT', 'Accident'),
+                            ('DELAY', 'Delay'),
+                            ('DOCUMENT_MISSING', 'Missing Document'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
+                (
+                    'severity',
+                    models.CharField(
+                        choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')],
+                        default='MEDIUM',
+                        max_length=12,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('ACKNOWLEDGED', 'Acknowledged'),
+                            ('IN_PROGRESS', 'In Progress'),
+                            ('RESOLVED', 'Resolved'),
+                            ('ESCALATED', 'Escalated'),
+                            ('CLOSED', 'Closed'),
+                        ],
+                        default='OPEN',
+                        max_length=16,
+                    ),
+                ),
                 ('title', models.CharField(max_length=200)),
                 ('description', models.TextField()),
                 ('occurred_at', models.DateTimeField()),
@@ -86,17 +206,93 @@ class Migration(migrations.Migration):
                 ('documents', models.JSONField(blank=True, default=list)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('assigned_to', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_dispatch_exceptions', to=settings.AUTH_USER_MODEL)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_dispatch_exceptions', to='tenants.branch')),
-                ('customer', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetcustomer')),
-                ('dispatch_plan', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetdispatchplan')),
-                ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetdriver')),
-                ('escalated_to', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='escalated_dispatch_exceptions', to=settings.AUTH_USER_MODEL)),
-                ('order', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.transportorder')),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='resolved_dispatch_exceptions', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_dispatch_exceptions', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetvehicle')),
+                (
+                    'assigned_to',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='assigned_dispatch_exceptions',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_dispatch_exceptions',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetcustomer'
+                    ),
+                ),
+                (
+                    'dispatch_plan',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to='fleet.fleetdispatchplan',
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetdriver'
+                    ),
+                ),
+                (
+                    'escalated_to',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='escalated_dispatch_exceptions',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'order',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.transportorder'
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='resolved_dispatch_exceptions',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_dispatch_exceptions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleettrip'
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetvehicle'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -104,7 +300,21 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('date', models.DateField()),
-                ('status', models.CharField(choices=[('PRESENT', 'Present'), ('ABSENT', 'Absent'), ('LATE', 'Late'), ('HALF_DAY', 'Half Day'), ('ON_LEAVE', 'On Leave'), ('HOLIDAY', 'Holiday')], default='PRESENT', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PRESENT', 'Present'),
+                            ('ABSENT', 'Absent'),
+                            ('LATE', 'Late'),
+                            ('HALF_DAY', 'Half Day'),
+                            ('ON_LEAVE', 'On Leave'),
+                            ('HOLIDAY', 'Holiday'),
+                        ],
+                        default='PRESENT',
+                        max_length=12,
+                    ),
+                ),
                 ('check_in_time', models.TimeField(blank=True, null=True)),
                 ('check_out_time', models.TimeField(blank=True, null=True)),
                 ('shift_start', models.TimeField(blank=True, null=True)),
@@ -116,20 +326,92 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_driver_attendance', to='tenants.branch')),
-                ('driver', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='attendance_records', to='fleet.fleetdriver')),
-                ('leave', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.driverleave')),
-                ('recorded_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='recorded_driver_attendance', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_attendance', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_driver_attendance',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='attendance_records',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'leave',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.driverleave'
+                    ),
+                ),
+                (
+                    'recorded_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='recorded_driver_attendance',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_attendance',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetDriverViolation',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('violation_type', models.CharField(choices=[('SPEEDING', 'Speeding'), ('RED_LIGHT', 'Red Light Violation'), ('WRONG_LANE', 'Wrong Lane'), ('OVERLOADING', 'Overloading'), ('FATIGUE', 'Fatigue/Driver Hours Violation'), ('ACCIDENT', 'Accident'), ('NEAR_MISS', 'Near Miss'), ('DOCUMENT', 'Document Violation'), ('OTHER', 'Other')], max_length=16)),
-                ('severity', models.CharField(choices=[('MINOR', 'Minor'), ('MAJOR', 'Major'), ('CRITICAL', 'Critical'), ('FATAL', 'Fatal')], default='MINOR', max_length=16)),
-                ('status', models.CharField(choices=[('REPORTED', 'Reported'), ('UNDER_INVESTIGATION', 'Under Investigation'), ('CONFIRMED', 'Confirmed'), ('DISPUTED', 'Disputed'), ('CLOSED', 'Closed')], default='REPORTED', max_length=24)),
+                (
+                    'violation_type',
+                    models.CharField(
+                        choices=[
+                            ('SPEEDING', 'Speeding'),
+                            ('RED_LIGHT', 'Red Light Violation'),
+                            ('WRONG_LANE', 'Wrong Lane'),
+                            ('OVERLOADING', 'Overloading'),
+                            ('FATIGUE', 'Fatigue/Driver Hours Violation'),
+                            ('ACCIDENT', 'Accident'),
+                            ('NEAR_MISS', 'Near Miss'),
+                            ('DOCUMENT', 'Document Violation'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'severity',
+                    models.CharField(
+                        choices=[('MINOR', 'Minor'), ('MAJOR', 'Major'), ('CRITICAL', 'Critical'), ('FATAL', 'Fatal')],
+                        default='MINOR',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('REPORTED', 'Reported'),
+                            ('UNDER_INVESTIGATION', 'Under Investigation'),
+                            ('CONFIRMED', 'Confirmed'),
+                            ('DISPUTED', 'Disputed'),
+                            ('CLOSED', 'Closed'),
+                        ],
+                        default='REPORTED',
+                        max_length=24,
+                    ),
+                ),
                 ('occurred_at', models.DateTimeField()),
                 ('location', models.CharField(blank=True, max_length=200)),
                 ('latitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
@@ -143,21 +425,96 @@ class Migration(migrations.Migration):
                 ('resolution_notes', models.TextField(blank=True)),
                 ('corrective_action', models.TextField(blank=True)),
                 ('reported_at', models.DateTimeField(auto_now_add=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_driver_violations', to='tenants.branch')),
-                ('driver', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='violations', to='fleet.fleetdriver')),
-                ('reported_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reported_driver_violations', to=settings.AUTH_USER_MODEL)),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='resolved_driver_violations', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_violations', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetvehicle')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_driver_violations',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='violations', to='fleet.fleetdriver'
+                    ),
+                ),
+                (
+                    'reported_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='reported_driver_violations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='resolved_driver_violations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_violations',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleettrip'
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleetvehicle'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetTripReschedule',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('reason', models.CharField(choices=[('VEHICLE_BREAKDOWN', 'Vehicle Breakdown'), ('DRIVER_UNAVAILABLE', 'Driver Unavailable'), ('CUSTOMER_REQUEST', 'Customer Request'), ('WEATHER', 'Weather Conditions'), ('TRAFFIC', 'Traffic/Delay'), ('LOADING_DELAY', 'Loading Delay'), ('DOCUMENT_ISSUE', 'Document Issue'), ('OTHER', 'Other')], max_length=24)),
-                ('status', models.CharField(choices=[('REQUESTED', 'Requested'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('CANCELLED', 'Cancelled')], default='REQUESTED', max_length=16)),
+                (
+                    'reason',
+                    models.CharField(
+                        choices=[
+                            ('VEHICLE_BREAKDOWN', 'Vehicle Breakdown'),
+                            ('DRIVER_UNAVAILABLE', 'Driver Unavailable'),
+                            ('CUSTOMER_REQUEST', 'Customer Request'),
+                            ('WEATHER', 'Weather Conditions'),
+                            ('TRAFFIC', 'Traffic/Delay'),
+                            ('LOADING_DELAY', 'Loading Delay'),
+                            ('DOCUMENT_ISSUE', 'Document Issue'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=24,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('REQUESTED', 'Requested'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='REQUESTED',
+                        max_length=16,
+                    ),
+                ),
                 ('original_start', models.DateTimeField()),
                 ('original_end', models.DateTimeField(blank=True, null=True)),
                 ('new_start', models.DateTimeField()),
@@ -170,18 +527,69 @@ class Migration(migrations.Migration):
                 ('customer_notified', models.BooleanField(default=False)),
                 ('customer_notified_at', models.DateTimeField(blank=True, null=True)),
                 ('notes', models.TextField(blank=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='approved_trip_reschedules', to=settings.AUTH_USER_MODEL)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_trip_reschedules', to='tenants.branch')),
-                ('requested_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='requested_trip_reschedules', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_trip_reschedules', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reschedules', to='fleet.fleettrip')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='approved_trip_reschedules',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_trip_reschedules',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'requested_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='requested_trip_reschedules',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_trip_reschedules',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='reschedules', to='fleet.fleettrip'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetVehiclePerformance',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('period', models.CharField(choices=[('DAILY', 'Daily'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('YEARLY', 'Yearly')], default='MONTHLY', max_length=12)),
+                (
+                    'period',
+                    models.CharField(
+                        choices=[
+                            ('DAILY', 'Daily'),
+                            ('WEEKLY', 'Weekly'),
+                            ('MONTHLY', 'Monthly'),
+                            ('QUARTERLY', 'Quarterly'),
+                            ('YEARLY', 'Yearly'),
+                        ],
+                        default='MONTHLY',
+                        max_length=12,
+                    ),
+                ),
                 ('period_start', models.DateField()),
                 ('period_end', models.DateField()),
                 ('total_days', models.PositiveIntegerField(default=0)),
@@ -215,10 +623,38 @@ class Migration(migrations.Migration):
                 ('finalized_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_vehicle_performance', to='tenants.branch')),
-                ('finalized_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_vehicle_performance', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='performance_records', to='fleet.fleetvehicle')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_vehicle_performance',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'finalized_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_vehicle_performance',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='performance_records',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -230,7 +666,19 @@ class Migration(migrations.Migration):
                 ('registration_expiry', models.DateField()),
                 ('registration_authority', models.CharField(blank=True, max_length=100)),
                 ('registration_state', models.CharField(blank=True, max_length=2)),
-                ('ownership_type', models.CharField(choices=[('OWNED', 'Owned'), ('LEASED', 'Leased'), ('HIRED', 'Hired/Contract'), ('OWNER_OPERATOR', 'Owner Operator')], default='OWNED', max_length=20)),
+                (
+                    'ownership_type',
+                    models.CharField(
+                        choices=[
+                            ('OWNED', 'Owned'),
+                            ('LEASED', 'Leased'),
+                            ('HIRED', 'Hired/Contract'),
+                            ('OWNER_OPERATOR', 'Owner Operator'),
+                        ],
+                        default='OWNED',
+                        max_length=20,
+                    ),
+                ),
                 ('owner_name', models.CharField(blank=True, max_length=180)),
                 ('owner_pan', models.CharField(blank=True, max_length=10)),
                 ('owner_address', models.TextField(blank=True)),
@@ -243,7 +691,10 @@ class Migration(migrations.Migration):
                 ('fastag_id', models.CharField(blank=True, max_length=50)),
                 ('fastag_provider', models.CharField(blank=True, max_length=50)),
                 ('fastag_vehicle_class', models.CharField(blank=True, max_length=20)),
-                ('fastag_wallet_balance', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12)),
+                (
+                    'fastag_wallet_balance',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12),
+                ),
                 ('fastag_linked_bank', models.CharField(blank=True, max_length=100)),
                 ('fastag_status', models.CharField(blank=True, max_length=20)),
                 ('fastag_kyc_status', models.CharField(blank=True, max_length=20)),
@@ -253,8 +704,14 @@ class Migration(migrations.Migration):
                 ('dealer_name', models.CharField(blank=True, max_length=180)),
                 ('dealer_address', models.TextField(blank=True)),
                 ('total_km_run', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
-                ('total_fuel_consumed_ltr', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
-                ('total_maintenance_cost', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
+                (
+                    'total_fuel_consumed_ltr',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14),
+                ),
+                (
+                    'total_maintenance_cost',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18),
+                ),
                 ('total_toll_cost', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('total_revenue', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('insurance_policy_number', models.CharField(blank=True, max_length=100)),
@@ -274,32 +731,134 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_vehicle_registrations', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_vehicle_registrations', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_vehicle_registrations', to='tenants.tenant')),
-                ('vehicle', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='registration_details', to='fleet.fleetvehicle')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_vehicle_registrations',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_vehicle_registrations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_vehicle_registrations',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='registration_details',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FleetCustomerCommunication',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('channel', models.CharField(choices=[('EMAIL', 'Email'), ('PHONE', 'Phone Call'), ('MEETING', 'Meeting'), ('WHATSAPP', 'WhatsApp'), ('SMS', 'SMS'), ('PORTAL', 'Customer Portal'), ('OTHER', 'Other')], max_length=16)),
-                ('direction', models.CharField(choices=[('INBOUND', 'Inbound'), ('OUTBOUND', 'Outbound')], max_length=10)),
+                (
+                    'channel',
+                    models.CharField(
+                        choices=[
+                            ('EMAIL', 'Email'),
+                            ('PHONE', 'Phone Call'),
+                            ('MEETING', 'Meeting'),
+                            ('WHATSAPP', 'WhatsApp'),
+                            ('SMS', 'SMS'),
+                            ('PORTAL', 'Customer Portal'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'direction',
+                    models.CharField(choices=[('INBOUND', 'Inbound'), ('OUTBOUND', 'Outbound')], max_length=10),
+                ),
                 ('subject', models.CharField(blank=True, max_length=200)),
                 ('body', models.TextField()),
                 ('communicated_at', models.DateTimeField()),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customer_communications', to='tenants.branch')),
-                ('communicated_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='communicated_customer_messages', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='communications', to='fleet.fleetcustomer')),
-                ('related_invoice', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.transportinvoice')),
-                ('related_order', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.transportorder')),
-                ('related_trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleettrip')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customer_communications', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_customer_communications',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'communicated_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='communicated_customer_messages',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='communications',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'related_invoice',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.transportinvoice'
+                    ),
+                ),
+                (
+                    'related_order',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.transportorder'
+                    ),
+                ),
+                (
+                    'related_trip',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='fleet.fleettrip'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_customer_communications',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'branch', 'customer', 'communicated_at'], name='fleet_fleet_tenant__1816b3_idx'), models.Index(fields=['tenant', 'branch', 'channel', 'direction'], name='fleet_fleet_tenant__dbb238_idx')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'branch', 'customer', 'communicated_at'],
+                        name='fleet_fleet_tenant__1816b3_idx',
+                    ),
+                    models.Index(
+                        fields=['tenant', 'branch', 'channel', 'direction'], name='fleet_fleet_tenant__dbb238_idx'
+                    ),
+                ],
             },
         ),
         migrations.CreateModel(
@@ -311,7 +870,19 @@ class Migration(migrations.Migration):
                 ('used_credit', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('payment_terms_days', models.PositiveSmallIntegerField(default=30)),
                 ('grace_period_days', models.PositiveSmallIntegerField(default=0)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('ON_HOLD', 'On Hold'), ('SUSPENDED', 'Suspended'), ('EXCEEDED', 'Limit Exceeded')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('ON_HOLD', 'On Hold'),
+                            ('SUSPENDED', 'Suspended'),
+                            ('EXCEEDED', 'Limit Exceeded'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('hold_reason', models.TextField(blank=True)),
                 ('credit_rating', models.CharField(blank=True, max_length=10)),
                 ('last_review_date', models.DateField(blank=True, null=True)),
@@ -320,10 +891,41 @@ class Migration(migrations.Migration):
                 ('alert_enabled', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customer_credits', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_customer_credits', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='credit_profile', to='fleet.fleetcustomer')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customer_credits', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_customer_credits',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_customer_credits',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='credit_profile',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_customer_credits',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'branch', 'status'], name='fleet_fleet_tenant__be3cad_idx')],
@@ -333,27 +935,96 @@ class Migration(migrations.Migration):
             name='FleetCustomerDocument',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('kind', models.CharField(choices=[('CONTRACT', 'Contract Agreement'), ('KYC', 'KYC Documents'), ('INSURANCE', 'Insurance Certificate'), ('GST', 'GST Certificate'), ('PAN', 'PAN Card'), ('ADDRESS_PROOF', 'Address Proof'), ('BANK', 'Bank Details'), ('OTHER', 'Other')], max_length=20)),
+                (
+                    'kind',
+                    models.CharField(
+                        choices=[
+                            ('CONTRACT', 'Contract Agreement'),
+                            ('KYC', 'KYC Documents'),
+                            ('INSURANCE', 'Insurance Certificate'),
+                            ('GST', 'GST Certificate'),
+                            ('PAN', 'PAN Card'),
+                            ('ADDRESS_PROOF', 'Address Proof'),
+                            ('BANK', 'Bank Details'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('document_number', models.CharField(blank=True, max_length=100)),
                 ('issued_on', models.DateField(blank=True, null=True)),
                 ('expires_on', models.DateField(blank=True, null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customer_documents', to='tenants.branch')),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='documents', to='fleet.fleetcustomer')),
-                ('document', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customer_records', to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customer_documents', to='tenants.tenant')),
-                ('uploaded_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='uploaded_customer_documents', to=settings.AUTH_USER_MODEL)),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_customer_documents',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='documents', to='fleet.fleetcustomer'
+                    ),
+                ),
+                (
+                    'document',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_customer_records',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_customer_documents',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'uploaded_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='uploaded_customer_documents',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'customer', 'kind'], name='fleet_fleet_tenant__71ccdf_idx'), models.Index(fields=['tenant', 'expires_on'], name='fleet_fleet_tenant__ac568e_idx'), models.Index(fields=['tenant', 'branch', 'customer'], name='fleet_fleet_tenant__a845ba_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'customer', 'kind'], name='fleet_fleet_tenant__71ccdf_idx'),
+                    models.Index(fields=['tenant', 'expires_on'], name='fleet_fleet_tenant__ac568e_idx'),
+                    models.Index(fields=['tenant', 'branch', 'customer'], name='fleet_fleet_tenant__a845ba_idx'),
+                ],
             },
         ),
         migrations.CreateModel(
             name='FleetCustomerLocation',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('location_type', models.CharField(choices=[('BILLING', 'Billing Address'), ('SHIPPING', 'Shipping Address'), ('WAREHOUSE', 'Warehouse'), ('PICKUP', 'Pickup Point'), ('DELIVERY', 'Delivery Point'), ('OTHER', 'Other')], default='SHIPPING', max_length=16)),
+                (
+                    'location_type',
+                    models.CharField(
+                        choices=[
+                            ('BILLING', 'Billing Address'),
+                            ('SHIPPING', 'Shipping Address'),
+                            ('WAREHOUSE', 'Warehouse'),
+                            ('PICKUP', 'Pickup Point'),
+                            ('DELIVERY', 'Delivery Point'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='SHIPPING',
+                        max_length=16,
+                    ),
+                ),
                 ('name', models.CharField(max_length=120)),
                 ('contact_name', models.CharField(blank=True, max_length=160)),
                 ('phone', models.CharField(blank=True, max_length=32)),
@@ -366,20 +1037,63 @@ class Migration(migrations.Migration):
                 ('longitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
                 ('is_primary', models.BooleanField(default=False)),
                 ('dock_free_minutes', models.PositiveIntegerField(blank=True, null=True)),
-                ('detention_rate_per_hour', models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True)),
+                (
+                    'detention_rate_per_hour',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+                ),
                 ('operating_hours', models.JSONField(blank=True, default=dict)),
                 ('geofence_radius_m', models.PositiveIntegerField(default=100)),
                 ('is_active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customer_locations', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_customer_locations', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='locations', to='fleet.fleetcustomer')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customer_locations', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_customer_locations',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_customer_locations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='locations', to='fleet.fleetcustomer'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_customer_locations',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'branch', 'customer', 'location_type'], name='fleet_fleet_tenant__1efa34_idx'), models.Index(fields=['tenant', 'branch', 'is_active'], name='fleet_fleet_tenant__35bbac_idx')],
-                'constraints': [models.UniqueConstraint(condition=models.Q(('is_primary', True)), fields=('tenant', 'customer', 'location_type', 'is_primary'), name='uniq_primary_customer_location')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'branch', 'customer', 'location_type'], name='fleet_fleet_tenant__1efa34_idx'
+                    ),
+                    models.Index(fields=['tenant', 'branch', 'is_active'], name='fleet_fleet_tenant__35bbac_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        condition=models.Q(('is_primary', True)),
+                        fields=('tenant', 'customer', 'location_type', 'is_primary'),
+                        name='uniq_primary_customer_location',
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
@@ -387,13 +1101,32 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('name', models.CharField(max_length=120)),
-                ('pricing_type', models.CharField(choices=[('PER_KM', 'Per Kilometer'), ('PER_TRIP', 'Per Trip'), ('PER_TONNE_KM', 'Per Tonne-Kilometer'), ('PER_HOUR', 'Per Hour'), ('FLAT_RATE', 'Flat Rate'), ('CONTRACT', 'Contract Rate')], max_length=16)),
+                (
+                    'pricing_type',
+                    models.CharField(
+                        choices=[
+                            ('PER_KM', 'Per Kilometer'),
+                            ('PER_TRIP', 'Per Trip'),
+                            ('PER_TONNE_KM', 'Per Tonne-Kilometer'),
+                            ('PER_HOUR', 'Per Hour'),
+                            ('FLAT_RATE', 'Flat Rate'),
+                            ('CONTRACT', 'Contract Rate'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('base_rate', models.DecimalField(decimal_places=2, max_digits=14)),
                 ('fuel_surcharge_pct', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('toll_inclusive', models.BooleanField(default=False)),
                 ('gst_rate', models.DecimalField(decimal_places=2, default=Decimal('18.00'), max_digits=5)),
-                ('min_chargeable_weight_kg', models.DecimalField(decimal_places=3, default=Decimal('0.00'), max_digits=12)),
-                ('min_chargeable_distance_km', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
+                (
+                    'min_chargeable_weight_kg',
+                    models.DecimalField(decimal_places=3, default=Decimal('0.00'), max_digits=12),
+                ),
+                (
+                    'min_chargeable_distance_km',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10),
+                ),
                 ('applicable_vehicle_types', models.JSONField(blank=True, default=list)),
                 ('applicable_lanes', models.JSONField(blank=True, default=list)),
                 ('effective_from', models.DateField()),
@@ -402,13 +1135,52 @@ class Migration(migrations.Migration):
                 ('priority', models.PositiveSmallIntegerField(default=100)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customer_pricing', to='tenants.branch')),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='created_customer_pricing', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='pricing_agreements', to='fleet.fleetcustomer')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customer_pricing', to='tenants.tenant')),
+                (
+                    'branch',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fleet_customer_pricing',
+                        to='tenants.branch',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='created_customer_pricing',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='pricing_agreements',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_customer_pricing',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'branch', 'customer', 'is_active'], name='fleet_fleet_tenant__0e7889_idx'), models.Index(fields=['tenant', 'branch', 'effective_from', 'effective_to'], name='fleet_fleet_tenant__ca0f43_idx')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'branch', 'customer', 'is_active'], name='fleet_fleet_tenant__0e7889_idx'
+                    ),
+                    models.Index(
+                        fields=['tenant', 'branch', 'effective_from', 'effective_to'],
+                        name='fleet_fleet_tenant__ca0f43_idx',
+                    ),
+                ],
             },
         ),
         migrations.CreateModel(
@@ -416,7 +1188,22 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('sequence', models.PositiveIntegerField()),
-                ('category', models.CharField(choices=[('VEHICLE', 'Vehicle Checks'), ('DRIVER', 'Driver Checks'), ('LOADING', 'Loading Checks'), ('DOCUMENTS', 'Document Checks'), ('SAFETY', 'Safety Checks'), ('CUSTOMER', 'Customer Checks'), ('OTHER', 'Other')], default='VEHICLE', max_length=16)),
+                (
+                    'category',
+                    models.CharField(
+                        choices=[
+                            ('VEHICLE', 'Vehicle Checks'),
+                            ('DRIVER', 'Driver Checks'),
+                            ('LOADING', 'Loading Checks'),
+                            ('DOCUMENTS', 'Document Checks'),
+                            ('SAFETY', 'Safety Checks'),
+                            ('CUSTOMER', 'Customer Checks'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='VEHICLE',
+                        max_length=16,
+                    ),
+                ),
                 ('description', models.CharField(max_length=200)),
                 ('required', models.BooleanField(default=True)),
                 ('is_completed', models.BooleanField(default=False)),
@@ -427,14 +1214,40 @@ class Migration(migrations.Migration):
                 ('unit', models.CharField(blank=True, max_length=20)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('checklist', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='items', to='fleet.fleetdispatchchecklist')),
-                ('completed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('photo', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='documents.document')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_dispatch_checklist_items', to='tenants.tenant')),
+                (
+                    'checklist',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='items',
+                        to='fleet.fleetdispatchchecklist',
+                    ),
+                ),
+                (
+                    'completed_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'photo',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='documents.document'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_dispatch_checklist_items',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'ordering': ['checklist', 'sequence'],
-                'constraints': [models.UniqueConstraint(fields=('checklist', 'sequence'), name='uniq_checklist_item_sequence')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('checklist', 'sequence'), name='uniq_checklist_item_sequence')
+                ],
             },
         ),
         migrations.AddIndex(
@@ -443,7 +1256,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleetdispatchchecklisttemplate',
-            constraint=models.UniqueConstraint(condition=models.Q(('is_default', True)), fields=('tenant', 'branch'), name='uniq_default_dispatch_template'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('is_default', True)),
+                fields=('tenant', 'branch'),
+                name='uniq_default_dispatch_template',
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdispatchchecklist',
@@ -455,7 +1272,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetdispatchexception',
-            index=models.Index(fields=['tenant', 'branch', 'status', 'occurred_at'], name='fleet_fleet_tenant__2a4f03_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'status', 'occurred_at'], name='fleet_fleet_tenant__2a4f03_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdispatchexception',
@@ -463,11 +1282,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetdispatchexception',
-            index=models.Index(fields=['tenant', 'branch', 'exception_type', 'severity'], name='fleet_fleet_tenant__855126_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'exception_type', 'severity'], name='fleet_fleet_tenant__855126_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdispatchexception',
-            index=models.Index(fields=['tenant', 'branch', 'assigned_to', 'status'], name='fleet_fleet_tenant__f168dd_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'assigned_to', 'status'], name='fleet_fleet_tenant__f168dd_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdriverattendance',
@@ -483,11 +1306,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetdriverviolation',
-            index=models.Index(fields=['tenant', 'branch', 'driver', 'occurred_at'], name='fleet_fleet_tenant__9a6ffd_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'driver', 'occurred_at'], name='fleet_fleet_tenant__9a6ffd_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdriverviolation',
-            index=models.Index(fields=['tenant', 'branch', 'status', 'occurred_at'], name='fleet_fleet_tenant__83404f_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'status', 'occurred_at'], name='fleet_fleet_tenant__83404f_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdriverviolation',
@@ -503,15 +1330,21 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetvehicleperformance',
-            index=models.Index(fields=['tenant', 'branch', 'vehicle', 'period_start'], name='fleet_fleet_tenant__876a3e_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'vehicle', 'period_start'], name='fleet_fleet_tenant__876a3e_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetvehicleperformance',
-            index=models.Index(fields=['tenant', 'branch', 'period', 'period_start'], name='fleet_fleet_tenant__458563_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'period', 'period_start'], name='fleet_fleet_tenant__458563_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='fleetvehicleperformance',
-            constraint=models.UniqueConstraint(fields=('tenant', 'branch', 'vehicle', 'period', 'period_start'), name='uniq_vehicle_performance'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'branch', 'vehicle', 'period', 'period_start'), name='uniq_vehicle_performance'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetvehicleregistration',
@@ -519,7 +1352,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetvehicleregistration',
-            index=models.Index(fields=['tenant', 'branch', 'registration_expiry'], name='fleet_fleet_tenant__023f29_idx'),
+            index=models.Index(
+                fields=['tenant', 'branch', 'registration_expiry'], name='fleet_fleet_tenant__023f29_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetvehicleregistration',

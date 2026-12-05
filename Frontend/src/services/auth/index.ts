@@ -1,2 +1,2 @@
 // auth Services Barrel Exports
-export * from '@/features/auth/services'
+export * from "@/features/auth/services";

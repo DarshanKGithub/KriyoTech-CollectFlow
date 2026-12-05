@@ -9,7 +9,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0054_driverleave_driverrestperiod_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -22,7 +21,14 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('vehicle_type', models.CharField(blank=True, max_length=40)),
-                ('charge_type', models.CharField(choices=[('PER_HOUR', 'Per Hour'), ('PER_DAY', 'Per Day'), ('SLAB', 'Slab-based')], default='PER_HOUR', max_length=12)),
+                (
+                    'charge_type',
+                    models.CharField(
+                        choices=[('PER_HOUR', 'Per Hour'), ('PER_DAY', 'Per Day'), ('SLAB', 'Slab-based')],
+                        default='PER_HOUR',
+                        max_length=12,
+                    ),
+                ),
                 ('free_minutes', models.PositiveIntegerField(default=120)),
                 ('rate_per_hour', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12)),
                 ('rate_per_day', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12)),
@@ -33,9 +39,29 @@ class Migration(migrations.Migration):
                 ('effective_to', models.DateField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_rules_created', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='detention_rules', to='fleet.fleetcustomer')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='detention_rules', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_rules_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='detention_rules',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='detention_rules', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -43,14 +69,39 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('claim_number', models.CharField(max_length=32)),
-                ('claim_type', models.CharField(choices=[('DETENTION', 'Detention (Loading/Unloading)'), ('DEMURRAGE', 'Demurrage (Vehicle held at port/terminal)')], default='DETENTION', max_length=12)),
+                (
+                    'claim_type',
+                    models.CharField(
+                        choices=[
+                            ('DETENTION', 'Detention (Loading/Unloading)'),
+                            ('DEMURRAGE', 'Demurrage (Vehicle held at port/terminal)'),
+                        ],
+                        default='DETENTION',
+                        max_length=12,
+                    ),
+                ),
                 ('detention_hours', models.DecimalField(decimal_places=2, max_digits=8)),
                 ('rate_applied', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('claim_amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('free_minutes_applied', models.PositiveIntegerField()),
                 ('evidence_photos', models.JSONField(blank=True, default=list)),
                 ('evidence_notes', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('SUBMITTED', 'Submitted to Customer'), ('ACKNOWLEDGED', 'Acknowledged by Customer'), ('DISPUTED', 'Disputed'), ('SETTLED', 'Settled/Paid'), ('REJECTED', 'Rejected'), ('EXPIRED', 'Expired')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('SUBMITTED', 'Submitted to Customer'),
+                            ('ACKNOWLEDGED', 'Acknowledged by Customer'),
+                            ('DISPUTED', 'Disputed'),
+                            ('SETTLED', 'Settled/Paid'),
+                            ('REJECTED', 'Rejected'),
+                            ('EXPIRED', 'Expired'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('submitted_at', models.DateTimeField(blank=True, null=True)),
                 ('acknowledged_at', models.DateTimeField(blank=True, null=True)),
                 ('settled_at', models.DateTimeField(blank=True, null=True)),
@@ -62,17 +113,101 @@ class Migration(migrations.Migration):
                 ('dispute_resolved_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('acknowledged_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_claims_acknowledged', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_claims_created', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='detention_claims', to='fleet.fleetcustomer')),
-                ('dispute_resolved_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_claims_dispute_resolved', to=settings.AUTH_USER_MODEL)),
-                ('dock_appointment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='detention_claims', to='fleet.dockappointment')),
-                ('rejected_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_claims_rejected', to=settings.AUTH_USER_MODEL)),
-                ('submitted_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_claims_submitted', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='detention_claims', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='detention_claims', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='detention_claims', to='fleet.fleetvehicle')),
-                ('rule_used', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='claims', to='fleet.detentionrule')),
+                (
+                    'acknowledged_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_claims_acknowledged',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_claims_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='detention_claims',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'dispute_resolved_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_claims_dispute_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'dock_appointment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='detention_claims',
+                        to='fleet.dockappointment',
+                    ),
+                ),
+                (
+                    'rejected_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_claims_rejected',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'submitted_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_claims_submitted',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='detention_claims',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='detention_claims',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='detention_claims',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
+                (
+                    'rule_used',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='claims',
+                        to='fleet.detentionrule',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -86,29 +221,81 @@ class Migration(migrations.Migration):
                 ('cgst_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('sgst_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('igst_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('ISSUED', 'Issued'), ('PAID', 'Paid'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('ISSUED', 'Issued'),
+                            ('PAID', 'Paid'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('issued_at', models.DateTimeField(blank=True, null=True)),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('claim', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='debit_note', to='fleet.detentionclaim')),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='detention_debit_notes', to='fleet.fleetcustomer')),
-                ('issued_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='detention_debit_notes_issued', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='detention_debit_notes', to='tenants.tenant')),
+                (
+                    'claim',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='debit_note',
+                        to='fleet.detentionclaim',
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='detention_debit_notes',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'issued_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='detention_debit_notes_issued',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='detention_debit_notes',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'customer', 'status'], name='fleet_deten_tenant__b0b138_idx'), models.Index(fields=['tenant', 'issued_at'], name='fleet_deten_tenant__d3f612_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'debit_note_number'), name='uniq_detention_debit_note_number')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'customer', 'status'], name='fleet_deten_tenant__b0b138_idx'),
+                    models.Index(fields=['tenant', 'issued_at'], name='fleet_deten_tenant__d3f612_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'debit_note_number'), name='uniq_detention_debit_note_number'
+                    )
+                ],
             },
         ),
         migrations.AddIndex(
             model_name='detentionrule',
-            index=models.Index(fields=['tenant', 'customer', 'vehicle_type', 'is_active'], name='fleet_deten_tenant__e4d5b4_idx'),
+            index=models.Index(
+                fields=['tenant', 'customer', 'vehicle_type', 'is_active'], name='fleet_deten_tenant__e4d5b4_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='detentionrule',
-            index=models.Index(fields=['tenant', 'effective_from', 'effective_to'], name='fleet_deten_tenant__220a2f_idx'),
+            index=models.Index(
+                fields=['tenant', 'effective_from', 'effective_to'], name='fleet_deten_tenant__220a2f_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='detentionclaim',
@@ -132,6 +319,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='detentionclaim',
-            constraint=models.CheckConstraint(condition=models.Q(('detention_hours__gte', 0)), name='detention_hours_nonnegative'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('detention_hours__gte', 0)), name='detention_hours_nonnegative'
+            ),
         ),
     ]

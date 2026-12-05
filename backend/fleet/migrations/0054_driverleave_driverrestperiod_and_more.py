@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0053_tripcostcenter_tripprofitabilitysummary'),
@@ -21,12 +20,40 @@ class Migration(migrations.Migration):
             name='DriverLeave',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('leave_type', models.CharField(choices=[('ANNUAL', 'Annual Leave'), ('SICK', 'Sick Leave'), ('CASUAL', 'Casual Leave'), ('COMPENSATORY', 'Compensatory Off'), ('MATERNITY', 'Maternity Leave'), ('PATERNITY', 'Paternity Leave'), ('UNPAID', 'Unpaid Leave'), ('OTHER', 'Other')], max_length=16)),
+                (
+                    'leave_type',
+                    models.CharField(
+                        choices=[
+                            ('ANNUAL', 'Annual Leave'),
+                            ('SICK', 'Sick Leave'),
+                            ('CASUAL', 'Casual Leave'),
+                            ('COMPENSATORY', 'Compensatory Off'),
+                            ('MATERNITY', 'Maternity Leave'),
+                            ('PATERNITY', 'Paternity Leave'),
+                            ('UNPAID', 'Unpaid Leave'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('starts_on', models.DateField()),
                 ('ends_on', models.DateField()),
                 ('total_days', models.PositiveSmallIntegerField()),
                 ('reason', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('PENDING', 'Pending Approval'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('PENDING', 'Pending Approval'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=12,
+                    ),
+                ),
                 ('applied_at', models.DateTimeField(auto_now_add=True)),
                 ('approved_at', models.DateTimeField(blank=True, null=True)),
                 ('rejection_reason', models.TextField(blank=True)),
@@ -36,12 +63,36 @@ class Migration(migrations.Migration):
             name='DriverRestPeriod',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('rest_type', models.CharField(choices=[('DAILY', 'Daily Rest (11+ hours)'), ('WEEKLY', 'Weekly Rest (24+ hours)'), ('SPLIT', 'Split Rest'), ('EXTENDED', 'Extended Rest')], default='DAILY', max_length=12)),
+                (
+                    'rest_type',
+                    models.CharField(
+                        choices=[
+                            ('DAILY', 'Daily Rest (11+ hours)'),
+                            ('WEEKLY', 'Weekly Rest (24+ hours)'),
+                            ('SPLIT', 'Split Rest'),
+                            ('EXTENDED', 'Extended Rest'),
+                        ],
+                        default='DAILY',
+                        max_length=12,
+                    ),
+                ),
                 ('starts_at', models.DateTimeField()),
                 ('ends_at', models.DateTimeField()),
                 ('required_hours', models.DecimalField(decimal_places=2, default=Decimal('11.00'), max_digits=5)),
                 ('actual_hours', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
-                ('status', models.CharField(choices=[('PLANNED', 'Planned'), ('IN_PROGRESS', 'In Progress'), ('COMPLETED', 'Completed'), ('MISSED', 'Missed/Insufficient')], default='PLANNED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PLANNED', 'Planned'),
+                            ('IN_PROGRESS', 'In Progress'),
+                            ('COMPLETED', 'Completed'),
+                            ('MISSED', 'Missed/Insufficient'),
+                        ],
+                        default='PLANNED',
+                        max_length=16,
+                    ),
+                ),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
@@ -55,12 +106,24 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetdriver',
             name='assigned_branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_drivers', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='assigned_drivers',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriver',
             name='assigned_vehicle',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_driver', to='fleet.fleetvehicle'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='assigned_driver',
+                to='fleet.fleetvehicle',
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriver',
@@ -150,7 +213,18 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetdriver',
             name='licence_class',
-            field=models.CharField(blank=True, choices=[('LMV', 'Light Motor Vehicle'), ('HMV', 'Heavy Motor Vehicle'), ('HPMV', 'Heavy Passenger Motor Vehicle'), ('HTV', 'Heavy Transport Vehicle'), ('TRAILER', 'Trailer'), ('OTHER', 'Other')], max_length=16),
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ('LMV', 'Light Motor Vehicle'),
+                    ('HMV', 'Heavy Motor Vehicle'),
+                    ('HPMV', 'Heavy Passenger Motor Vehicle'),
+                    ('HTV', 'Heavy Transport Vehicle'),
+                    ('TRAILER', 'Trailer'),
+                    ('OTHER', 'Other'),
+                ],
+                max_length=16,
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriver',
@@ -210,7 +284,16 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='fleetdriver',
             name='status',
-            field=models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('ON_LEAVE', 'On Leave'), ('SUSPENDED', 'Suspended')], default='ACTIVE', max_length=12),
+            field=models.CharField(
+                choices=[
+                    ('ACTIVE', 'Active'),
+                    ('INACTIVE', 'Inactive'),
+                    ('ON_LEAVE', 'On Leave'),
+                    ('SUSPENDED', 'Suspended'),
+                ],
+                default='ACTIVE',
+                max_length=12,
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetdriver',
@@ -235,56 +318,100 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='driverleave',
             name='applied_by',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_leaves_applied', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='driver_leaves_applied',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='driverleave',
             name='approved_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_leaves_approved', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='driver_leaves_approved',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='driverleave',
             name='attachment',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_leave_attachments', to='documents.document'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='driver_leave_attachments',
+                to='documents.document',
+            ),
         ),
         migrations.AddField(
             model_name='driverleave',
             name='driver',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='leaves', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='leaves', to='fleet.fleetdriver'
+            ),
         ),
         migrations.AddField(
             model_name='driverleave',
             name='replacement_driver',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='replacement_leaves', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='replacement_leaves',
+                to='fleet.fleetdriver',
+            ),
         ),
         migrations.AddField(
             model_name='driverleave',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='driver_leaves', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='driver_leaves', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='driverrestperiod',
             name='created_by',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='driver_rest_periods_created', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='driver_rest_periods_created',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='driverrestperiod',
             name='driver',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='rest_periods', to='fleet.fleetdriver'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='rest_periods', to='fleet.fleetdriver'
+            ),
         ),
         migrations.AddField(
             model_name='driverrestperiod',
             name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='driver_rest_periods', to='tenants.tenant'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, related_name='driver_rest_periods', to='tenants.tenant'
+            ),
         ),
         migrations.AddField(
             model_name='driverrestperiod',
             name='trip',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='rest_periods', to='fleet.fleettrip'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='rest_periods',
+                to='fleet.fleettrip',
+            ),
         ),
         migrations.AddIndex(
             model_name='driverleave',
-            index=models.Index(fields=['tenant', 'driver', 'starts_on', 'ends_on'], name='fleet_drive_tenant__f42d92_idx'),
+            index=models.Index(
+                fields=['tenant', 'driver', 'starts_on', 'ends_on'], name='fleet_drive_tenant__f42d92_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='driverleave',
@@ -296,11 +423,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driverleave',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_on__gte', models.F('starts_on'))), name='driver_leave_valid_dates'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('ends_on__gte', models.F('starts_on'))), name='driver_leave_valid_dates'
+            ),
         ),
         migrations.AddIndex(
             model_name='driverrestperiod',
-            index=models.Index(fields=['tenant', 'driver', 'starts_at', 'ends_at'], name='fleet_drive_tenant__3d563e_idx'),
+            index=models.Index(
+                fields=['tenant', 'driver', 'starts_at', 'ends_at'], name='fleet_drive_tenant__3d563e_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='driverrestperiod',
@@ -312,6 +443,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driverrestperiod',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='driver_rest_valid_dates'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(('ends_at__gt', models.F('starts_at'))), name='driver_rest_valid_dates'
+            ),
         ),
     ]

@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -62,8 +61,25 @@ class Migration(migrations.Migration):
                 ('reason', models.CharField(blank=True, max_length=500)),
                 ('metadata', models.JSONField(blank=True, default=dict)),
                 ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('actor', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='admin_audit_events', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='admin_audit_events', to='tenants.tenant')),
+                (
+                    'actor',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='admin_audit_events',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='admin_audit_events',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-created_at'],
@@ -73,18 +89,60 @@ class Migration(migrations.Migration):
             name='AdminStaff',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('role', models.CharField(choices=[('SUPER_ADMIN', 'Super admin'), ('ADMIN', 'Admin'), ('SUPPORT', 'Support'), ('BILLING_ADMIN', 'Billing admin'), ('READ_ONLY', 'Read only')], max_length=20)),
+                (
+                    'role',
+                    models.CharField(
+                        choices=[
+                            ('SUPER_ADMIN', 'Super admin'),
+                            ('ADMIN', 'Admin'),
+                            ('SUPPORT', 'Support'),
+                            ('BILLING_ADMIN', 'Billing admin'),
+                            ('READ_ONLY', 'Read only'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('is_active', models.BooleanField(default=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='admin_staff_profile', to=settings.AUTH_USER_MODEL)),
+                (
+                    'user',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='admin_staff_profile',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='Subscription',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('status', models.CharField(choices=[('ONBOARDING', 'Onboarding'), ('TRIAL', 'Trial'), ('ACTIVE', 'Active'), ('PAST_DUE', 'Past due'), ('GRACE_PERIOD', 'Grace period'), ('SUSPENDED', 'Suspended'), ('CANCELLED', 'Cancelled'), ('CHURNED', 'Churned')], default='TRIAL', max_length=20)),
-                ('billing_cycle', models.CharField(choices=[('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('ANNUAL', 'Annual')], default='MONTHLY', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ONBOARDING', 'Onboarding'),
+                            ('TRIAL', 'Trial'),
+                            ('ACTIVE', 'Active'),
+                            ('PAST_DUE', 'Past due'),
+                            ('GRACE_PERIOD', 'Grace period'),
+                            ('SUSPENDED', 'Suspended'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('CHURNED', 'Churned'),
+                        ],
+                        default='TRIAL',
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'billing_cycle',
+                    models.CharField(
+                        choices=[('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('ANNUAL', 'Annual')],
+                        default='MONTHLY',
+                        max_length=12,
+                    ),
+                ),
                 ('starts_at', models.DateTimeField(default=django.utils.timezone.now)),
                 ('current_period_end', models.DateTimeField(blank=True, null=True)),
                 ('next_billing_at', models.DateTimeField(blank=True, null=True)),
@@ -93,8 +151,22 @@ class Migration(migrations.Migration):
                 ('auto_renew', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('plan', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='subscriptions', to='admin_console.plan')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='admin_subscriptions', to='tenants.tenant')),
+                (
+                    'plan',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='subscriptions',
+                        to='admin_console.plan',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='admin_subscriptions',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -105,13 +177,40 @@ class Migration(migrations.Migration):
                 ('razorpay_payment_id', models.CharField(blank=True, max_length=120)),
                 ('amount', models.PositiveBigIntegerField(help_text='Amount in paise')),
                 ('currency', models.CharField(default='INR', max_length=3)),
-                ('status', models.CharField(choices=[('CREATED', 'Created'), ('PENDING', 'Pending'), ('PAID', 'Paid'), ('FAILED', 'Failed'), ('REFUNDED', 'Refunded')], default='PENDING', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('CREATED', 'Created'),
+                            ('PENDING', 'Pending'),
+                            ('PAID', 'Paid'),
+                            ('FAILED', 'Failed'),
+                            ('REFUNDED', 'Refunded'),
+                        ],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('payment_method', models.CharField(blank=True, max_length=30)),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('failure_reason', models.CharField(blank=True, max_length=500)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='admin_payments', to='tenants.tenant')),
-                ('subscription', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='payments', to='admin_console.subscription')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='admin_payments', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'subscription',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='payments',
+                        to='admin_console.subscription',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -126,12 +225,42 @@ class Migration(migrations.Migration):
                 ('discount_amount', models.PositiveBigIntegerField(default=0)),
                 ('tax_amount', models.PositiveBigIntegerField(default=0)),
                 ('total_amount', models.PositiveBigIntegerField(default=0)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('ISSUED', 'Issued'), ('PAYMENT_PENDING', 'Payment pending'), ('PAID', 'Paid'), ('OVERDUE', 'Overdue'), ('CANCELLED', 'Cancelled'), ('REFUNDED', 'Refunded')], default='ISSUED', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('ISSUED', 'Issued'),
+                            ('PAYMENT_PENDING', 'Payment pending'),
+                            ('PAID', 'Paid'),
+                            ('OVERDUE', 'Overdue'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('REFUNDED', 'Refunded'),
+                        ],
+                        default='ISSUED',
+                        max_length=20,
+                    ),
+                ),
                 ('due_date', models.DateField(blank=True, null=True)),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='billing_invoices', to='tenants.tenant')),
-                ('subscription', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='admin_console.subscription')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='billing_invoices',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'subscription',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to='admin_console.subscription',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -143,9 +272,28 @@ class Migration(migrations.Migration):
                 ('reason', models.CharField(max_length=500)),
                 ('expires_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('feature', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tenant_overrides', to='admin_console.feature')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='feature_overrides', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'feature',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='tenant_overrides',
+                        to='admin_console.feature',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='feature_overrides',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-created_at'],
@@ -158,8 +306,22 @@ class Migration(migrations.Migration):
                 ('enabled', models.BooleanField(default=False)),
                 ('limit_value', models.PositiveIntegerField(blank=True, null=True)),
                 ('limit_period', models.CharField(blank=True, max_length=20)),
-                ('feature', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='plan_entitlements', to='admin_console.feature')),
-                ('plan', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='feature_entitlements', to='admin_console.plan')),
+                (
+                    'feature',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='plan_entitlements',
+                        to='admin_console.feature',
+                    ),
+                ),
+                (
+                    'plan',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='feature_entitlements',
+                        to='admin_console.plan',
+                    ),
+                ),
             ],
             options={
                 'constraints': [models.UniqueConstraint(fields=('plan', 'feature'), name='uniq_admin_plan_feature')],
@@ -175,10 +337,19 @@ class Migration(migrations.Migration):
                 ('used_count', models.PositiveBigIntegerField(default=0)),
                 ('limit_value', models.PositiveBigIntegerField(blank=True, null=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='admin_usage', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='admin_usage', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'period_start', 'metric'), name='uniq_tenant_usage_period_metric')],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'period_start', 'metric'), name='uniq_tenant_usage_period_metric'
+                    )
+                ],
             },
         ),
     ]

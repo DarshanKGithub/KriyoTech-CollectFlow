@@ -12,9 +12,10 @@ import json
 import logging
 import os
 from dataclasses import dataclass
+from math import atan2, cos, radians, sin, sqrt
 from typing import Any
 
-logger = logging.getLogger("fleet.pin_distance")
+logger = logging.getLogger('fleet.pin_distance')
 
 _PINCODE_DATA: dict[str, dict[str, float]] | None = None
 
@@ -34,19 +35,19 @@ def _load_pincode_data() -> dict[str, dict[str, float]]:
     if _PINCODE_DATA is not None:
         return _PINCODE_DATA
 
-    data_path = os.path.join(os.path.dirname(__file__), "data", "pincodes.json")
+    data_path = os.path.join(os.path.dirname(__file__), 'data', 'pincodes.json')
     if not os.path.exists(data_path):
-        logger.warning("Pincode data file not found at %s", data_path)
+        logger.warning('Pincode data file not found at %s', data_path)
         _PINCODE_DATA = {}
         return _PINCODE_DATA
 
     try:
-        with open(data_path, "r", encoding="utf-8") as f:
+        with open(data_path, encoding='utf-8') as f:
             raw_data = json.load(f)
         _PINCODE_DATA = {str(k): v for k, v in raw_data.items()}
-        logger.info("Loaded %d pincode records", len(_PINCODE_DATA))
+        logger.info('Loaded %d pincode records', len(_PINCODE_DATA))
     except Exception as exc:
-        logger.error("Failed to load pincode data: %s", exc)
+        logger.error('Failed to load pincode data: %s', exc)
         _PINCODE_DATA = {}
 
     return _PINCODE_DATA
@@ -66,26 +67,25 @@ def get_pincode_location(pincode: str) -> PincodeLocation | None:
         if matches:
             return PincodeLocation(
                 pincode=pin_str,
-                latitude=matches[0]["lat"],
-                longitude=matches[0]["lon"],
-                city=matches[0].get("city", ""),
-                state=matches[0].get("state", ""),
+                latitude=matches[0]['lat'],
+                longitude=matches[0]['lon'],
+                city=matches[0].get('city', ''),
+                state=matches[0].get('state', ''),
             )
         return None
 
     info = data[pin_str]
     return PincodeLocation(
         pincode=pin_str,
-        latitude=info["lat"],
-        longitude=info["lon"],
-        city=info.get("city", ""),
-        state=info.get("state", ""),
+        latitude=info['lat'],
+        longitude=info['lon'],
+        city=info.get('city', ''),
+        state=info.get('state', ''),
     )
 
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Calculate great-circle distance between two points in kilometers."""
-    from math import radians, sin, cos, sqrt, atan2
 
     R = 6371.0  # Earth radius in km
 
@@ -114,7 +114,7 @@ def calculate_distance_km(origin_pincode: str, destination_pincode: str) -> int 
     dest = get_pincode_location(destination_pincode)
 
     if not origin or not dest:
-        logger.warning("Could not find location for pincodes: %s -> %s", origin_pincode, destination_pincode)
+        logger.warning('Could not find location for pincodes: %s -> %s', origin_pincode, destination_pincode)
         return None
 
     aerial_km = haversine_distance(origin.latitude, origin.longitude, dest.latitude, dest.longitude)
@@ -147,18 +147,18 @@ def get_distance_and_validity(origin_pincode: str, destination_pincode: str) -> 
     distance = calculate_distance_km(origin_pincode, destination_pincode)
     if distance is None:
         return {
-            "distance_km": 0,
-            "validity_hours": 24,
-            "validity_days": 1,
-            "warning": "Pincode distance lookup failed; using default 1-day validity",
+            'distance_km': 0,
+            'validity_hours': 24,
+            'validity_days': 1,
+            'warning': 'Pincode distance lookup failed; using default 1-day validity',
         }
 
     validity_hours = calculate_eway_bill_validity_hours(distance)
     validity_days = (validity_hours + 23) // 24
 
     return {
-        "distance_km": distance,
-        "validity_hours": validity_hours,
-        "validity_days": validity_days,
-        "warning": None,
+        'distance_km': distance,
+        'validity_hours': validity_hours,
+        'validity_days': validity_days,
+        'warning': None,
     }

@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0061_insurancepolicy_insuranceclaim_and_more'),
@@ -23,17 +22,69 @@ class Migration(migrations.Migration):
             name='VendorTDSProfile',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('vendor_type', models.CharField(choices=[('INDIVIDUAL', 'Individual/Proprietorship'), ('HUF', 'Hindu Undivided Family'), ('PARTNERSHIP', 'Partnership Firm'), ('LLP', 'Limited Liability Partnership'), ('COMPANY', 'Company (Private/Public)'), ('TRUST', 'Trust/Society'), ('GOVERNMENT', 'Government Entity'), ('OTHER', 'Other')], default='INDIVIDUAL', max_length=16)),
+                (
+                    'vendor_type',
+                    models.CharField(
+                        choices=[
+                            ('INDIVIDUAL', 'Individual/Proprietorship'),
+                            ('HUF', 'Hindu Undivided Family'),
+                            ('PARTNERSHIP', 'Partnership Firm'),
+                            ('LLP', 'Limited Liability Partnership'),
+                            ('COMPANY', 'Company (Private/Public)'),
+                            ('TRUST', 'Trust/Society'),
+                            ('GOVERNMENT', 'Government Entity'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='INDIVIDUAL',
+                        max_length=16,
+                    ),
+                ),
                 ('pan_number', models.CharField(blank=True, max_length=10)),
-                ('pan_status', models.CharField(choices=[('VALID', 'Valid PAN'), ('INVALID', 'Invalid PAN'), ('NOT_PROVIDED', 'PAN Not Provided'), ('APPLIED_FOR', 'Applied For PAN')], default='NOT_PROVIDED', max_length=16)),
+                (
+                    'pan_status',
+                    models.CharField(
+                        choices=[
+                            ('VALID', 'Valid PAN'),
+                            ('INVALID', 'Invalid PAN'),
+                            ('NOT_PROVIDED', 'PAN Not Provided'),
+                            ('APPLIED_FOR', 'Applied For PAN'),
+                        ],
+                        default='NOT_PROVIDED',
+                        max_length=16,
+                    ),
+                ),
                 ('pan_verified_at', models.DateTimeField(blank=True, null=True)),
-                ('default_tds_section', models.CharField(choices=[('194C', 'Section 194C - Contractor/Sub-contractor'), ('194J', 'Section 194J - Professional/Technical Services'), ('194I', 'Section 194I - Rent'), ('194H', 'Section 194H - Commission/Brokerage'), ('194IB', 'Section 194IB - Rent (Individual/HUF)'), ('194IA', 'Section 194IA - Immovable Property'), ('194O', 'Section 194O - E-commerce'), ('194Q', 'Section 194Q - Purchase of Goods'), ('206AA', 'Section 206AA - No PAN (Higher Rate)')], default='194C', max_length=8)),
+                (
+                    'default_tds_section',
+                    models.CharField(
+                        choices=[
+                            ('194C', 'Section 194C - Contractor/Sub-contractor'),
+                            ('194J', 'Section 194J - Professional/Technical Services'),
+                            ('194I', 'Section 194I - Rent'),
+                            ('194H', 'Section 194H - Commission/Brokerage'),
+                            ('194IB', 'Section 194IB - Rent (Individual/HUF)'),
+                            ('194IA', 'Section 194IA - Immovable Property'),
+                            ('194O', 'Section 194O - E-commerce'),
+                            ('194Q', 'Section 194Q - Purchase of Goods'),
+                            ('206AA', 'Section 206AA - No PAN (Higher Rate)'),
+                        ],
+                        default='194C',
+                        max_length=8,
+                    ),
+                ),
                 ('custom_rate', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('is_lower_deduction', models.BooleanField(default=False)),
                 ('lower_deduction_cert_number', models.CharField(blank=True, max_length=64)),
                 ('lower_deduction_valid_till', models.DateField(blank=True, null=True)),
                 ('is_transporter', models.BooleanField(default=False)),
-                ('transporter_category', models.CharField(blank=True, choices=[('GOODS_CARRIAGE', 'Goods Carriage'), ('PASSENGER', 'Passenger Transport')], max_length=20)),
+                (
+                    'transporter_category',
+                    models.CharField(
+                        blank=True,
+                        choices=[('GOODS_CARRIAGE', 'Goods Carriage'), ('PASSENGER', 'Passenger Transport')],
+                        max_length=20,
+                    ),
+                ),
                 ('is_blacklisted', models.BooleanField(default=False)),
                 ('blacklist_reason', models.TextField(blank=True)),
                 ('last_certificate_issued', models.DateField(blank=True, null=True)),
@@ -41,9 +92,30 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vendor_tds_profiles_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vendor_tds_profiles', to='tenants.tenant')),
-                ('vendor', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tds_profile', to='vendors.vendor')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='vendor_tds_profiles_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='vendor_tds_profiles',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vendor',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='tds_profile', to='vendors.vendor'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -58,14 +130,51 @@ class Migration(migrations.Migration):
                 ('traces_deductions_count', models.PositiveIntegerField(default=0)),
                 ('difference_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('difference_count', models.IntegerField(default=0)),
-                ('status', models.CharField(choices=[('MATCHED', 'Fully Matched'), ('PARTIAL', 'Partial Match'), ('MISMATCH', 'Mismatch'), ('MISSING_IN_BOOKS', 'Missing in Books'), ('MISSING_IN_26AS', 'Missing in 26AS'), ('PENDING', 'Pending Review')], default='PENDING', max_length=24)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('MATCHED', 'Fully Matched'),
+                            ('PARTIAL', 'Partial Match'),
+                            ('MISMATCH', 'Mismatch'),
+                            ('MISSING_IN_BOOKS', 'Missing in Books'),
+                            ('MISSING_IN_26AS', 'Missing in 26AS'),
+                            ('PENDING', 'Pending Review'),
+                        ],
+                        default='PENDING',
+                        max_length=24,
+                    ),
+                ),
                 ('matched_at', models.DateTimeField(blank=True, null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('matched_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_reconciliations_matched', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tds_reconciliations', to='tenants.tenant')),
-                ('vendor_tds_profile', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='reconciliations', to='fleet.vendortdsprofile')),
+                (
+                    'matched_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_reconciliations_matched',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='tds_reconciliations',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vendor_tds_profile',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='reconciliations',
+                        to='fleet.vendortdsprofile',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -75,8 +184,38 @@ class Migration(migrations.Migration):
                 ('payment_reference', models.CharField(max_length=120)),
                 ('payment_date', models.DateField()),
                 ('payment_amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('payment_type', models.CharField(choices=[('CONTRACTOR', 'Contractor Payment (194C)'), ('PROFESSIONAL', 'Professional Fees (194J)'), ('RENT', 'Rent (194I)'), ('COMMISSION', 'Commission (194H)'), ('GOODS_PURCHASE', 'Goods Purchase (194Q)'), ('OTHER', 'Other')], default='CONTRACTOR', max_length=20)),
-                ('tds_section', models.CharField(choices=[('194C', 'Section 194C - Contractor/Sub-contractor'), ('194J', 'Section 194J - Professional/Technical Services'), ('194I', 'Section 194I - Rent'), ('194H', 'Section 194H - Commission/Brokerage'), ('194IB', 'Section 194IB - Rent (Individual/HUF)'), ('194IA', 'Section 194IA - Immovable Property'), ('194O', 'Section 194O - E-commerce'), ('194Q', 'Section 194Q - Purchase of Goods'), ('206AA', 'Section 206AA - No PAN (Higher Rate)')], max_length=8)),
+                (
+                    'payment_type',
+                    models.CharField(
+                        choices=[
+                            ('CONTRACTOR', 'Contractor Payment (194C)'),
+                            ('PROFESSIONAL', 'Professional Fees (194J)'),
+                            ('RENT', 'Rent (194I)'),
+                            ('COMMISSION', 'Commission (194H)'),
+                            ('GOODS_PURCHASE', 'Goods Purchase (194Q)'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='CONTRACTOR',
+                        max_length=20,
+                    ),
+                ),
+                (
+                    'tds_section',
+                    models.CharField(
+                        choices=[
+                            ('194C', 'Section 194C - Contractor/Sub-contractor'),
+                            ('194J', 'Section 194J - Professional/Technical Services'),
+                            ('194I', 'Section 194I - Rent'),
+                            ('194H', 'Section 194H - Commission/Brokerage'),
+                            ('194IB', 'Section 194IB - Rent (Individual/HUF)'),
+                            ('194IA', 'Section 194IA - Immovable Property'),
+                            ('194O', 'Section 194O - E-commerce'),
+                            ('194Q', 'Section 194Q - Purchase of Goods'),
+                            ('206AA', 'Section 206AA - No PAN (Higher Rate)'),
+                        ],
+                        max_length=8,
+                    ),
+                ),
                 ('tds_rate', models.DecimalField(decimal_places=2, max_digits=5)),
                 ('tdsable_amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('tds_amount', models.DecimalField(decimal_places=2, max_digits=18)),
@@ -86,7 +225,21 @@ class Migration(migrations.Migration):
                 ('net_payment', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('is_threshold_exceeded', models.BooleanField(default=False)),
                 ('aggregate_fy_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending Deduction'), ('DEDUCTED', 'TDS Deducted'), ('DEPOSITED', 'Deposited to Govt'), ('FILED', 'Return Filed'), ('ERROR', 'Error in Processing'), ('REVERSED', 'Reversed/Refunded')], default='PENDING', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending Deduction'),
+                            ('DEDUCTED', 'TDS Deducted'),
+                            ('DEPOSITED', 'Deposited to Govt'),
+                            ('FILED', 'Return Filed'),
+                            ('ERROR', 'Error in Processing'),
+                            ('REVERSED', 'Reversed/Refunded'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
                 ('deducted_at', models.DateTimeField(blank=True, null=True)),
                 ('deposited_at', models.DateTimeField(blank=True, null=True)),
                 ('deposited_challan_number', models.CharField(blank=True, max_length=24)),
@@ -102,12 +255,59 @@ class Migration(migrations.Migration):
                 ('retry_count', models.PositiveIntegerField(default=0)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_deductions_created', to=settings.AUTH_USER_MODEL)),
-                ('form16a_pdf', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_form16a_pdfs', to='documents.document')),
-                ('source_invoice', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_deductions', to='fleet.transportinvoice')),
-                ('source_payment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_deductions', to='settlements.settlementrecord')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tds_deductions', to='tenants.tenant')),
-                ('vendor_tds_profile', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='tds_deductions', to='fleet.vendortdsprofile')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_deductions_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'form16a_pdf',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_form16a_pdfs',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'source_invoice',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_deductions',
+                        to='fleet.transportinvoice',
+                    ),
+                ),
+                (
+                    'source_payment',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_deductions',
+                        to='settlements.settlementrecord',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='tds_deductions', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'vendor_tds_profile',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='tds_deductions',
+                        to='fleet.vendortdsprofile',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -116,14 +316,26 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('sec_194c_enabled', models.BooleanField(default=True)),
                 ('sec_194c_threshold', models.DecimalField(decimal_places=2, default=Decimal('30000'), max_digits=14)),
-                ('sec_194c_aggregate_threshold', models.DecimalField(decimal_places=2, default=Decimal('100000'), max_digits=14)),
-                ('sec_194c_rate_individual', models.DecimalField(decimal_places=2, default=Decimal('1.00'), max_digits=5)),
+                (
+                    'sec_194c_aggregate_threshold',
+                    models.DecimalField(decimal_places=2, default=Decimal('100000'), max_digits=14),
+                ),
+                (
+                    'sec_194c_rate_individual',
+                    models.DecimalField(decimal_places=2, default=Decimal('1.00'), max_digits=5),
+                ),
                 ('sec_194c_rate_company', models.DecimalField(decimal_places=2, default=Decimal('2.00'), max_digits=5)),
-                ('sec_194c_rate_transporter', models.DecimalField(decimal_places=2, default=Decimal('1.00'), max_digits=5)),
+                (
+                    'sec_194c_rate_transporter',
+                    models.DecimalField(decimal_places=2, default=Decimal('1.00'), max_digits=5),
+                ),
                 ('sec_194j_enabled', models.BooleanField(default=True)),
                 ('sec_194j_threshold', models.DecimalField(decimal_places=2, default=Decimal('30000'), max_digits=14)),
                 ('sec_194j_rate', models.DecimalField(decimal_places=2, default=Decimal('10.00'), max_digits=5)),
-                ('default_no_pan_rate_multiplier', models.DecimalField(decimal_places=2, default=Decimal('2.00'), max_digits=5)),
+                (
+                    'default_no_pan_rate_multiplier',
+                    models.DecimalField(decimal_places=2, default=Decimal('2.00'), max_digits=5),
+                ),
                 ('tan_number', models.CharField(blank=True, max_length=12)),
                 ('tan_name', models.CharField(blank=True, max_length=180)),
                 ('auto_deduct', models.BooleanField(default=True)),
@@ -134,8 +346,22 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_configs_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='tds_config', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_configs_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='tds_config', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant'], name='fleet_tdsco_tenant__daf0ed_idx')],
@@ -145,7 +371,19 @@ class Migration(migrations.Migration):
             name='TDSReturn',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('form_type', models.CharField(choices=[('24Q', 'Form 24Q - Salary TDS'), ('26Q', 'Form 26Q - Non-Salary TDS'), ('27Q', 'Form 27Q - NRI TDS'), ('27EQ', 'Form 27EQ - TCS')], default='26Q', max_length=4)),
+                (
+                    'form_type',
+                    models.CharField(
+                        choices=[
+                            ('24Q', 'Form 24Q - Salary TDS'),
+                            ('26Q', 'Form 26Q - Non-Salary TDS'),
+                            ('27Q', 'Form 27Q - NRI TDS'),
+                            ('27EQ', 'Form 27EQ - TCS'),
+                        ],
+                        default='26Q',
+                        max_length=4,
+                    ),
+                ),
                 ('financial_year', models.CharField(max_length=7)),
                 ('quarter', models.CharField(max_length=2)),
                 ('return_period_start', models.DateField()),
@@ -154,7 +392,21 @@ class Migration(migrations.Migration):
                 ('total_deductions', models.PositiveIntegerField(default=0)),
                 ('total_tds_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('total_deductees', models.PositiveIntegerField(default=0)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('VALIDATED', 'Validated (FVU)'), ('SUBMITTED', 'Submitted to TIN'), ('ACCEPTED', 'Accepted by TIN'), ('REJECTED', 'Rejected by TIN'), ('CORRECTED', 'Correction Filed')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('VALIDATED', 'Validated (FVU)'),
+                            ('SUBMITTED', 'Submitted to TIN'),
+                            ('ACCEPTED', 'Accepted by TIN'),
+                            ('REJECTED', 'Rejected by TIN'),
+                            ('CORRECTED', 'Correction Filed'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('fvu_generated_at', models.DateTimeField(blank=True, null=True)),
                 ('submitted_at', models.DateTimeField(blank=True, null=True)),
                 ('ack_number', models.CharField(blank=True, max_length=64)),
@@ -164,15 +416,64 @@ class Migration(migrations.Migration):
                 ('correction_filed', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_returns_created', to=settings.AUTH_USER_MODEL)),
-                ('fvu_file', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_return_fvu', to='documents.document')),
-                ('original_return', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='corrections', to='fleet.tdsreturn')),
-                ('submitted_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='tds_returns_submitted', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tds_returns', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_returns_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'fvu_file',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_return_fvu',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'original_return',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='corrections',
+                        to='fleet.tdsreturn',
+                    ),
+                ),
+                (
+                    'submitted_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='tds_returns_submitted',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='tds_returns', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'financial_year', 'quarter', 'status'], name='fleet_tdsre_tenant__d31448_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'form_type', 'financial_year', 'quarter'), name='uniq_tds_return')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'financial_year', 'quarter', 'status'], name='fleet_tdsre_tenant__d31448_idx'
+                    )
+                ],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'form_type', 'financial_year', 'quarter'), name='uniq_tds_return'
+                    )
+                ],
             },
         ),
         migrations.AddIndex(
@@ -189,19 +490,27 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='tdsreconciliation',
-            index=models.Index(fields=['tenant', 'financial_year', 'quarter', 'status'], name='fleet_tdsre_tenant__4656b6_idx'),
+            index=models.Index(
+                fields=['tenant', 'financial_year', 'quarter', 'status'], name='fleet_tdsre_tenant__4656b6_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='tdsreconciliation',
-            index=models.Index(fields=['tenant', 'vendor_tds_profile', 'financial_year'], name='fleet_tdsre_tenant__88ed9b_idx'),
+            index=models.Index(
+                fields=['tenant', 'vendor_tds_profile', 'financial_year'], name='fleet_tdsre_tenant__88ed9b_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='tdsdeduction',
-            index=models.Index(fields=['tenant', 'vendor_tds_profile', 'status'], name='fleet_tdsde_tenant__b630dc_idx'),
+            index=models.Index(
+                fields=['tenant', 'vendor_tds_profile', 'status'], name='fleet_tdsde_tenant__b630dc_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='tdsdeduction',
-            index=models.Index(fields=['tenant', 'financial_year', 'quarter', 'status'], name='fleet_tdsde_tenant__d1ce37_idx'),
+            index=models.Index(
+                fields=['tenant', 'financial_year', 'quarter', 'status'], name='fleet_tdsde_tenant__d1ce37_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='tdsdeduction',

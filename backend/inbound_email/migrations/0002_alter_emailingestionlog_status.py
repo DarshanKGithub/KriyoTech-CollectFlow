@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('inbound_email', '0001_initial'),
     ]
@@ -13,6 +12,18 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='emailingestionlog',
             name='status',
-            field=models.CharField(choices=[('RECEIVED', 'Received'), ('PROCESSING', 'Processing'), ('PROCESSED', 'Processed'), ('PARTIAL', 'Partial'), ('FAILED', 'Failed'), ('QUARANTINED', 'Quarantined')], db_index=True, default='RECEIVED', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('RECEIVED', 'Received'),
+                    ('PROCESSING', 'Processing'),
+                    ('PROCESSED', 'Processed'),
+                    ('PARTIAL', 'Partial'),
+                    ('FAILED', 'Failed'),
+                    ('QUARANTINED', 'Quarantined'),
+                ],
+                db_index=True,
+                default='RECEIVED',
+                max_length=16,
+            ),
         ),
     ]

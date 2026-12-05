@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0028_fleetvehicle_capacity_unit_fleetvehicle_vehicle_type_and_more'),
     ]

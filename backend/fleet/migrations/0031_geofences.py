@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0030_trip_location_history'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -20,13 +19,38 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('name', models.CharField(max_length=160)),
-                ('site_type', models.CharField(choices=[('FACTORY', 'Factory'), ('WAREHOUSE', 'Warehouse'), ('CUSTOMER', 'Customer'), ('OTHER', 'Other')], default='OTHER', max_length=16)),
+                (
+                    'site_type',
+                    models.CharField(
+                        choices=[
+                            ('FACTORY', 'Factory'),
+                            ('WAREHOUSE', 'Warehouse'),
+                            ('CUSTOMER', 'Customer'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='OTHER',
+                        max_length=16,
+                    ),
+                ),
                 ('active', models.BooleanField(default=True)),
                 ('current_version', models.PositiveIntegerField(default=1)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_geofences_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_geofences', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fleet_geofences_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='fleet_geofences', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -34,15 +58,44 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('version', models.PositiveIntegerField()),
-                ('event_type', models.CharField(choices=[('ARRIVAL', 'Arrival'), ('DEPARTURE', 'Departure')], max_length=12)),
+                (
+                    'event_type',
+                    models.CharField(choices=[('ARRIVAL', 'Arrival'), ('DEPARTURE', 'Departure')], max_length=12),
+                ),
                 ('latitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('longitude', models.DecimalField(decimal_places=6, max_digits=9)),
                 ('occurred_at', models.DateTimeField()),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('geofence', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='events', to='fleet.fleetgeofence')),
-                ('source_sample', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='geofence_events', to='fleet.fleettriplocationsample')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_geofence_events', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='geofence_events', to='fleet.fleettrip')),
+                (
+                    'geofence',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='events', to='fleet.fleetgeofence'
+                    ),
+                ),
+                (
+                    'source_sample',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='geofence_events',
+                        to='fleet.fleettriplocationsample',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_geofence_events',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='geofence_events',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -56,9 +109,30 @@ class Migration(migrations.Migration):
                 ('candidate_since', models.DateTimeField(blank=True, null=True)),
                 ('last_sample_at', models.DateTimeField(blank=True, null=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('geofence', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='trip_states', to='fleet.fleetgeofence')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_geofence_trip_states', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='geofence_states', to='fleet.fleettrip')),
+                (
+                    'geofence',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='trip_states',
+                        to='fleet.fleetgeofence',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_geofence_trip_states',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='geofence_states',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -70,8 +144,21 @@ class Migration(migrations.Migration):
                 ('geometry', models.JSONField()),
                 ('reason', models.CharField(blank=True, max_length=300)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fleet_geofence_versions_created', to=settings.AUTH_USER_MODEL)),
-                ('geofence', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='versions', to='fleet.fleetgeofence')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fleet_geofence_versions_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'geofence',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='versions', to='fleet.fleetgeofence'
+                    ),
+                ),
             ],
             options={
                 'ordering': ['geofence_id', '-version'],
@@ -95,7 +182,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleetgeofenceevent',
-            constraint=models.UniqueConstraint(fields=('tenant', 'geofence', 'source_sample'), name='uniq_fleet_geofence_event_sample'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'geofence', 'source_sample'), name='uniq_fleet_geofence_event_sample'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetgeofencetripstate',
@@ -103,7 +192,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='fleetgeofencetripstate',
-            constraint=models.UniqueConstraint(fields=('tenant', 'trip', 'geofence'), name='uniq_fleet_geofence_trip_state'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'trip', 'geofence'), name='uniq_fleet_geofence_trip_state'
+            ),
         ),
         migrations.AddConstraint(
             model_name='fleetgeofenceversion',

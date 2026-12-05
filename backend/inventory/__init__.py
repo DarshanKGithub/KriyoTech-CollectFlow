@@ -11,6 +11,7 @@ Provides complete inventory tracking with:
 - Stock valuation
 - Slow moving / expiring item detection
 """
-default_app_config = "inventory.apps.InventoryConfig"
 
-__version__ = "1.0.0"
+default_app_config = 'inventory.apps.InventoryConfig'
+
+__version__ = '1.0.0'

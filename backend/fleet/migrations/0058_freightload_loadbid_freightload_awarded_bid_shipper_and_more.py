@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0057_markettruck_markettruckowner_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -21,7 +20,21 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('load_number', models.CharField(max_length=32)),
-                ('load_type', models.CharField(choices=[('FTL', 'Full Truck Load'), ('LTL', 'Less Than Truck Load'), ('CONTAINER', 'Container'), ('REEFER', 'Reefer/Cold Chain'), ('OVERSIZE', 'Oversize/Overweight'), ('HAZARDOUS', 'Hazardous Materials')], default='FTL', max_length=16)),
+                (
+                    'load_type',
+                    models.CharField(
+                        choices=[
+                            ('FTL', 'Full Truck Load'),
+                            ('LTL', 'Less Than Truck Load'),
+                            ('CONTAINER', 'Container'),
+                            ('REEFER', 'Reefer/Cold Chain'),
+                            ('OVERSIZE', 'Oversize/Overweight'),
+                            ('HAZARDOUS', 'Hazardous Materials'),
+                        ],
+                        default='FTL',
+                        max_length=16,
+                    ),
+                ),
                 ('commodity', models.CharField(max_length=120)),
                 ('commodity_description', models.TextField(blank=True)),
                 ('weight_kg', models.DecimalField(decimal_places=3, max_digits=12)),
@@ -53,22 +66,86 @@ class Migration(migrations.Migration):
                 ('budget_freight', models.DecimalField(decimal_places=2, max_digits=14)),
                 ('min_expected_rate', models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True)),
                 ('payment_terms_days', models.PositiveIntegerField(default=30)),
-                ('payment_mode', models.CharField(choices=[('BANK', 'Bank Transfer'), ('UPI', 'UPI'), ('CHEQUE', 'Cheque'), ('ESCROW', 'Platform Escrow')], default='ESCROW', max_length=20)),
+                (
+                    'payment_mode',
+                    models.CharField(
+                        choices=[
+                            ('BANK', 'Bank Transfer'),
+                            ('UPI', 'UPI'),
+                            ('CHEQUE', 'Cheque'),
+                            ('ESCROW', 'Platform Escrow'),
+                        ],
+                        default='ESCROW',
+                        max_length=20,
+                    ),
+                ),
                 ('bidding_ends_at', models.DateTimeField()),
                 ('min_bid_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('auto_award', models.BooleanField(default=False)),
-                ('auto_award_criteria', models.CharField(choices=[('LOWEST', 'Lowest Bid'), ('HIGHEST_RATED', 'Highest Rated Transporter'), ('FASTEST', 'Fastest Transit')], default='LOWEST', max_length=20)),
+                (
+                    'auto_award_criteria',
+                    models.CharField(
+                        choices=[
+                            ('LOWEST', 'Lowest Bid'),
+                            ('HIGHEST_RATED', 'Highest Rated Transporter'),
+                            ('FASTEST', 'Fastest Transit'),
+                        ],
+                        default='LOWEST',
+                        max_length=20,
+                    ),
+                ),
                 ('documents', models.JSONField(blank=True, default=list)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('PUBLISHED', 'Published - Open for Bids'), ('BIDDING', 'Bidding in Progress'), ('AWARDED', 'Awarded to Transporter'), ('CONFIRMED', 'Confirmed by Transporter'), ('IN_TRANSIT', 'In Transit'), ('DELIVERED', 'Delivered'), ('COMPLETED', 'Completed & Paid'), ('CANCELLED', 'Cancelled'), ('EXPIRED', 'Expired (No bids)')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('PUBLISHED', 'Published - Open for Bids'),
+                            ('BIDDING', 'Bidding in Progress'),
+                            ('AWARDED', 'Awarded to Transporter'),
+                            ('CONFIRMED', 'Confirmed by Transporter'),
+                            ('IN_TRANSIT', 'In Transit'),
+                            ('DELIVERED', 'Delivered'),
+                            ('COMPLETED', 'Completed & Paid'),
+                            ('CANCELLED', 'Cancelled'),
+                            ('EXPIRED', 'Expired (No bids)'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('awarded_at', models.DateTimeField(blank=True, null=True)),
                 ('view_count', models.PositiveIntegerField(default=0)),
                 ('bid_count', models.PositiveIntegerField(default=0)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='loads_created', to=settings.AUTH_USER_MODEL)),
-                ('linked_trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='marketplace_loads', to='fleet.fleettrip')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='freight_loads', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='loads_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'linked_trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='marketplace_loads',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='freight_loads', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -89,7 +166,21 @@ class Migration(migrations.Migration):
                 ('advance_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12)),
                 ('vehicle_documents', models.JSONField(blank=True, default=list)),
                 ('driver_documents', models.JSONField(blank=True, default=list)),
-                ('status', models.CharField(choices=[('SUBMITTED', 'Submitted'), ('WITHDRAWN', 'Withdrawn'), ('REJECTED', 'Rejected'), ('ACCEPTED', 'Accepted'), ('COUNTERED', 'Counter-offered'), ('EXPIRED', 'Expired')], default='SUBMITTED', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('SUBMITTED', 'Submitted'),
+                            ('WITHDRAWN', 'Withdrawn'),
+                            ('REJECTED', 'Rejected'),
+                            ('ACCEPTED', 'Accepted'),
+                            ('COUNTERED', 'Counter-offered'),
+                            ('EXPIRED', 'Expired'),
+                        ],
+                        default='SUBMITTED',
+                        max_length=16,
+                    ),
+                ),
                 ('submitted_at', models.DateTimeField(auto_now_add=True)),
                 ('responded_at', models.DateTimeField(blank=True, null=True)),
                 ('response_notes', models.TextField(blank=True)),
@@ -99,16 +190,50 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('counter_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='bid_counters', to=settings.AUTH_USER_MODEL)),
-                ('load', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='bids', to='fleet.freightload')),
-                ('responded_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='bid_responses', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='load_bids', to='tenants.tenant')),
+                (
+                    'counter_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='bid_counters',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'load',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='bids', to='fleet.freightload'
+                    ),
+                ),
+                (
+                    'responded_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='bid_responses',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='load_bids', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
             model_name='freightload',
             name='awarded_bid',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='awarded_loads', to='fleet.loadbid'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='awarded_loads',
+                to='fleet.loadbid',
+            ),
         ),
         migrations.CreateModel(
             name='Shipper',
@@ -128,7 +253,19 @@ class Migration(migrations.Migration):
                 ('bank_ifsc', models.CharField(blank=True, max_length=16)),
                 ('bank_name', models.CharField(blank=True, max_length=120)),
                 ('account_holder_name', models.CharField(blank=True, max_length=160)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('VERIFIED', 'Verified'), ('SUSPENDED', 'Suspended')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('INACTIVE', 'Inactive'),
+                            ('VERIFIED', 'Verified'),
+                            ('SUSPENDED', 'Suspended'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('is_verified', models.BooleanField(default=False)),
                 ('verified_at', models.DateTimeField(blank=True, null=True)),
                 ('kyc_documents', models.JSONField(blank=True, default=list)),
@@ -143,15 +280,40 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='shippers_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='shippers', to='tenants.tenant')),
-                ('verified_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='shippers_verified', to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='shippers_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='shippers', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'verified_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='shippers_verified',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
             model_name='freightload',
             name='shipper',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='posted_loads', to='fleet.shipper'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='posted_loads', to='fleet.shipper'
+            ),
         ),
         migrations.CreateModel(
             name='Transporter',
@@ -170,7 +332,19 @@ class Migration(migrations.Migration):
                 ('owned_vehicles', models.PositiveIntegerField(default=0)),
                 ('hired_vehicles', models.PositiveIntegerField(default=0)),
                 ('vehicle_types', models.JSONField(blank=True, default=list)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('VERIFIED', 'Verified'), ('SUSPENDED', 'Suspended')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('INACTIVE', 'Inactive'),
+                            ('VERIFIED', 'Verified'),
+                            ('SUSPENDED', 'Suspended'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('is_verified', models.BooleanField(default=False)),
                 ('verified_at', models.DateTimeField(blank=True, null=True)),
                 ('total_bids_placed', models.PositiveIntegerField(default=0)),
@@ -184,9 +358,32 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='transporters_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transporters', to='tenants.tenant')),
-                ('verified_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='transporters_verified', to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='transporters_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='transporters', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'verified_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='transporters_verified',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -198,13 +395,32 @@ class Migration(migrations.Migration):
                 ('payment_terms_days', models.PositiveIntegerField()),
                 ('advance_percentage', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=5)),
                 ('advance_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12)),
-                ('penalty_per_day_delay', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
+                (
+                    'penalty_per_day_delay',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10),
+                ),
                 ('detention_free_hours', models.PositiveIntegerField(default=2)),
-                ('detention_rate_per_hour', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
+                (
+                    'detention_rate_per_hour',
+                    models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10),
+                ),
                 ('transit_insurance_required', models.BooleanField(default=True)),
                 ('insurance_value', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('insurance_policy_number', models.CharField(blank=True, max_length=80)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('ACTIVE', 'Active'), ('COMPLETED', 'Completed'), ('DISPUTED', 'Disputed'), ('TERMINATED', 'Terminated')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('ACTIVE', 'Active'),
+                            ('COMPLETED', 'Completed'),
+                            ('DISPUTED', 'Disputed'),
+                            ('TERMINATED', 'Terminated'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('activated_at', models.DateTimeField(blank=True, null=True)),
                 ('completed_at', models.DateTimeField(blank=True, null=True)),
                 ('dispute_notes', models.TextField(blank=True)),
@@ -212,34 +428,115 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('bid', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='contracts', to='fleet.loadbid')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='load_contracts_created', to=settings.AUTH_USER_MODEL)),
-                ('load', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='contract', to='fleet.freightload')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='load_contracts', to='tenants.tenant')),
-                ('shipper', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='contracts', to='fleet.shipper')),
-                ('transporter', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='contracts', to='fleet.transporter')),
+                (
+                    'bid',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='contracts', to='fleet.loadbid'
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='load_contracts_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'load',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='contract', to='fleet.freightload'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='load_contracts', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'shipper',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='contracts', to='fleet.shipper'
+                    ),
+                ),
+                (
+                    'transporter',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='contracts', to='fleet.transporter'
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
             model_name='loadbid',
             name='transporter',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='bids', to='fleet.transporter'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='bids', to='fleet.transporter'
+            ),
         ),
         migrations.AddField(
             model_name='freightload',
             name='awarded_transporter',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='awarded_loads', to='fleet.transporter'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='awarded_loads',
+                to='fleet.transporter',
+            ),
         ),
         migrations.CreateModel(
             name='LoadPayment',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('payment_type', models.CharField(choices=[('ADVANCE', 'Advance Payment'), ('MILESTONE', 'Milestone Payment'), ('FINAL', 'Final Payment'), ('DETENTION', 'Detention Payment'), ('PENALTY', 'Penalty'), ('REFUND', 'Refund')], max_length=12)),
+                (
+                    'payment_type',
+                    models.CharField(
+                        choices=[
+                            ('ADVANCE', 'Advance Payment'),
+                            ('MILESTONE', 'Milestone Payment'),
+                            ('FINAL', 'Final Payment'),
+                            ('DETENTION', 'Detention Payment'),
+                            ('PENALTY', 'Penalty'),
+                            ('REFUND', 'Refund'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('PROCESSING', 'Processing'), ('HELD', 'Held in Escrow'), ('RELEASED', 'Released to Transporter'), ('REFUNDED', 'Refunded to Shipper'), ('FAILED', 'Failed')], default='PENDING', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('PROCESSING', 'Processing'),
+                            ('HELD', 'Held in Escrow'),
+                            ('RELEASED', 'Released to Transporter'),
+                            ('REFUNDED', 'Refunded to Shipper'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
                 ('held_in_escrow', models.BooleanField(default=False)),
                 ('escrow_released_at', models.DateTimeField(blank=True, null=True)),
-                ('payment_mode', models.CharField(choices=[('BANK', 'Bank Transfer'), ('UPI', 'UPI'), ('CHEQUE', 'Cheque'), ('ESCROW', 'Platform Escrow')], default='ESCROW', max_length=20)),
+                (
+                    'payment_mode',
+                    models.CharField(
+                        choices=[
+                            ('BANK', 'Bank Transfer'),
+                            ('UPI', 'UPI'),
+                            ('CHEQUE', 'Cheque'),
+                            ('ESCROW', 'Platform Escrow'),
+                        ],
+                        default='ESCROW',
+                        max_length=20,
+                    ),
+                ),
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
                 ('utr_number', models.CharField(blank=True, max_length=64)),
                 ('tds_deducted', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12)),
@@ -249,15 +546,61 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('contract', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='fleet.loadcontract')),
-                ('escrow_released_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='load_escrow_releases', to=settings.AUTH_USER_MODEL)),
-                ('load', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='fleet.freightload')),
-                ('released_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='load_payments_released', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='load_payments', to='tenants.tenant')),
-                ('triggered_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='load_payments_triggered', to=settings.AUTH_USER_MODEL)),
+                (
+                    'contract',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='fleet.loadcontract'
+                    ),
+                ),
+                (
+                    'escrow_released_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='load_escrow_releases',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'load',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='fleet.freightload'
+                    ),
+                ),
+                (
+                    'released_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='load_payments_released',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='load_payments', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'triggered_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='load_payments_triggered',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'contract', 'payment_type'], name='fleet_loadp_tenant__d8d294_idx'), models.Index(fields=['tenant', 'load', 'status'], name='fleet_loadp_tenant__23dc1f_idx'), models.Index(fields=['tenant', 'status', 'created_at'], name='fleet_loadp_tenant__86b626_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'contract', 'payment_type'], name='fleet_loadp_tenant__d8d294_idx'),
+                    models.Index(fields=['tenant', 'load', 'status'], name='fleet_loadp_tenant__23dc1f_idx'),
+                    models.Index(fields=['tenant', 'status', 'created_at'], name='fleet_loadp_tenant__86b626_idx'),
+                ],
             },
         ),
         migrations.CreateModel(
@@ -266,22 +609,52 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('transporter_rating', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
                 ('transporter_punctuality', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
-                ('transporter_communication', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
-                ('transporter_vehicle_condition', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
-                ('transporter_driver_behavior', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
+                (
+                    'transporter_communication',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True),
+                ),
+                (
+                    'transporter_vehicle_condition',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True),
+                ),
+                (
+                    'transporter_driver_behavior',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True),
+                ),
                 ('transporter_feedback', models.TextField(blank=True)),
                 ('shipper_rating', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
-                ('shipper_payment_timeliness', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
-                ('shipper_loading_facility', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
+                (
+                    'shipper_payment_timeliness',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True),
+                ),
+                (
+                    'shipper_loading_facility',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True),
+                ),
                 ('shipper_documentation', models.DecimalField(blank=True, decimal_places=2, max_digits=3, null=True)),
                 ('shipper_feedback', models.TextField(blank=True)),
                 ('submitted_by_shipper', models.BooleanField(default=False)),
                 ('submitted_by_transporter', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('contract', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='reviews', to='fleet.loadcontract')),
-                ('load', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='review', to='fleet.freightload')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='load_reviews', to='tenants.tenant')),
+                (
+                    'contract',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='reviews', to='fleet.loadcontract'
+                    ),
+                ),
+                (
+                    'load',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='review', to='fleet.freightload'
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='load_reviews', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
                 'indexes': [models.Index(fields=['tenant', 'load'], name='fleet_loadr_tenant__53ca9e_idx')],
@@ -292,28 +665,121 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('dispute_number', models.CharField(max_length=32)),
-                ('against_party', models.CharField(choices=[('SHIPPER', 'Shipper'), ('TRANSPORTER', 'Transporter')], max_length=20)),
-                ('dispute_type', models.CharField(choices=[('PAYMENT', 'Payment Dispute'), ('DELIVERY', 'Delivery Issue'), ('DAMAGE', 'Cargo Damage/Shortage'), ('QUALITY', 'Quality/Commodity Dispute'), ('DOCUMENTATION', 'Documentation Issue'), ('PENALTY', 'Penalty/Charge Dispute'), ('OTHER', 'Other')], max_length=16)),
+                (
+                    'against_party',
+                    models.CharField(choices=[('SHIPPER', 'Shipper'), ('TRANSPORTER', 'Transporter')], max_length=20),
+                ),
+                (
+                    'dispute_type',
+                    models.CharField(
+                        choices=[
+                            ('PAYMENT', 'Payment Dispute'),
+                            ('DELIVERY', 'Delivery Issue'),
+                            ('DAMAGE', 'Cargo Damage/Shortage'),
+                            ('QUALITY', 'Quality/Commodity Dispute'),
+                            ('DOCUMENTATION', 'Documentation Issue'),
+                            ('PENALTY', 'Penalty/Charge Dispute'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=16,
+                    ),
+                ),
                 ('description', models.TextField()),
                 ('claimed_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('evidence_documents', models.JSONField(blank=True, default=list)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('UNDER_REVIEW', 'Under Review'), ('MEDIATION', 'In Mediation'), ('RESOLVED', 'Resolved'), ('ESCALATED', 'Escalated to Arbitration'), ('CLOSED', 'Closed')], default='OPEN', max_length=16)),
-                ('resolution', models.CharField(blank=True, choices=[('FAVOR_SHIPPER', 'In Favor of Shipper'), ('FAVOR_TRANSPORTER', 'In Favor of Transporter'), ('SPLIT', 'Split Liability'), ('DISMISSED', 'Dismissed'), ('SETTLED', 'Mutually Settled')], max_length=20, null=True)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('UNDER_REVIEW', 'Under Review'),
+                            ('MEDIATION', 'In Mediation'),
+                            ('RESOLVED', 'Resolved'),
+                            ('ESCALATED', 'Escalated to Arbitration'),
+                            ('CLOSED', 'Closed'),
+                        ],
+                        default='OPEN',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'resolution',
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ('FAVOR_SHIPPER', 'In Favor of Shipper'),
+                            ('FAVOR_TRANSPORTER', 'In Favor of Transporter'),
+                            ('SPLIT', 'Split Liability'),
+                            ('DISMISSED', 'Dismissed'),
+                            ('SETTLED', 'Mutually Settled'),
+                        ],
+                        max_length=20,
+                        null=True,
+                    ),
+                ),
                 ('resolution_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('resolution_notes', models.TextField(blank=True)),
                 ('resolved_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('assigned_mediator', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='disputes_mediated', to=settings.AUTH_USER_MODEL)),
-                ('contract', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='disputes', to='fleet.loadcontract')),
-                ('load', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='disputes', to='fleet.freightload')),
-                ('raised_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='disputes_raised', to=settings.AUTH_USER_MODEL)),
-                ('resolved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='disputes_resolved', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='marketplace_disputes', to='tenants.tenant')),
+                (
+                    'assigned_mediator',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='disputes_mediated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'contract',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='disputes', to='fleet.loadcontract'
+                    ),
+                ),
+                (
+                    'load',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name='disputes', to='fleet.freightload'
+                    ),
+                ),
+                (
+                    'raised_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='disputes_raised',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'resolved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='disputes_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='marketplace_disputes',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'load', 'status'], name='fleet_marke_tenant__4c51bb_idx'), models.Index(fields=['tenant', 'raised_by', 'status'], name='fleet_marke_tenant__dac6d0_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'dispute_number'), name='uniq_marketplace_dispute_number')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'load', 'status'], name='fleet_marke_tenant__4c51bb_idx'),
+                    models.Index(fields=['tenant', 'raised_by', 'status'], name='fleet_marke_tenant__dac6d0_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'dispute_number'), name='uniq_marketplace_dispute_number')
+                ],
             },
         ),
         migrations.AddIndex(
@@ -370,11 +836,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='freightload',
-            index=models.Index(fields=['tenant', 'origin', 'destination', 'status'], name='fleet_freig_tenant__80b61c_idx'),
+            index=models.Index(
+                fields=['tenant', 'origin', 'destination', 'status'], name='fleet_freig_tenant__80b61c_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='freightload',
-            index=models.Index(fields=['tenant', 'required_vehicle_type', 'status'], name='fleet_freig_tenant__c8c4ac_idx'),
+            index=models.Index(
+                fields=['tenant', 'required_vehicle_type', 'status'], name='fleet_freig_tenant__c8c4ac_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='freightload',

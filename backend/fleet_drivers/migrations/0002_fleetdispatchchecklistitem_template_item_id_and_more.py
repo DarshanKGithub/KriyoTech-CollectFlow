@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet_drivers', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -21,6 +20,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleetdispatchexception',
             name='acknowledged_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='acknowledged_dispatch_exceptions', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='acknowledged_dispatch_exceptions',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]

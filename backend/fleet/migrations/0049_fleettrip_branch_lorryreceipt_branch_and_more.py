@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0048_fleetmaintenanceworkorder'),
         ('tenants', '0006_productbrandprofile'),
@@ -18,17 +17,35 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='fleettrip',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='trips', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='trips',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='lorryreceipt',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='lorry_receipts', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='lorry_receipts',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='transportorder',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='transport_orders', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='transport_orders',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='tripdeliveryproof',
@@ -48,7 +65,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='tripdeliveryproof',
             name='verification_status',
-            field=models.CharField(choices=[('PENDING', 'Pending Verification'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected')], default='PENDING', max_length=24),
+            field=models.CharField(
+                choices=[('PENDING', 'Pending Verification'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected')],
+                default='PENDING',
+                max_length=24,
+            ),
         ),
         migrations.AddField(
             model_name='tripdeliveryproof',
@@ -58,6 +79,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='tripdeliveryproof',
             name='verified_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='pod_verifications', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='pod_verifications',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]

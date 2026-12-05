@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import Membership
 from notifications.models import Notification, NotificationPreference
+
 from .models import ExceptionSLA, InvoiceException
 
 
@@ -19,10 +20,21 @@ def apply_exception_sla(sender, instance, created, **kwargs):
             sla_due_at=timezone.now() + timedelta(hours=sla.due_after_hours), priority=sla.priority
         )
     if created:
-        members = Membership.objects.filter(tenant_id=instance.tenant_id, is_active=True, role__in=["OWNER", "FINANCE", "PURCHASE", "STORE"]).select_related("user")
+        members = Membership.objects.filter(
+            tenant_id=instance.tenant_id, is_active=True, role__in=['OWNER', 'FINANCE', 'PURCHASE', 'STORE']
+        ).select_related('user')
         for member in members:
             pref = NotificationPreference.objects.filter(tenant_id=instance.tenant_id, user=member.user).first()
-            if pref and not pref.preferences.get("exceptions", True):
+            if pref and not pref.preferences.get('exceptions', True):
                 continue
-            Notification.objects.create(tenant_id=instance.tenant_id, recipient=member.user, channel="IN_APP", status="UNREAD",
-                payload={"title": "Exception needs review", "body": f"{instance.code} was raised for invoice {instance.invoice_id}.", "link": "/exceptions"})
+            Notification.objects.create(
+                tenant_id=instance.tenant_id,
+                recipient=member.user,
+                channel='IN_APP',
+                status='UNREAD',
+                payload={
+                    'title': 'Exception needs review',
+                    'body': f'{instance.code} was raised for invoice {instance.invoice_id}.',
+                    'link': '/exceptions',
+                },
+            )

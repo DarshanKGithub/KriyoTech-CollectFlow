@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('config', '0001_initial'),
         ('tenants', '0006_productbrandprofile'),
@@ -42,7 +41,12 @@ class Migration(migrations.Migration):
                 ('support_phone', models.CharField(blank=True, max_length=20, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='whitelabel', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='whitelabel', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -57,7 +61,14 @@ class Migration(migrations.Migration):
                 ('attempts', models.IntegerField(default=0)),
                 ('last_checked', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('whitelabel', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='verifications', to='config.whitelabelconfig')),
+                (
+                    'whitelabel',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='verifications',
+                        to='config.whitelabelconfig',
+                    ),
+                ),
             ],
         ),
     ]

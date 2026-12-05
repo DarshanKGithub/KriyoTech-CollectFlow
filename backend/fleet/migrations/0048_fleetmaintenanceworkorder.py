@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0047_trip_epod'),
         ('tenants', '0006_productbrandprofile'),
@@ -22,7 +21,19 @@ class Migration(migrations.Migration):
                 ('description', models.CharField(max_length=240)),
                 ('due_odometer_km', models.DecimalField(decimal_places=2, max_digits=14)),
                 ('trigger_odometer_km', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('APPROVED', 'Booked'), ('COMPLETED', 'Completed'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('APPROVED', 'Booked'),
+                            ('COMPLETED', 'Completed'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('starts_at', models.DateTimeField(blank=True, null=True)),
                 ('ends_at', models.DateTimeField(blank=True, null=True)),
                 ('workshop', models.CharField(blank=True, max_length=180)),
@@ -32,15 +43,80 @@ class Migration(migrations.Migration):
                 ('cancellation_reason', models.CharField(blank=True, max_length=500)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='approved_maintenance_work_orders', to=settings.AUTH_USER_MODEL)),
-                ('completed_service', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='completed_work_order', to='fleet.fleetmaintenancerecord')),
-                ('source_service', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='reminder_work_order', to='fleet.fleetmaintenancerecord')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='maintenance_work_orders', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='maintenance_work_orders', to='fleet.fleetvehicle')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='approved_maintenance_work_orders',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'completed_service',
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='completed_work_order',
+                        to='fleet.fleetmaintenancerecord',
+                    ),
+                ),
+                (
+                    'source_service',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='reminder_work_order',
+                        to='fleet.fleetmaintenancerecord',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='maintenance_work_orders',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='maintenance_work_orders',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vehicle', 'status', 'starts_at', 'ends_at'], name='fleet_work_order_booking_idx')],
-                'constraints': [models.CheckConstraint(condition=models.Q(models.Q(('status', 'APPROVED'), _negated=True), models.Q(('ends_at__isnull', False), ('starts_at__isnull', False), ('ends_at__gt', models.F('starts_at'))), _connector='OR'), name='fleet_work_order_valid_booking'), models.CheckConstraint(condition=models.Q(models.Q(('status', 'COMPLETED'), _negated=True), ('completed_service__isnull', False), _connector='OR'), name='fleet_work_order_completed_service')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'vehicle', 'status', 'starts_at', 'ends_at'],
+                        name='fleet_work_order_booking_idx',
+                    )
+                ],
+                'constraints': [
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(('status', 'APPROVED'), _negated=True),
+                            models.Q(
+                                ('ends_at__isnull', False),
+                                ('starts_at__isnull', False),
+                                ('ends_at__gt', models.F('starts_at')),
+                            ),
+                            _connector='OR',
+                        ),
+                        name='fleet_work_order_valid_booking',
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(('status', 'COMPLETED'), _negated=True),
+                            ('completed_service__isnull', False),
+                            _connector='OR',
+                        ),
+                        name='fleet_work_order_completed_service',
+                    ),
+                ],
             },
         ),
     ]

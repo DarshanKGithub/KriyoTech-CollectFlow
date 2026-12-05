@@ -18,8 +18,8 @@ def backfill_branches(apps, schema_editor):
         if not branch:
             branch = Branch.objects.create(
                 tenant=tenant,
-                name="Main branch",
-                code="main",
+                name='Main branch',
+                code='main',
                 active=True,
                 is_default=True,
             )
@@ -28,7 +28,6 @@ def backfill_branches(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('procurement', '0004_purchaseorderrevision'),
         ('tenants', '0006_productbrandprofile'),
@@ -40,12 +39,24 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='grn',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='grns', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='grns',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='purchaseorder',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='purchase_orders', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='purchase_orders',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='grn',
@@ -57,4 +68,3 @@ class Migration(migrations.Migration):
         ),
         migrations.RunPython(backfill_branches, reverse_code=migrations.RunPython.noop),
     ]
-

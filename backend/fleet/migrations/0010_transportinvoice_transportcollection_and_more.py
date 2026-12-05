@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0009_alter_transportorder_status'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -24,17 +23,76 @@ class Migration(migrations.Migration):
                 ('invoice_date', models.DateField(default=django.utils.timezone.localdate)),
                 ('due_date', models.DateField(blank=True, null=True)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('ISSUED', 'Issued'), ('PARTIALLY_PAID', 'Partially paid'), ('PAID', 'Paid'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('ISSUED', 'Issued'),
+                            ('PARTIALLY_PAID', 'Partially paid'),
+                            ('PAID', 'Paid'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('notes', models.CharField(blank=True, max_length=240)),
                 ('issued_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='transport_invoices_created', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='transport_invoices', to='fleet.fleetcustomer')),
-                ('issued_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='transport_invoices_issued', to=settings.AUTH_USER_MODEL)),
-                ('order', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='customer_invoice', to='fleet.transportorder')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transport_invoices', to='tenants.tenant')),
-                ('trip', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='customer_invoice', to='fleet.fleettrip')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='transport_invoices_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='transport_invoices',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'issued_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='transport_invoices_issued',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'order',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='customer_invoice',
+                        to='fleet.transportorder',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='transport_invoices',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='customer_invoice',
+                        to='fleet.fleettrip',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -43,14 +101,46 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('received_date', models.DateField(default=django.utils.timezone.localdate)),
-                ('method', models.CharField(choices=[('BANK', 'Bank transfer'), ('CASH', 'Cash'), ('UPI', 'UPI'), ('CHEQUE', 'Cheque'), ('OTHER', 'Other')], default='BANK', max_length=12)),
+                (
+                    'method',
+                    models.CharField(
+                        choices=[
+                            ('BANK', 'Bank transfer'),
+                            ('CASH', 'Cash'),
+                            ('UPI', 'UPI'),
+                            ('CHEQUE', 'Cheque'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='BANK',
+                        max_length=12,
+                    ),
+                ),
                 ('reference', models.CharField(blank=True, max_length=120)),
                 ('idempotency_key', models.UUIDField(blank=True, null=True)),
                 ('notes', models.CharField(blank=True, max_length=240)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transport_collections', to='tenants.tenant')),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='collections', to='fleet.transportinvoice')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='transport_collections',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='collections',
+                        to='fleet.transportinvoice',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -59,7 +149,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='transportinvoice',
-            constraint=models.UniqueConstraint(fields=('tenant', 'invoice_number'), name='uniq_transport_invoice_number'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'invoice_number'), name='uniq_transport_invoice_number'
+            ),
         ),
         migrations.AddIndex(
             model_name='transportcollection',
@@ -67,6 +159,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='transportcollection',
-            constraint=models.UniqueConstraint(condition=models.Q(('idempotency_key__isnull', False)), fields=('tenant', 'idempotency_key'), name='uniq_transport_collection_idempotency'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('idempotency_key__isnull', False)),
+                fields=('tenant', 'idempotency_key'),
+                name='uniq_transport_collection_idempotency',
+            ),
         ),
     ]

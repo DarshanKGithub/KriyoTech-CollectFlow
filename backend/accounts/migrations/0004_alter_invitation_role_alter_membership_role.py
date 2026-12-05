@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('accounts', '0003_membership_driver_role'),
     ]
@@ -13,11 +12,35 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='invitation',
             name='role',
-            field=models.CharField(choices=[('OWNER', 'Owner'), ('FINANCE', 'Finance'), ('PURCHASE', 'Purchase'), ('STORE', 'Store'), ('APPROVER', 'Approver'), ('AUDITOR', 'Auditor'), ('DRIVER', 'Driver'), ('FLEET', 'Fleet')], max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('OWNER', 'Owner'),
+                    ('FINANCE', 'Finance'),
+                    ('PURCHASE', 'Purchase'),
+                    ('STORE', 'Store'),
+                    ('APPROVER', 'Approver'),
+                    ('AUDITOR', 'Auditor'),
+                    ('DRIVER', 'Driver'),
+                    ('FLEET', 'Fleet'),
+                ],
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
             model_name='membership',
             name='role',
-            field=models.CharField(choices=[('OWNER', 'Owner'), ('FINANCE', 'Finance'), ('PURCHASE', 'Purchase'), ('STORE', 'Store'), ('APPROVER', 'Approver'), ('AUDITOR', 'Auditor'), ('DRIVER', 'Driver'), ('FLEET', 'Fleet')], max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('OWNER', 'Owner'),
+                    ('FINANCE', 'Finance'),
+                    ('PURCHASE', 'Purchase'),
+                    ('STORE', 'Store'),
+                    ('APPROVER', 'Approver'),
+                    ('AUDITOR', 'Auditor'),
+                    ('DRIVER', 'Driver'),
+                    ('FLEET', 'Fleet'),
+                ],
+                max_length=20,
+            ),
         ),
     ]

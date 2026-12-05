@@ -9,7 +9,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0056_alter_fleetfollowup_status_fuelindentrequest_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -27,8 +26,27 @@ class Migration(migrations.Migration):
                 ('vehicle_type', models.CharField(blank=True, max_length=40)),
                 ('capacity', models.DecimalField(blank=True, decimal_places=3, max_digits=12, null=True)),
                 ('capacity_unit', models.CharField(blank=True, max_length=16)),
-                ('ownership_type', models.CharField(choices=[('FULL_OWNER', 'Fully Owned by Owner'), ('LEASED', 'Leased'), ('EMI', 'On EMI/Loan')], default='FULL_OWNER', max_length=16)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('MAINTENANCE', 'Under Maintenance'), ('OFF_HIRE', 'Off Hire')], default='ACTIVE', max_length=16)),
+                (
+                    'ownership_type',
+                    models.CharField(
+                        choices=[('FULL_OWNER', 'Fully Owned by Owner'), ('LEASED', 'Leased'), ('EMI', 'On EMI/Loan')],
+                        default='FULL_OWNER',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('ACTIVE', 'Active'),
+                            ('INACTIVE', 'Inactive'),
+                            ('MAINTENANCE', 'Under Maintenance'),
+                            ('OFF_HIRE', 'Off Hire'),
+                        ],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('rc_expiry', models.DateField(blank=True, null=True)),
                 ('fitness_expiry', models.DateField(blank=True, null=True)),
                 ('insurance_expiry', models.DateField(blank=True, null=True)),
@@ -45,16 +63,50 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('assigned_driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_market_trucks', to='fleet.fleetdriver')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_trucks_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_trucks', to='tenants.tenant')),
+                (
+                    'assigned_driver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='assigned_market_trucks',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_trucks_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='market_trucks', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='MarketTruckOwner',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('owner_type', models.CharField(choices=[('INDIVIDUAL', 'Individual Owner'), ('COMPANY', 'Company / Fleet Owner'), ('AGGREGATOR', 'Vehicle Aggregator')], default='INDIVIDUAL', max_length=16)),
+                (
+                    'owner_type',
+                    models.CharField(
+                        choices=[
+                            ('INDIVIDUAL', 'Individual Owner'),
+                            ('COMPANY', 'Company / Fleet Owner'),
+                            ('AGGREGATOR', 'Vehicle Aggregator'),
+                        ],
+                        default='INDIVIDUAL',
+                        max_length=16,
+                    ),
+                ),
                 ('name', models.CharField(max_length=180)),
                 ('contact_person', models.CharField(blank=True, max_length=160)),
                 ('phone', models.CharField(max_length=32)),
@@ -71,7 +123,14 @@ class Migration(migrations.Migration):
                 ('bank_ifsc', models.CharField(blank=True, max_length=16)),
                 ('bank_name', models.CharField(blank=True, max_length=120)),
                 ('account_holder_name', models.CharField(blank=True, max_length=160)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('BLACKLISTED', 'Blacklisted')], default='ACTIVE', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive'), ('BLACKLISTED', 'Blacklisted')],
+                        default='ACTIVE',
+                        max_length=16,
+                    ),
+                ),
                 ('is_verified', models.BooleanField(default=False)),
                 ('verified_at', models.DateTimeField(blank=True, null=True)),
                 ('total_vehicles', models.PositiveIntegerField(default=0)),
@@ -82,16 +141,58 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_owners_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_truck_owners', to='tenants.tenant')),
-                ('verified_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_owners_verified', to=settings.AUTH_USER_MODEL)),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_owners_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='market_truck_owners',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'verified_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_owners_verified',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='MarketTruckDeductionRule',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('deduction_type', models.CharField(choices=[('HIRE_CHARGE', 'Daily Hire Charge'), ('KM_CHARGE', 'Per KM Charge'), ('FUEL_SURCHARGE', 'Fuel Surcharge'), ('TOLL', 'Toll Deduction'), ('REPAIR', 'Repair Deduction'), ('DAMAGE', 'Damage Deduction'), ('PENALTY', 'Penalty'), ('TDS', 'TDS Deduction'), ('ADVANCE_RECOVERY', 'Advance Recovery'), ('OTHER', 'Other')], max_length=20)),
+                (
+                    'deduction_type',
+                    models.CharField(
+                        choices=[
+                            ('HIRE_CHARGE', 'Daily Hire Charge'),
+                            ('KM_CHARGE', 'Per KM Charge'),
+                            ('FUEL_SURCHARGE', 'Fuel Surcharge'),
+                            ('TOLL', 'Toll Deduction'),
+                            ('REPAIR', 'Repair Deduction'),
+                            ('DAMAGE', 'Damage Deduction'),
+                            ('PENALTY', 'Penalty'),
+                            ('TDS', 'TDS Deduction'),
+                            ('ADVANCE_RECOVERY', 'Advance Recovery'),
+                            ('OTHER', 'Other'),
+                        ],
+                        max_length=20,
+                    ),
+                ),
                 ('name', models.CharField(max_length=80)),
                 ('description', models.TextField(blank=True)),
                 ('is_percentage', models.BooleanField(default=False)),
@@ -99,17 +200,58 @@ class Migration(migrations.Migration):
                 ('unit', models.CharField(blank=True, max_length=20)),
                 ('min_trips', models.PositiveIntegerField(default=0)),
                 ('max_amount_per_trip', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
-                ('applies_to', models.CharField(choices=[('ALL', 'All Trips'), ('LOCAL', 'Local Only'), ('OUTSTATION', 'Outstation Only')], default='ALL', max_length=20)),
+                (
+                    'applies_to',
+                    models.CharField(
+                        choices=[('ALL', 'All Trips'), ('LOCAL', 'Local Only'), ('OUTSTATION', 'Outstation Only')],
+                        default='ALL',
+                        max_length=20,
+                    ),
+                ),
                 ('is_active', models.BooleanField(default=True)),
                 ('effective_from', models.DateField(default=django.utils.timezone.localdate)),
                 ('effective_to', models.DateField(blank=True, null=True)),
                 ('priority', models.PositiveIntegerField(default=0)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_deduction_rules_created', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_truck_deduction_rules', to='tenants.tenant')),
-                ('truck', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='deduction_rules', to='fleet.markettruck')),
-                ('owner', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='deduction_rules', to='fleet.markettruckowner')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_deduction_rules_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='market_truck_deduction_rules',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'truck',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='deduction_rules',
+                        to='fleet.markettruck',
+                    ),
+                ),
+                (
+                    'owner',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='deduction_rules',
+                        to='fleet.markettruckowner',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -117,42 +259,178 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('advance_number', models.CharField(max_length=32)),
-                ('advance_type', models.CharField(choices=[('OWNER_ADVANCE', 'Owner Advance'), ('DRIVER_ADVANCE', 'Driver Advance'), ('FUEL_ADVANCE', 'Fuel Advance'), ('REPAIR_ADVANCE', 'Repair Advance'), ('EMERGENCY_ADVANCE', 'Emergency Advance'), ('OTHER', 'Other')], default='OWNER_ADVANCE', max_length=20)),
+                (
+                    'advance_type',
+                    models.CharField(
+                        choices=[
+                            ('OWNER_ADVANCE', 'Owner Advance'),
+                            ('DRIVER_ADVANCE', 'Driver Advance'),
+                            ('FUEL_ADVANCE', 'Fuel Advance'),
+                            ('REPAIR_ADVANCE', 'Repair Advance'),
+                            ('EMERGENCY_ADVANCE', 'Emergency Advance'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='OWNER_ADVANCE',
+                        max_length=20,
+                    ),
+                ),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
                 ('purpose', models.CharField(max_length=240)),
                 ('disbursed_at', models.DateTimeField(blank=True, null=True)),
-                ('recovery_mode', models.CharField(choices=[('PER_TRIP', 'Per Trip'), ('PER_KM', 'Per KM'), ('PERCENTAGE', 'Percentage of Trip Value'), ('FIXED_MONTHLY', 'Fixed Monthly'), ('MANUAL', 'Manual')], default='PER_TRIP', max_length=20)),
+                (
+                    'recovery_mode',
+                    models.CharField(
+                        choices=[
+                            ('PER_TRIP', 'Per Trip'),
+                            ('PER_KM', 'Per KM'),
+                            ('PERCENTAGE', 'Percentage of Trip Value'),
+                            ('FIXED_MONTHLY', 'Fixed Monthly'),
+                            ('MANUAL', 'Manual'),
+                        ],
+                        default='PER_TRIP',
+                        max_length=20,
+                    ),
+                ),
                 ('recovery_rate', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
                 ('total_recovered', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('recovery_count', models.PositiveIntegerField(default=0)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending Approval'), ('APPROVED', 'Approved'), ('DISBURSED', 'Disbursed'), ('RECOVERED', 'Fully Recovered'), ('PARTIALLY_RECOVERED', 'Partially Recovered'), ('CANCELLED', 'Cancelled')], default='PENDING', max_length=24)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending Approval'),
+                            ('APPROVED', 'Approved'),
+                            ('DISBURSED', 'Disbursed'),
+                            ('RECOVERED', 'Fully Recovered'),
+                            ('PARTIALLY_RECOVERED', 'Partially Recovered'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='PENDING',
+                        max_length=24,
+                    ),
+                ),
                 ('approved_at', models.DateTimeField(blank=True, null=True)),
                 ('cancelled_reason', models.TextField(blank=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_advances_approved', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_advances_created', to=settings.AUTH_USER_MODEL)),
-                ('disbursed_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_advances_disbursed', to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_truck_advances', to='fleet.fleetdriver')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_truck_advances', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_truck_advances', to='fleet.fleettrip')),
-                ('truck', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='advances', to='fleet.markettruck')),
-                ('owner', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='advances', to='fleet.markettruckowner')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_advances_approved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_advances_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'disbursed_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_advances_disbursed',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_truck_advances',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='market_truck_advances',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_truck_advances',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'truck',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='advances',
+                        to='fleet.markettruck',
+                    ),
+                ),
+                (
+                    'owner',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='advances',
+                        to='fleet.markettruckowner',
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
             model_name='markettruck',
             name='owner',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trucks', to='fleet.markettruckowner'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, related_name='trucks', to='fleet.markettruckowner'
+            ),
         ),
         migrations.CreateModel(
             name='MarketTruckTripSettlement',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('settlement_number', models.CharField(max_length=32)),
-                ('settlement_type', models.CharField(choices=[('FULL', 'Full Settlement'), ('PARTIAL', 'Partial Settlement'), ('ADVANCE_RECOVERY', 'Advance Recovery Only')], default='FULL', max_length=16)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('GENERATED', 'Generated'), ('SENT', 'Sent to Owner'), ('ACKNOWLEDGED', 'Acknowledged by Owner'), ('PAID', 'Paid'), ('DISPUTED', 'Disputed'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16)),
+                (
+                    'settlement_type',
+                    models.CharField(
+                        choices=[
+                            ('FULL', 'Full Settlement'),
+                            ('PARTIAL', 'Partial Settlement'),
+                            ('ADVANCE_RECOVERY', 'Advance Recovery Only'),
+                        ],
+                        default='FULL',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('GENERATED', 'Generated'),
+                            ('SENT', 'Sent to Owner'),
+                            ('ACKNOWLEDGED', 'Acknowledged by Owner'),
+                            ('PAID', 'Paid'),
+                            ('DISPUTED', 'Disputed'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('period_start', models.DateField()),
                 ('period_end', models.DateField()),
                 ('trip_freight', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
@@ -185,39 +463,196 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_settlements_created', to=settings.AUTH_USER_MODEL)),
-                ('dispute_resolved_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_settlements_dispute_resolved', to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_trip_settlements', to='fleet.fleetdriver')),
-                ('generated_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_settlements_generated', to=settings.AUTH_USER_MODEL)),
-                ('owner', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trip_settlements', to='fleet.markettruckowner')),
-                ('paid_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_settlements_paid', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_truck_settlements', to='tenants.tenant')),
-                ('trip', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='market_truck_settlement', to='fleet.fleettrip')),
-                ('truck', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='trip_settlements', to='fleet.markettruck')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_settlements_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'dispute_resolved_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_settlements_dispute_resolved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_trip_settlements',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'generated_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_settlements_generated',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'owner',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='trip_settlements',
+                        to='fleet.markettruckowner',
+                    ),
+                ),
+                (
+                    'paid_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_settlements_paid',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='market_truck_settlements',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='market_truck_settlement',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'truck',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='trip_settlements',
+                        to='fleet.markettruck',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='MarketTruckPayment',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('payment_type', models.CharField(choices=[('TRIP_SETTLEMENT', 'Trip Settlement'), ('ADVANCE_RECOVERY', 'Advance Recovery'), ('REIMBURSEMENT', 'Reimbursement'), ('OTHER', 'Other')], default='TRIP_SETTLEMENT', max_length=20)),
+                (
+                    'payment_type',
+                    models.CharField(
+                        choices=[
+                            ('TRIP_SETTLEMENT', 'Trip Settlement'),
+                            ('ADVANCE_RECOVERY', 'Advance Recovery'),
+                            ('REIMBURSEMENT', 'Reimbursement'),
+                            ('OTHER', 'Other'),
+                        ],
+                        default='TRIP_SETTLEMENT',
+                        max_length=20,
+                    ),
+                ),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('tds_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=14)),
                 ('net_amount', models.DecimalField(decimal_places=2, max_digits=18)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('PROCESSING', 'Processing'), ('COMPLETED', 'Completed'), ('FAILED', 'Failed'), ('REFUNDED', 'Refunded')], default='PENDING', max_length=16)),
-                ('payment_mode', models.CharField(choices=[('BANK', 'Bank Transfer'), ('UPI', 'UPI'), ('CHEQUE', 'Cheque'), ('CASH', 'Cash'), ('WALLET', 'Wallet')], default='BANK', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('PROCESSING', 'Processing'),
+                            ('COMPLETED', 'Completed'),
+                            ('FAILED', 'Failed'),
+                            ('REFUNDED', 'Refunded'),
+                        ],
+                        default='PENDING',
+                        max_length=16,
+                    ),
+                ),
+                (
+                    'payment_mode',
+                    models.CharField(
+                        choices=[
+                            ('BANK', 'Bank Transfer'),
+                            ('UPI', 'UPI'),
+                            ('CHEQUE', 'Cheque'),
+                            ('CASH', 'Cash'),
+                            ('WALLET', 'Wallet'),
+                        ],
+                        default='BANK',
+                        max_length=20,
+                    ),
+                ),
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
                 ('utr_number', models.CharField(blank=True, max_length=64)),
                 ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('advance', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='recovery_payments', to='fleet.markettruckadvance')),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_payments_created', to=settings.AUTH_USER_MODEL)),
-                ('owner', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='fleet.markettruckowner')),
-                ('paid_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='market_payments_made', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='market_truck_payments', to='tenants.tenant')),
-                ('settlement', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='payments', to='fleet.markettrucktripsettlement')),
+                (
+                    'advance',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='recovery_payments',
+                        to='fleet.markettruckadvance',
+                    ),
+                ),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_payments_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'owner',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='payments',
+                        to='fleet.markettruckowner',
+                    ),
+                ),
+                (
+                    'paid_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='market_payments_made',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='market_truck_payments',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'settlement',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='payments',
+                        to='fleet.markettrucktripsettlement',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -270,7 +705,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='markettruck',
-            constraint=models.UniqueConstraint(fields=('tenant', 'normalized_registration'), name='uniq_market_truck_registration'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'normalized_registration'), name='uniq_market_truck_registration'
+            ),
         ),
         migrations.AddIndex(
             model_name='markettrucktripsettlement',
@@ -278,7 +715,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='markettrucktripsettlement',
-            index=models.Index(fields=['tenant', 'truck', 'period_start', 'period_end'], name='fleet_marke_tenant__4005c5_idx'),
+            index=models.Index(
+                fields=['tenant', 'truck', 'period_start', 'period_end'], name='fleet_marke_tenant__4005c5_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='markettrucktripsettlement',
@@ -286,7 +725,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='markettrucktripsettlement',
-            constraint=models.UniqueConstraint(fields=('tenant', 'settlement_number'), name='uniq_market_truck_settlement_number'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'settlement_number'), name='uniq_market_truck_settlement_number'
+            ),
         ),
         migrations.AddIndex(
             model_name='markettruckpayment',

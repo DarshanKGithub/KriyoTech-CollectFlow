@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('settlements', '0001_initial'),
     ]
@@ -15,6 +14,8 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='importbatch',
             name='original_file',
-            field=models.FileField(storage=settlements.storage.FinancialSourceStorage(), upload_to=settlements.models.original_path),
+            field=models.FileField(
+                storage=settlements.storage.FinancialSourceStorage(), upload_to=settlements.models.original_path
+            ),
         ),
     ]

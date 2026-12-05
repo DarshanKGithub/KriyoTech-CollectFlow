@@ -85,11 +85,6 @@ output "s3_storage_bucket_arn" {
   value       = aws_s3_bucket.storage.arn
 }
 
-output "alb_arn" {
-  description = "ALB ARN"
-  value       = aws_lb.main.arn
-}
-
 output "backend_target_group_arn" {
   description = "Backend target group ARN"
   value       = aws_lb_target_group.backend.arn
@@ -110,11 +105,6 @@ output "ecs_task_role_name" {
   value       = aws_iam_role.ecs_task.name
 }
 
-output "s3_storage_bucket" {
-  description = "S3 storage bucket name"
-  value       = aws_s3_bucket.storage.bucket
-}
-
 output "terraform_state_bucket" {
   description = "Terraform state bucket"
   value       = aws_s3_bucket.terraform_state.bucket
@@ -123,16 +113,6 @@ output "terraform_state_bucket" {
 output "terraform_locks_table" {
   description = "Terraform locks DynamoDB table"
   value       = aws_dynamodb_table.terraform_locks.name
-}
-
-output "ecs_cluster_arn" {
-  description = "ECS cluster ARN"
-  value       = aws_ecs_cluster.main.arn
-}
-
-output "alb_arn" {
-  description = "ALB ARN"
-  value       = aws_lb.main.arn
 }
 
 output "backend_task_definition_arn" {

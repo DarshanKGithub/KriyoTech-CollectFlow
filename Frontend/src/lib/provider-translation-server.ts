@@ -1,5 +1,9 @@
 import path from "node:path";
-import { env, pipeline, type TranslationPipeline } from "@huggingface/transformers";
+import {
+  env,
+  pipeline,
+  type TranslationPipeline,
+} from "@huggingface/transformers";
 import { translateProviderText } from "./provider-message-text";
 import models from "./provider-models.json";
 import type { ProviderLanguage } from "./provider-translation";
@@ -26,12 +30,18 @@ function getTranslator(language: ProviderLanguage) {
   return pending;
 }
 
-export function translateProviderOnServer(language: ProviderLanguage, text: string, signal: AbortSignal) {
+export function translateProviderOnServer(
+  language: ProviderLanguage,
+  text: string,
+  signal: AbortSignal,
+) {
   const job = queue.then(() => {
     if (signal.aborted) return undefined;
-    return translateProviderText(text, language, async inputs => {
+    return translateProviderText(text, language, async (inputs) => {
       const model = await getTranslator(language);
-      return (await model(inputs, { max_new_tokens: 180, num_beams: 1 })).map(result => result.translation_text);
+      return (await model(inputs, { max_new_tokens: 180, num_beams: 1 })).map(
+        (result) => result.translation_text,
+      );
     });
   });
   queue = job.catch(() => {});

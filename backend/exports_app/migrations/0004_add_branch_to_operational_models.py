@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('exports_app', '0003_rename_exports_app_tenant__22e3a2_idx_exports_app_tenant__7ccf7a_idx_and_more'),
         ('tenants', '0006_productbrandprofile'),
@@ -17,12 +16,24 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='exportjob',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='export_jobs', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='export_jobs',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='tallyledgermapping',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='tally_ledger_mappings', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='tally_ledger_mappings',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='exportjob',

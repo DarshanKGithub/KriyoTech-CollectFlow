@@ -1,7 +1,14 @@
-import { providerMessageLimit, type ProviderLanguage } from "./provider-message-text";
+import {
+  providerMessageLimit,
+  type ProviderLanguage,
+} from "./provider-message-text";
 
 export type { ProviderLanguage } from "./provider-message-text";
-export type ProviderTranslationRequest = { id: number; language: ProviderLanguage; text: string };
+export type ProviderTranslationRequest = {
+  id: number;
+  language: ProviderLanguage;
+  text: string;
+};
 export type ProviderTranslationResponse = { id: number; translated?: string };
 
 const cache = new Map<string, string>();
@@ -20,10 +27,16 @@ function resetWorker() {
 
 function getWorker() {
   if (worker) return worker;
-  const instance = new Worker(new URL("./provider-translation.worker.ts", import.meta.url), { type: "module" });
-  instance.addEventListener("message", (event: MessageEvent<ProviderTranslationResponse>) => {
-    requests.get(event.data.id)?.(event.data.translated);
-  });
+  const instance = new Worker(
+    new URL("./provider-translation.worker.ts", import.meta.url),
+    { type: "module" },
+  );
+  instance.addEventListener(
+    "message",
+    (event: MessageEvent<ProviderTranslationResponse>) => {
+      requests.get(event.data.id)?.(event.data.translated);
+    },
+  );
   instance.addEventListener("error", () => {
     if (worker === instance) resetWorker();
   });
@@ -35,9 +48,14 @@ function getWorker() {
 }
 
 function translateInBrowser(language: ProviderLanguage, text: string) {
-  if (typeof Worker === "undefined" || requests.size >= 64 || Date.now() < retryAfter) return Promise.resolve(undefined);
+  if (
+    typeof Worker === "undefined" ||
+    requests.size >= 64 ||
+    Date.now() < retryAfter
+  )
+    return Promise.resolve(undefined);
 
-  return new Promise<string | undefined>(resolve => {
+  return new Promise<string | undefined>((resolve) => {
     const id = ++nextId;
     const complete = (translation?: string) => {
       clearTimeout(timer);
@@ -47,14 +65,22 @@ function translateInBrowser(language: ProviderLanguage, text: string) {
     const timer = setTimeout(resetWorker, 90_000);
     requests.set(id, complete);
     try {
-      getWorker().postMessage({ id, language, text } satisfies ProviderTranslationRequest);
+      getWorker().postMessage({
+        id,
+        language,
+        text,
+      } satisfies ProviderTranslationRequest);
     } catch {
       resetWorker();
     }
   });
 }
 
-async function translateViaAppServer(language: ProviderLanguage, text: string, controller: AbortController) {
+async function translateViaAppServer(
+  language: ProviderLanguage,
+  text: string,
+  controller: AbortController,
+) {
   const timeout = setTimeout(() => controller.abort(), 15_000);
   try {
     const response = await fetch("/api/provider-translation", {
@@ -65,8 +91,10 @@ async function translateViaAppServer(language: ProviderLanguage, text: string, c
       cache: "no-store",
     });
     if (!response.ok) return undefined;
-    const result = await response.json() as { translated?: unknown };
-    return typeof result.translated === "string" && result.translated.trim() ? result.translated : undefined;
+    const result = (await response.json()) as { translated?: unknown };
+    return typeof result.translated === "string" && result.translated.trim()
+      ? result.translated
+      : undefined;
   } catch {
     return undefined;
   } finally {
@@ -76,20 +104,23 @@ async function translateViaAppServer(language: ProviderLanguage, text: string, c
 
 async function translateWithFallback(language: ProviderLanguage, text: string) {
   const browser = translateInBrowser(language, text);
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return browser;
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return browser;
   const controller = new AbortController();
   let cancelGracePeriod = () => {};
-  const gracePeriod = new Promise<undefined>(resolve => {
+  const gracePeriod = new Promise<undefined>((resolve) => {
     const timer = setTimeout(resolve, 3_000);
     cancelGracePeriod = () => clearTimeout(timer);
   });
   // A failed or stalled browser download should not hold up the packaged server model.
-  const server = Promise.race([browser, gracePeriod])
-    .then(translation => translation ?? translateViaAppServer(language, text, controller));
+  const server = Promise.race([browser, gracePeriod]).then(
+    (translation) =>
+      translation ?? translateViaAppServer(language, text, controller),
+  );
   try {
     return await Promise.race([
-      browser.then(translation => translation ?? server),
-      server.then(translation => translation ?? browser),
+      browser.then((translation) => translation ?? server),
+      server.then((translation) => translation ?? browser),
     ]);
   } finally {
     cancelGracePeriod();
@@ -97,8 +128,15 @@ async function translateWithFallback(language: ProviderLanguage, text: string) {
   }
 }
 
-export function translateProviderMessage(language: ProviderLanguage, text: string): Promise<string | undefined> {
-  if (!/[a-z]{2}/i.test(text) || text.length > providerMessageLimit || /[\u0900-\u097f]/u.test(text)) {
+export function translateProviderMessage(
+  language: ProviderLanguage,
+  text: string,
+): Promise<string | undefined> {
+  if (
+    !/[a-z]{2}/i.test(text) ||
+    text.length > providerMessageLimit ||
+    /[\u0900-\u097f]/u.test(text)
+  ) {
     return Promise.resolve(undefined);
   }
   const key = JSON.stringify([language, text]);
@@ -108,15 +146,16 @@ export function translateProviderMessage(language: ProviderLanguage, text: strin
   if (active) return active;
   if (pending.size >= 64) return Promise.resolve(undefined);
 
-  const result = translateWithFallback(language, text).then(translation => {
-    if (translation) {
-      const oldest = cache.keys().next().value;
-      if (cache.size >= 256 && oldest !== undefined) cache.delete(oldest);
-      cache.set(key, translation);
-    }
-    return translation;
-  }).finally(() => pending.delete(key));
+  const result = translateWithFallback(language, text)
+    .then((translation) => {
+      if (translation) {
+        const oldest = cache.keys().next().value;
+        if (cache.size >= 256 && oldest !== undefined) cache.delete(oldest);
+        cache.set(key, translation);
+      }
+      return translation;
+    })
+    .finally(() => pending.delete(key));
   pending.set(key, result);
   return result;
 }
-

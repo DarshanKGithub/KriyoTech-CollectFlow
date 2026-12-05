@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0055_detentionrule_detentionclaim_detentiondebitnote_and_more'),
@@ -20,7 +19,16 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='fleetfollowup',
             name='status',
-            field=models.CharField(choices=[('OPEN', 'Open'), ('IN_PROGRESS', 'In Progress'), ('RESOLVED', 'Resolved'), ('WAIVED', 'Waived')], default='OPEN', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('OPEN', 'Open'),
+                    ('IN_PROGRESS', 'In Progress'),
+                    ('RESOLVED', 'Resolved'),
+                    ('WAIVED', 'Waived'),
+                ],
+                default='OPEN',
+                max_length=16,
+            ),
         ),
         migrations.CreateModel(
             name='FuelIndentRequest',
@@ -28,19 +36,58 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('indent_number', models.CharField(max_length=32)),
                 ('requested_quantity_litres', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('fuel_type', models.CharField(choices=[('DIESEL', 'Diesel'), ('PETROL', 'Petrol'), ('CNG', 'CNG'), ('EV_CHARGE', 'EV Charging')], default='DIESEL', max_length=12)),
+                (
+                    'fuel_type',
+                    models.CharField(
+                        choices=[
+                            ('DIESEL', 'Diesel'),
+                            ('PETROL', 'Petrol'),
+                            ('CNG', 'CNG'),
+                            ('EV_CHARGE', 'EV Charging'),
+                        ],
+                        default='DIESEL',
+                        max_length=12,
+                    ),
+                ),
                 ('estimated_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('current_odometer_km', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
-                ('expected_efficiency_kmpl', models.DecimalField(blank=True, decimal_places=2, max_digits=7, null=True)),
+                (
+                    'expected_efficiency_kmpl',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=7, null=True),
+                ),
                 ('preferred_station', models.CharField(blank=True, max_length=180)),
                 ('location_latitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
                 ('location_longitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True)),
-                ('urgency', models.CharField(choices=[('LOW', 'Low'), ('NORMAL', 'Normal'), ('HIGH', 'High'), ('EMERGENCY', 'Emergency')], default='NORMAL', max_length=12)),
+                (
+                    'urgency',
+                    models.CharField(
+                        choices=[('LOW', 'Low'), ('NORMAL', 'Normal'), ('HIGH', 'High'), ('EMERGENCY', 'Emergency')],
+                        default='NORMAL',
+                        max_length=12,
+                    ),
+                ),
                 ('notes', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('DRAFT', 'Draft'), ('PENDING', 'Pending Approval'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected'), ('FULFILLED', 'Fulfilled'), ('CANCELLED', 'Cancelled')], default='DRAFT', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('DRAFT', 'Draft'),
+                            ('PENDING', 'Pending Approval'),
+                            ('APPROVED', 'Approved'),
+                            ('REJECTED', 'Rejected'),
+                            ('FULFILLED', 'Fulfilled'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='DRAFT',
+                        max_length=16,
+                    ),
+                ),
                 ('requested_at', models.DateTimeField(auto_now_add=True)),
                 ('approved_at', models.DateTimeField(blank=True, null=True)),
-                ('approved_quantity_litres', models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True)),
+                (
+                    'approved_quantity_litres',
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True),
+                ),
                 ('approved_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('rejection_reason', models.TextField(blank=True)),
                 ('fulfilled_at', models.DateTimeField(blank=True, null=True)),
@@ -50,14 +97,79 @@ class Migration(migrations.Migration):
                 ('station_receipt_number', models.CharField(blank=True, max_length=80)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_indents_approved', to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fuel_indent_requests', to='fleet.fleetdriver')),
-                ('fulfilled_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_indents_fulfilled', to=settings.AUTH_USER_MODEL)),
-                ('receipt_document', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_indent_receipts', to='documents.document')),
-                ('requested_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_indents_requested', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fuel_indent_requests', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_indent_requests', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fuel_indent_requests', to='fleet.fleetvehicle')),
+                (
+                    'approved_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_indents_approved',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fuel_indent_requests',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'fulfilled_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_indents_fulfilled',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'receipt_document',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_indent_receipts',
+                        to='documents.document',
+                    ),
+                ),
+                (
+                    'requested_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_indents_requested',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fuel_indent_requests',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_indent_requests',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fuel_indent_requests',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -82,24 +194,83 @@ class Migration(migrations.Migration):
                 ('transaction_datetime', models.DateTimeField()),
                 ('vehicle_odometer_km', models.DecimalField(blank=True, decimal_places=2, max_digits=14, null=True)),
                 ('vehicle_registration', models.CharField(blank=True, max_length=24)),
-                ('match_status', models.CharField(choices=[('MATCHED', 'Matched to Indent'), ('UNMATCHED', 'Unmatched'), ('IGNORED', 'Ignored'), ('DISPUTED', 'Disputed')], default='UNMATCHED', max_length=12)),
+                (
+                    'match_status',
+                    models.CharField(
+                        choices=[
+                            ('MATCHED', 'Matched to Indent'),
+                            ('UNMATCHED', 'Unmatched'),
+                            ('IGNORED', 'Ignored'),
+                            ('DISPUTED', 'Disputed'),
+                        ],
+                        default='UNMATCHED',
+                        max_length=12,
+                    ),
+                ),
                 ('matched_at', models.DateTimeField(blank=True, null=True)),
                 ('raw_payload', models.JSONField(blank=True, default=dict)),
                 ('imported_batch_id', models.UUIDField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_card_transactions', to='fleet.fleetdriver')),
-                ('matched_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_card_matches', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_fuel_card_transactions', to='tenants.tenant')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fuel_card_transactions', to='fleet.fleetvehicle')),
-                ('indent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='card_transactions', to='fleet.fuelindentrequest')),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_card_transactions',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'matched_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_card_matches',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_fuel_card_transactions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fuel_card_transactions',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
+                (
+                    'indent',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='card_transactions',
+                        to='fleet.fuelindentrequest',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FuelWallet',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('wallet_type', models.CharField(choices=[('VEHICLE', 'Vehicle Wallet'), ('DRIVER', 'Driver Wallet'), ('FLEET', 'Fleet Wallet')], default='VEHICLE', max_length=12)),
+                (
+                    'wallet_type',
+                    models.CharField(
+                        choices=[('VEHICLE', 'Vehicle Wallet'), ('DRIVER', 'Driver Wallet'), ('FLEET', 'Fleet Wallet')],
+                        default='VEHICLE',
+                        max_length=12,
+                    ),
+                ),
                 ('wallet_name', models.CharField(max_length=120)),
                 ('balance', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=18)),
                 ('currency', models.CharField(default='INR', max_length=3)),
@@ -108,18 +279,73 @@ class Migration(migrations.Migration):
                 ('last_transaction_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_wallets_created', to=settings.AUTH_USER_MODEL)),
-                ('driver', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='fuel_wallet', to='fleet.fleetdriver')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fuel_wallets', to='tenants.tenant')),
-                ('vehicle', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='fuel_wallet', to='fleet.fleetvehicle')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_wallets_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'driver',
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fuel_wallet',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='fuel_wallets', to='tenants.tenant'
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fuel_wallet',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
             name='FuelWalletTransaction',
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('transaction_type', models.CharField(choices=[('CREDIT', 'Credit (Top-up)'), ('DEBIT', 'Debit (Fuel Purchase)'), ('REFUND', 'Refund'), ('ADJUSTMENT', 'Manual Adjustment'), ('TRANSFER', 'Transfer between wallets')], max_length=12)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('COMPLETED', 'Completed'), ('FAILED', 'Failed'), ('REVERSED', 'Reversed')], default='PENDING', max_length=12)),
+                (
+                    'transaction_type',
+                    models.CharField(
+                        choices=[
+                            ('CREDIT', 'Credit (Top-up)'),
+                            ('DEBIT', 'Debit (Fuel Purchase)'),
+                            ('REFUND', 'Refund'),
+                            ('ADJUSTMENT', 'Manual Adjustment'),
+                            ('TRANSFER', 'Transfer between wallets'),
+                        ],
+                        max_length=12,
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PENDING', 'Pending'),
+                            ('COMPLETED', 'Completed'),
+                            ('FAILED', 'Failed'),
+                            ('REVERSED', 'Reversed'),
+                        ],
+                        default='PENDING',
+                        max_length=12,
+                    ),
+                ),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('balance_before', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('balance_after', models.DecimalField(decimal_places=2, max_digits=18)),
@@ -131,10 +357,39 @@ class Migration(migrations.Migration):
                 ('metadata', models.JSONField(blank=True, default=dict)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('fuel_card_transaction', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='wallet_transactions', to='fleet.fleetfuelcardtransaction')),
-                ('processed_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fuel_wallet_transactions_processed', to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fuel_wallet_transactions', to='tenants.tenant')),
-                ('wallet', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transactions', to='fleet.fuelwallet')),
+                (
+                    'fuel_card_transaction',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='wallet_transactions',
+                        to='fleet.fleetfuelcardtransaction',
+                    ),
+                ),
+                (
+                    'processed_by',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fuel_wallet_transactions_processed',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fuel_wallet_transactions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'wallet',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='transactions', to='fleet.fuelwallet'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -151,18 +406,69 @@ class Migration(migrations.Migration):
                 ('exit_lane', models.CharField(blank=True, max_length=40)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('vehicle_class', models.CharField(blank=True, max_length=20)),
-                ('match_status', models.CharField(choices=[('MATCHED', 'Matched to Trip'), ('UNMATCHED', 'Unmatched'), ('IGNORED', 'Ignored'), ('DISPUTED', 'Disputed')], default='UNMATCHED', max_length=16)),
+                (
+                    'match_status',
+                    models.CharField(
+                        choices=[
+                            ('MATCHED', 'Matched to Trip'),
+                            ('UNMATCHED', 'Unmatched'),
+                            ('IGNORED', 'Ignored'),
+                            ('DISPUTED', 'Disputed'),
+                        ],
+                        default='UNMATCHED',
+                        max_length=16,
+                    ),
+                ),
                 ('raw_payload', models.JSONField(blank=True, default=dict)),
                 ('imported_batch_id', models.UUIDField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('expense_line', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fastag_transactions', to='fleet.tripexpenseline')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_fastag_transactions', to='tenants.tenant')),
-                ('trip', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='fastag_transactions', to='fleet.fleettrip')),
-                ('vehicle', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='fastag_transactions', to='fleet.fleetvehicle')),
+                (
+                    'expense_line',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fastag_transactions',
+                        to='fleet.tripexpenseline',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_fastag_transactions',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'trip',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='fastag_transactions',
+                        to='fleet.fleettrip',
+                    ),
+                ),
+                (
+                    'vehicle',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='fastag_transactions',
+                        to='fleet.fleetvehicle',
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'vehicle', 'transaction_datetime'], name='fleet_fleet_tenant__81eb1f_idx'), models.Index(fields=['tenant', 'match_status'], name='fleet_fleet_tenant__b4a20d_idx')],
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'transaction_id'), name='uniq_fleet_fastag_tx_id')],
+                'indexes': [
+                    models.Index(
+                        fields=['tenant', 'vehicle', 'transaction_datetime'], name='fleet_fleet_tenant__81eb1f_idx'
+                    ),
+                    models.Index(fields=['tenant', 'match_status'], name='fleet_fleet_tenant__b4a20d_idx'),
+                ],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'transaction_id'), name='uniq_fleet_fastag_tx_id')
+                ],
             },
         ),
         migrations.AddIndex(
@@ -183,7 +489,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetfuelcardtransaction',
-            index=models.Index(fields=['tenant', 'vehicle', 'transaction_datetime'], name='fleet_fleet_tenant__f0e124_idx'),
+            index=models.Index(
+                fields=['tenant', 'vehicle', 'transaction_datetime'], name='fleet_fleet_tenant__f0e124_idx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetfuelcardtransaction',
@@ -191,11 +499,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fleetfuelcardtransaction',
-            index=models.Index(fields=['tenant', 'card_provider', 'transaction_datetime'], name='fleet_fleet_tenant__35d99e_idx'),
+            index=models.Index(
+                fields=['tenant', 'card_provider', 'transaction_datetime'], name='fleet_fleet_tenant__35d99e_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='fleetfuelcardtransaction',
-            constraint=models.UniqueConstraint(fields=('tenant', 'card_provider', 'transaction_id'), name='uniq_fleet_fuel_card_tx'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'card_provider', 'transaction_id'), name='uniq_fleet_fuel_card_tx'
+            ),
         ),
         migrations.AddIndex(
             model_name='fuelwallet',
@@ -215,10 +527,16 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name='fuelwallettransaction',
-            index=models.Index(fields=['tenant', 'reference_type', 'reference_id'], name='fleet_fuelw_tenant__2e4c5a_idx'),
+            index=models.Index(
+                fields=['tenant', 'reference_type', 'reference_id'], name='fleet_fuelw_tenant__2e4c5a_idx'
+            ),
         ),
         migrations.AddConstraint(
             model_name='fuelwallettransaction',
-            constraint=models.UniqueConstraint(condition=models.Q(('idempotency_key__isnull', False)), fields=('tenant', 'idempotency_key'), name='uniq_fuel_wallet_tx_idempotency'),
+            constraint=models.UniqueConstraint(
+                condition=models.Q(('idempotency_key__isnull', False)),
+                fields=('tenant', 'idempotency_key'),
+                name='uniq_fuel_wallet_tx_idempotency',
+            ),
         ),
     ]

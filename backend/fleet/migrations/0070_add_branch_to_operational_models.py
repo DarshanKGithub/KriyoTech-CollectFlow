@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet', '0069_evbatteryhealthlog_evchargingcost_evchargingsession_and_more'),
@@ -18,47 +17,101 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='customerscorecard',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='customer_scorecards', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='customer_scorecards',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='dockappointment',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='dock_appointments', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='dock_appointments',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetcustomer',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_customers', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_customers',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetdock',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_docks', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_docks',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetdriver',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_drivers', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_drivers',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetmaintenancerecord',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_maintenance_records', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_maintenance_records',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetmaintenanceworkorder',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='maintenance_work_orders', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='maintenance_work_orders',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicle',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_vehicles', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_vehicles',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddField(
             model_name='fleetvehicledocument',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='fleet_vehicle_documents', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='fleet_vehicle_documents',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='dockappointment',

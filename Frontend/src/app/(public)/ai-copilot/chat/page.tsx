@@ -11,10 +11,18 @@ export default function AssistantChatPage() {
   const { t } = useLanguage();
 
   if (!access) return null;
-  return <main className="min-w-0 flex-1 bg-[#edf3ee] px-2 py-3 sm:px-6 sm:py-5 lg:px-8">
-    {canUseChatbot(access) ? <AssistantChat /> : <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-2xl font-semibold">{t("AI Assistant Chatbot")}</h1>
-      <ChatbotUnavailable />
-    </div>}
-  </main>;
+  return (
+    <main className="min-w-0 flex-1 bg-[#edf3ee] px-2 py-3 sm:px-6 sm:py-5 lg:px-8">
+      {canUseChatbot(access) ? (
+        <AssistantChat />
+      ) : (
+        <div className="mx-auto max-w-4xl space-y-4">
+          <h1 className="text-2xl font-semibold">
+            {t("AI Assistant Chatbot")}
+          </h1>
+          <ChatbotUnavailable />
+        </div>
+      )}
+    </main>
+  );
 }

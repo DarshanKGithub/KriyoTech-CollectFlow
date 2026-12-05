@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -25,7 +24,12 @@ class Migration(migrations.Migration):
                 ('filename', models.CharField(max_length=255)),
                 ('content_hash', models.CharField(max_length=64)),
                 ('imported_at', models.DateTimeField(auto_now_add=True)),
-                ('imported_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'imported_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),
@@ -38,12 +42,42 @@ class Migration(migrations.Migration):
                 ('reference', models.CharField(blank=True, max_length=120)),
                 ('amount', models.DecimalField(decimal_places=2, max_digits=18)),
                 ('fingerprint', models.CharField(max_length=64)),
-                ('status', models.CharField(choices=[('UNMATCHED', 'Unmatched'), ('MATCHED', 'Matched'), ('RECONCILED', 'Reconciled'), ('DUPLICATE', 'Duplicate')], db_index=True, default='UNMATCHED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('UNMATCHED', 'Unmatched'),
+                            ('MATCHED', 'Matched'),
+                            ('RECONCILED', 'Reconciled'),
+                            ('DUPLICATE', 'Duplicate'),
+                        ],
+                        db_index=True,
+                        default='UNMATCHED',
+                        max_length=12,
+                    ),
+                ),
                 ('reconciled_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('payment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='payments.payment')),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('statement', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transactions', to='phase3.bankstatement')),
+                (
+                    'payment',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='payments.payment'
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'statement',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='transactions',
+                        to='phase3.bankstatement',
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),
@@ -52,7 +86,19 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('gstin_valid_format', models.BooleanField(blank=True, null=True)),
-                ('gst_registration_status', models.CharField(choices=[('NOT_CHECKED', 'Not checked'), ('ACTIVE_CONFIRMED', 'Active confirmed by reviewer'), ('INACTIVE_CONFIRMED', 'Inactive confirmed by reviewer'), ('UNKNOWN', 'Unknown')], default='NOT_CHECKED', max_length=24)),
+                (
+                    'gst_registration_status',
+                    models.CharField(
+                        choices=[
+                            ('NOT_CHECKED', 'Not checked'),
+                            ('ACTIVE_CONFIRMED', 'Active confirmed by reviewer'),
+                            ('INACTIVE_CONFIRMED', 'Inactive confirmed by reviewer'),
+                            ('UNKNOWN', 'Unknown'),
+                        ],
+                        default='NOT_CHECKED',
+                        max_length=24,
+                    ),
+                ),
                 ('itc_eligible', models.BooleanField(blank=True, null=True)),
                 ('itc_block_reason', models.TextField(blank=True)),
                 ('einvoice_irn', models.CharField(blank=True, max_length=100)),
@@ -62,8 +108,18 @@ class Migration(migrations.Migration):
                 ('review_note', models.TextField(blank=True)),
                 ('reviewed_at', models.DateTimeField(blank=True, null=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('invoice', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tax_reviews', to='invoices.invoice')),
-                ('reviewed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    'invoice',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='tax_reviews', to='invoices.invoice'
+                    ),
+                ),
+                (
+                    'reviewed_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),

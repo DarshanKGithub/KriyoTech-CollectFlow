@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0002_rename_fleet_driver_tenant__c6fd80_idx_fleet_fleet_tenant__c21651_idx_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -19,7 +18,18 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='fleettrip',
             name='status',
-            field=models.CharField(choices=[('DRAFT', 'Draft'), ('IN_PROGRESS', 'In progress'), ('COMPLETED', 'Completed'), ('SUBMITTED', 'Submitted'), ('APPROVED', 'Approved'), ('REJECTED', 'Rejected')], default='DRAFT', max_length=16),
+            field=models.CharField(
+                choices=[
+                    ('DRAFT', 'Draft'),
+                    ('IN_PROGRESS', 'In progress'),
+                    ('COMPLETED', 'Completed'),
+                    ('SUBMITTED', 'Submitted'),
+                    ('APPROVED', 'Approved'),
+                    ('REJECTED', 'Rejected'),
+                ],
+                default='DRAFT',
+                max_length=16,
+            ),
         ),
         migrations.CreateModel(
             name='DriverSalaryRecord',
@@ -30,9 +40,28 @@ class Migration(migrations.Migration):
                 ('notes', models.CharField(blank=True, max_length=240)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('driver', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='salary_records', to='fleet.fleetdriver')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_salaries', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'driver',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='salary_records',
+                        to='fleet.fleetdriver',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_salaries',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -44,9 +73,28 @@ class Migration(migrations.Migration):
                 ('payment_reference', models.CharField(blank=True, max_length=120)),
                 ('notes', models.CharField(blank=True, max_length=240)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_driver_salary_payments', to='tenants.tenant')),
-                ('salary_record', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='fleet.driversalaryrecord')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='fleet_driver_salary_payments',
+                        to='tenants.tenant',
+                    ),
+                ),
+                (
+                    'salary_record',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='payments',
+                        to='fleet.driversalaryrecord',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(
@@ -55,7 +103,9 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='driversalaryrecord',
-            constraint=models.UniqueConstraint(fields=('tenant', 'driver', 'period_start'), name='uniq_fleet_driver_salary_period'),
+            constraint=models.UniqueConstraint(
+                fields=('tenant', 'driver', 'period_start'), name='uniq_fleet_driver_salary_period'
+            ),
         ),
         migrations.AddIndex(
             model_name='driversalarypayment',

@@ -29,15 +29,15 @@ export interface VehicleLocation extends GPSLocation {
   currentTripId?: string;
 }
 
-export type VehicleStatus = 
-  | 'in_transit'
-  | 'available'
-  | 'loading'
-  | 'unloading'
-  | 'breakdown'
-  | 'maintenance'
-  | 'idle'
-  | 'offline';
+export type VehicleStatus =
+  | "in_transit"
+  | "available"
+  | "loading"
+  | "unloading"
+  | "breakdown"
+  | "maintenance"
+  | "idle"
+  | "offline";
 
 export interface Shipment {
   id: string;
@@ -48,7 +48,7 @@ export interface Shipment {
   weight: number; // kg
   volume: number; // cubic meters
   status: ShipmentStatus;
-  priority: 'low' | 'normal' | 'high' | 'critical';
+  priority: "low" | "normal" | "high" | "critical";
   vehicleId?: string;
   vehicleReg?: string;
   driverId?: string;
@@ -72,17 +72,17 @@ export interface LocationPoint {
   geofenceId?: string;
 }
 
-export type ShipmentStatus = 
-  | 'pending'
-  | 'assigned'
-  | 'picked_up'
-  | 'in_transit'
-  | 'at_destination'
-  | 'delivered'
-  | 'delayed'
-  | 'at_risk'
-  | 'exception'
-  | 'cancelled';
+export type ShipmentStatus =
+  | "pending"
+  | "assigned"
+  | "picked_up"
+  | "in_transit"
+  | "at_destination"
+  | "delivered"
+  | "delayed"
+  | "at_risk"
+  | "exception"
+  | "cancelled";
 
 // ============================================
 // EXCEPTION MANAGEMENT
@@ -96,7 +96,7 @@ export interface ShipmentException {
   title: string;
   description: string;
   detectedAt: string;
-  detectedBy: 'system' | 'driver' | 'dispatcher' | 'customer' | 'manual';
+  detectedBy: "system" | "driver" | "dispatcher" | "customer" | "manual";
   status: ExceptionStatus;
   acknowledgedAt?: string;
   acknowledgedBy?: string;
@@ -110,29 +110,24 @@ export interface ShipmentException {
   metadata?: Record<string, any>;
 }
 
-export type ExceptionType = 
-  | 'delay'
-  | 'breakdown'
-  | 'route_deviation'
-  | 'geofence_breach'
-  | 'detention'
-  | 'temperature_excursion'
-  | 'driver_issue'
-  | 'document_missing'
-  | 'customer_unavailable'
-  | 'weather'
-  | 'traffic'
-  | 'other';
+export type ExceptionType =
+  | "delay"
+  | "breakdown"
+  | "route_deviation"
+  | "geofence_breach"
+  | "detention"
+  | "temperature_excursion"
+  | "driver_issue"
+  | "document_missing"
+  | "customer_unavailable"
+  | "weather"
+  | "traffic"
+  | "other";
 
-export type ExceptionSeverity = 'critical' | 'warning' | 'info';
+export type ExceptionSeverity = "critical" | "warning" | "info";
 
-export type ExceptionStatus = 
-  | 'open'
-  | 'acknowledged'
-  | 'in_progress'
-  | 'resolved'
-  | 'escalated'
-  | 'closed';
+export type ExceptionStatus =
+  "open" | "acknowledged" | "in_progress" | "resolved" | "escalated" | "closed";
 
 // ============================================
 // ALERT MANAGEMENT
@@ -156,37 +151,38 @@ export interface Alert {
   actions?: AlertAction[];
 }
 
-export type AlertType = 
-  | 'vehicle_offline'
-  | 'vehicle_speeding'
-  | 'vehicle_idle_excessive'
-  | 'geofence_entry'
-  | 'geofence_exit'
-  | 'shipment_delayed'
-  | 'shipment_at_risk'
-  | 'delivery_overdue'
-  | 'pickup_overdue'
-  | 'driver_hours_violation'
-  | 'driver_unassigned'
-  | 'maintenance_due'
-  | 'insurance_expiring'
-  | 'permit_expiring'
-  | 'fuel_low'
-  | 'temperature_out_of_range'
-  | 'detention_excessive'
-  | 'route_deviation'
-  | 'breakdown_reported'
-  | 'pod_pending'
-  | 'custom';
+export type AlertType =
+  | "vehicle_offline"
+  | "vehicle_speeding"
+  | "vehicle_idle_excessive"
+  | "geofence_entry"
+  | "geofence_exit"
+  | "shipment_delayed"
+  | "shipment_at_risk"
+  | "delivery_overdue"
+  | "pickup_overdue"
+  | "driver_hours_violation"
+  | "driver_unassigned"
+  | "maintenance_due"
+  | "insurance_expiring"
+  | "permit_expiring"
+  | "fuel_low"
+  | "temperature_out_of_range"
+  | "detention_excessive"
+  | "route_deviation"
+  | "breakdown_reported"
+  | "pod_pending"
+  | "custom";
 
-export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low';
+export type AlertSeverity = "critical" | "high" | "medium" | "low";
 
-export type AlertSource = 'vehicle' | 'shipment' | 'driver' | 'warehouse' | 'system' | 'external';
+export type AlertSource =
+  "vehicle" | "shipment" | "driver" | "warehouse" | "system" | "external";
 
 export interface AlertAction {
   id: string;
   label: string;
-  type: 'navigate' | 'api_call' | 'dismiss' | 'escalate' | 'assign';
+  type: "navigate" | "api_call" | "dismiss" | "escalate" | "assign";
   payload?: Record<string, any>;
 }
 
@@ -218,29 +214,29 @@ export interface ActionItem {
   metadata?: Record<string, any>;
 }
 
-export type ActionType = 
-  | 'dispatch_replacement_vehicle'
-  | 'arrange_roadside_assistance'
-  | 'contact_driver'
-  | 'contact_customer'
-  | 'reroute_vehicle'
-  | 'reschedule_delivery'
-  | 'escalate_to_manager'
-  | 'file_insurance_claim'
-  | 'schedule_maintenance'
-  | 'verify_pod'
-  | 'update_eta'
-  | 'custom';
+export type ActionType =
+  | "dispatch_replacement_vehicle"
+  | "arrange_roadside_assistance"
+  | "contact_driver"
+  | "contact_customer"
+  | "reroute_vehicle"
+  | "reschedule_delivery"
+  | "escalate_to_manager"
+  | "file_insurance_claim"
+  | "schedule_maintenance"
+  | "verify_pod"
+  | "update_eta"
+  | "custom";
 
-export type ActionPriority = 'urgent' | 'high' | 'normal' | 'low';
+export type ActionPriority = "urgent" | "high" | "normal" | "low";
 
-export type ActionStatus = 
-  | 'pending'
-  | 'assigned'
-  | 'in_progress'
-  | 'completed'
-  | 'cancelled'
-  | 'overdue';
+export type ActionStatus =
+  | "pending"
+  | "assigned"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "overdue";
 
 export interface ActionStep {
   id: string;
@@ -248,8 +244,8 @@ export interface ActionStep {
   sequence: number;
   title: string;
   description: string;
-  type: 'manual' | 'automated' | 'approval' | 'notification';
-  status: 'pending' | 'in_progress' | 'completed' | 'skipped' | 'failed';
+  type: "manual" | "automated" | "approval" | "notification";
+  status: "pending" | "in_progress" | "completed" | "skipped" | "failed";
   assignedTo?: string;
   completedAt?: string;
   completedBy?: string;
@@ -274,18 +270,18 @@ export interface Geofence {
   updatedAt: string;
 }
 
-export type GeofenceType = 
-  | 'warehouse'
-  | 'customer_site'
-  | 'fuel_station'
-  | 'rest_area'
-  | 'toll_plaza'
-  | 'border_checkpoint'
-  | 'service_center'
-  | 'custom';
+export type GeofenceType =
+  | "warehouse"
+  | "customer_site"
+  | "fuel_station"
+  | "rest_area"
+  | "toll_plaza"
+  | "border_checkpoint"
+  | "service_center"
+  | "custom";
 
 export interface GeofenceGeometry {
-  type: 'Point' | 'Polygon' | 'Circle';
+  type: "Point" | "Polygon" | "Circle";
   coordinates: number[][] | number[]; // [lng, lat] for Point, [[lng, lat], ...] for Polygon, [lng, lat, radius] for Circle
 }
 
@@ -296,7 +292,7 @@ export interface GeofenceEvent {
   vehicleId: string;
   vehicleReg: string;
   driverId?: string;
-  eventType: 'entry' | 'exit' | 'dwell';
+  eventType: "entry" | "exit" | "dwell";
   timestamp: string;
   location: GPSLocation;
   dwellDuration?: number; // seconds, for dwell events
@@ -314,7 +310,7 @@ export interface DetentionEvent {
   driverName?: string;
   locationId: string;
   locationName: string;
-  locationType: 'warehouse' | 'customer_site' | 'port' | 'terminal' | 'other';
+  locationType: "warehouse" | "customer_site" | "port" | "terminal" | "other";
   startTime: string;
   endTime?: string;
   durationMinutes: number;
@@ -322,7 +318,7 @@ export interface DetentionEvent {
   chargeableMinutes: number;
   detentionRate?: number; // per hour
   estimatedCharge?: number;
-  status: 'active' | 'completed' | 'disputed';
+  status: "active" | "completed" | "disputed";
   metadata?: Record<string, any>;
 }
 
@@ -339,7 +335,7 @@ export interface RouteDeviation {
   actualRoute: RoutePoint[];
   deviationPoint: RoutePoint;
   deviationDistance: number; // meters
-  deviationType: 'minor' | 'major' | 'unauthorized';
+  deviationType: "minor" | "major" | "unauthorized";
   detectedAt: string;
   reason?: string;
   acknowledgedAt?: string;
@@ -432,7 +428,7 @@ export interface Prediction {
   id: string;
   type: PredictionType;
   targetId: string; // vehicleId, shipmentId, driverId
-  targetType: 'vehicle' | 'shipment' | 'driver' | 'route';
+  targetType: "vehicle" | "shipment" | "driver" | "route";
   prediction: string;
   confidence: number; // 0-1
   predictedAt: string;
@@ -442,22 +438,22 @@ export interface Prediction {
   metadata?: Record<string, any>;
 }
 
-export type PredictionType = 
-  | 'delay_risk'
-  | 'breakdown_risk'
-  | 'maintenance_due'
-  | 'fuel_shortage'
-  | 'driver_fatigue'
-  | 'route_congestion'
-  | 'weather_impact'
-  | 'capacity_shortage'
-  | 'cost_overrun'
-  | 'sla_breach';
+export type PredictionType =
+  | "delay_risk"
+  | "breakdown_risk"
+  | "maintenance_due"
+  | "fuel_shortage"
+  | "driver_fatigue"
+  | "route_congestion"
+  | "weather_impact"
+  | "capacity_shortage"
+  | "cost_overrun"
+  | "sla_breach";
 
 export interface PredictionFactor {
   name: string;
   value: string | number;
-  impact: 'high' | 'medium' | 'low';
+  impact: "high" | "medium" | "low";
   description: string;
 }
 

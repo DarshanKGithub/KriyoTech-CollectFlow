@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -21,7 +20,19 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('operation', models.CharField(max_length=40)),
-                ('status', models.CharField(choices=[('PREVIEW', 'Preview'), ('COMMITTED', 'Committed'), ('COMPLETED', 'Completed'), ('FAILED', 'Failed')], default='PREVIEW', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PREVIEW', 'Preview'),
+                            ('COMMITTED', 'Committed'),
+                            ('COMPLETED', 'Completed'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        default='PREVIEW',
+                        max_length=12,
+                    ),
+                ),
                 ('target_ids', models.JSONField(default=list)),
                 ('preview', models.JSONField(default=dict)),
                 ('preview_token', models.CharField(max_length=64, unique=True)),
@@ -29,11 +40,21 @@ class Migration(migrations.Migration):
                 ('result', models.JSONField(default=dict)),
                 ('committed_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('created_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='bulk_jobs', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='bulk_jobs', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tenant', 'status', 'created_at'], name='operations__tenant__b02457_idx')],
+                'indexes': [
+                    models.Index(fields=['tenant', 'status', 'created_at'], name='operations__tenant__b02457_idx')
+                ],
             },
         ),
     ]

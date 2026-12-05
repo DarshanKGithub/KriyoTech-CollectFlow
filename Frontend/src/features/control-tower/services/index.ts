@@ -1,2 +1,2 @@
 // Control Tower Services Barrel Exports
-export * from './controlTowerApi'
+export * from "./controlTowerApi";

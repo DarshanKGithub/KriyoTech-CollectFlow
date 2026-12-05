@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('fleet', '0006_fleettrip_delivery_at_fleettrip_delivery_proof_and_more'),
         ('tenants', '0005_tenant_soft_delete'),
@@ -25,11 +24,21 @@ class Migration(migrations.Migration):
                 ('phone', models.CharField(blank=True, max_length=32)),
                 ('gstin', models.CharField(blank=True, max_length=15)),
                 ('billing_address', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive')], default='ACTIVE', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[('ACTIVE', 'Active'), ('INACTIVE', 'Inactive')], default='ACTIVE', max_length=12
+                    ),
+                ),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customers', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='fleet_customers', to='tenants.tenant'
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -46,19 +55,61 @@ class Migration(migrations.Migration):
                 ('load_unit', models.CharField(blank=True, max_length=32)),
                 ('agreed_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=18, null=True)),
                 ('customer_reference', models.CharField(blank=True, max_length=160)),
-                ('status', models.CharField(choices=[('OPEN', 'Open'), ('ASSIGNED', 'Assigned'), ('IN_TRANSIT', 'In transit'), ('DELIVERED', 'Delivered'), ('CANCELLED', 'Cancelled')], default='OPEN', max_length=16)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('OPEN', 'Open'),
+                            ('ASSIGNED', 'Assigned'),
+                            ('IN_TRANSIT', 'In transit'),
+                            ('DELIVERED', 'Delivered'),
+                            ('CANCELLED', 'Cancelled'),
+                        ],
+                        default='OPEN',
+                        max_length=16,
+                    ),
+                ),
                 ('notes', models.TextField(blank=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='transport_orders_created', to=settings.AUTH_USER_MODEL)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='transport_orders', to='fleet.fleetcustomer')),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='transport_orders', to='tenants.tenant')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='transport_orders_created',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    'customer',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='transport_orders',
+                        to='fleet.fleetcustomer',
+                    ),
+                ),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='transport_orders',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
             model_name='fleettrip',
             name='transport_order',
-            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='trip', to='fleet.transportorder'),
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='trip',
+                to='fleet.transportorder',
+            ),
         ),
         migrations.AddIndex(
             model_name='fleetcustomer',

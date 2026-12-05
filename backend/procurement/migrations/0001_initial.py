@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -33,7 +32,15 @@ class Migration(migrations.Migration):
                 ('received_at', models.DateField(blank=True, null=True)),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
                 ('vendor', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='vendors.vendor')),
-                ('purchase_order', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='procurement.purchaseorder')),
+                (
+                    'purchase_order',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to='procurement.purchaseorder',
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
@@ -49,7 +56,14 @@ class Migration(migrations.Migration):
                 ('rate', models.DecimalField(decimal_places=6, max_digits=18)),
                 ('taxable_value', models.DecimalField(decimal_places=2, default=0, max_digits=18)),
                 ('gst_rate', models.DecimalField(decimal_places=3, default=0, max_digits=6)),
-                ('purchase_order', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='procurement.purchaseorder')),
+                (
+                    'purchase_order',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='lines',
+                        to='procurement.purchaseorder',
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
         ),
@@ -61,9 +75,22 @@ class Migration(migrations.Migration):
                 ('item_code', models.CharField(blank=True, max_length=100)),
                 ('quantity_received', models.DecimalField(decimal_places=6, max_digits=18)),
                 ('uom', models.CharField(blank=True, max_length=30)),
-                ('grn', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='procurement.grn')),
+                (
+                    'grn',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='lines', to='procurement.grn'
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
-                ('purchase_order_line', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='procurement.purchaseorderline')),
+                (
+                    'purchase_order_line',
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to='procurement.purchaseorderline',
+                    ),
+                ),
             ],
         ),
         migrations.AddIndex(

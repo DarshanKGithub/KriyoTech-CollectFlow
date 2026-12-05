@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('matching', '0001_initial'),
         ('tenants', '0002_tenant_invoice_intake_token'),
@@ -27,7 +26,14 @@ class Migration(migrations.Migration):
                 ('require_service_acceptance', models.BooleanField(default=True)),
                 ('version', models.PositiveIntegerField(default=1)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('tenant', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='matching_settings', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='matching_settings',
+                        to='tenants.tenant',
+                    ),
+                ),
             ],
         ),
     ]

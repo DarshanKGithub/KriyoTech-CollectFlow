@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { usePathname } from "next/navigation";
 import { API_URL, workspaceKey } from "@/lib/api";
 
@@ -38,7 +45,11 @@ const ThemeContext = createContext<ThemeContextType>({
   refreshTheme: async () => {},
 });
 
-export function WhiteLabelThemeProvider({ children }: { children: React.ReactNode }) {
+export function WhiteLabelThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [theme, setTheme] = useState<ThemeConfig>(defaultTheme);
   const [loading, setLoading] = useState(true);
   const pathname = usePathname();
@@ -53,10 +64,11 @@ export function WhiteLabelThemeProvider({ children }: { children: React.ReactNod
       const res = await fetch(`${API_URL}/whitelabel/theme`, {
         headers: key ? { "X-Workspace": key } : undefined,
       });
-      
+
       if (res.ok) {
         const data = await res.json();
-        if (request === sequence.current) setTheme({ ...defaultTheme, ...data });
+        if (request === sequence.current)
+          setTheme({ ...defaultTheme, ...data });
       } else if (request === sequence.current) {
         setTheme(defaultTheme);
       }
@@ -74,7 +86,10 @@ export function WhiteLabelThemeProvider({ children }: { children: React.ReactNod
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === "kriyopay_workspace" && requestedWorkspace.current !== workspaceKey()) {
+      if (
+        event.key === "kriyopay_workspace" &&
+        requestedWorkspace.current !== workspaceKey()
+      ) {
         void fetchTheme();
       }
     };
@@ -89,10 +104,12 @@ export function WhiteLabelThemeProvider({ children }: { children: React.ReactNod
       const root = document.documentElement;
       root.style.setProperty("--color-primary", theme.primaryColor);
       root.style.setProperty("--color-secondary", theme.secondaryColor);
-      
+
       // Update favicon
       if (theme.favicon) {
-        let link = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
+        let link = document.querySelector(
+          'link[rel="icon"]',
+        ) as HTMLLinkElement;
         if (!link) {
           link = document.createElement("link");
           link.rel = "icon";
@@ -100,7 +117,7 @@ export function WhiteLabelThemeProvider({ children }: { children: React.ReactNod
         }
         link.href = theme.favicon;
       }
-      
+
       // Update document title
       document.title = `${theme.companyName} - Business Operations`;
     }
@@ -113,7 +130,9 @@ export function WhiteLabelThemeProvider({ children }: { children: React.ReactNod
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
       ) : (
-        <ThemeContext.Provider value={{ theme, loading, refreshTheme: fetchTheme }}>
+        <ThemeContext.Provider
+          value={{ theme, loading, refreshTheme: fetchTheme }}
+        >
           {children}
         </ThemeContext.Provider>
       )}

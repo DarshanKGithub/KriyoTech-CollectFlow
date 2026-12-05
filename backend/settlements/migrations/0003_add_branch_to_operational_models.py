@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('settlements', '0002_alter_importbatch_original_file'),
         ('tenants', '0006_productbrandprofile'),
@@ -17,7 +16,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='sourceaccount',
             name='branch',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='source_accounts', to='tenants.branch'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='source_accounts',
+                to='tenants.branch',
+            ),
         ),
         migrations.AddIndex(
             model_name='importbatch',

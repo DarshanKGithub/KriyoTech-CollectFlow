@@ -1,1 +1,1 @@
-default_app_config = "fleet.market_truck.apps.MarketTruckConfig"
+default_app_config = 'fleet.market_truck.apps.MarketTruckConfig'

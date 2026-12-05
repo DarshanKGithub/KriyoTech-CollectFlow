@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('vendors', '0002_vendor_email_domains_vendor_payment_terms_days_and_more'),
     ]

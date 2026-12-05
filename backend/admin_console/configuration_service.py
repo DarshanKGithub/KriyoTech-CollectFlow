@@ -2,8 +2,11 @@
 Configuration service interface and utilities.
 Provides service class for centralized configuration management.
 """
+
 from .configuration import ConfigurationService
 from .configuration_helpers import ConfigurationHelpers
+
+
 class ConfigurationServiceInterface:
     """Interface for configuration services."""
 
@@ -17,21 +20,15 @@ class ConfigurationServiceInterface:
 
     def set_feature_override(self, tenant_or_id, feature_key, enabled, **kwargs):
         """Set a feature override for a tenant."""
-        return self._configuration_service.set_feature_override(
-            tenant_or_id, feature_key, enabled, **kwargs
-        )
+        return self._configuration_service.set_feature_override(tenant_or_id, feature_key, enabled, **kwargs)
 
     def validate_configuration(self, tenant, feature_overrides):
         """Validate feature overrides before applying."""
-        return self._configuration_service.validate_configuration(
-            tenant, feature_overrides
-        )
+        return self._configuration_service.validate_configuration(tenant, feature_overrides)
 
     def create_tenant_configuration(self, tenant_id, feature_overrides):
         """Create initial configuration for a new tenant."""
-        return self._configuration_service.create_tenant_configuration(
-            tenant_id, feature_overrides
-        )
+        return self._configuration_service.create_tenant_configuration(tenant_id, feature_overrides)
 
     def get_all_features(self):
         """Get all available features."""
@@ -43,15 +40,11 @@ class ConfigurationServiceInterface:
 
     def get_tenant_configuration_history(self, tenant_id, limit=50):
         """Get configuration change history for a tenant."""
-        return self._configuration_service.get_tenant_configuration_history(
-            tenant_id, limit
-        )
+        return self._configuration_service.get_tenant_configuration_history(tenant_id, limit)
 
     def bulk_update_features(self, tenant_id, updates):
         """Bulk update multiple features for a tenant."""
-        return self._configuration_service.bulk_update_features(
-            tenant_id, updates
-        )
+        return self._configuration_service.bulk_update_features(tenant_id, updates)
 
     def clear_cache(self, tenant_id=None):
         """Clear configuration cache."""
@@ -89,15 +82,11 @@ class ConfigurationServiceInterface:
 
     def create_feature_override(self, tenant, feature_key, enabled, **kwargs):
         """Create a feature override with full validation."""
-        return self._helpers.create_feature_override(
-            tenant, feature_key, enabled, **kwargs
-        )
+        return self._helpers.create_feature_override(tenant, feature_key, enabled, **kwargs)
 
     def bulk_create_feature_overrides(self, tenant, overrides):
         """Bulk create feature overrides with batch validation and processing."""
-        return self._helpers.bulk_create_feature_overrides(
-            tenant, overrides
-        )
+        return self._helpers.bulk_create_feature_overrides(tenant, overrides)
 
     def get_feature_configuration_report(self, tenant):
         """Get a comprehensive configuration report for a tenant."""
@@ -105,20 +94,16 @@ class ConfigurationServiceInterface:
 
     def validate_configuration_transition(self, tenant, changes):
         """Validate if configuration changes are allowed."""
-        return self._helpers.validate_configuration_transition(
-            tenant, changes
-        )
+        return self._helpers.validate_configuration_transition(tenant, changes)
 
     def get_configuration_diff(self, tenant1, tenant2):
         """Compare configurations between two tenants."""
-        return self._helpers.get_configuration_diff(
-            tenant1, tenant2
-        )
+        return self._helpers.get_configuration_diff(tenant1, tenant2)
 
     def create_feature_override_batch(self, tenant, feature_overrides):
         """Create multiple feature overrides for a tenant."""
-        return self._helpers.create_feature_override_batch(
-            tenant, feature_overrides
-        )
+        return self._helpers.create_feature_override_batch(tenant, feature_overrides)
+
+
 # Global service instance
 service = ConfigurationServiceInterface()

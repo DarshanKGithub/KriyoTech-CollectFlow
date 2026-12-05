@@ -2,9 +2,9 @@
 Field-level encryption for PII data using Fernet symmetric encryption.
 Supports key rotation via key versions.
 """
+
 import base64
-import os
-from typing import Optional
+
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -17,20 +17,20 @@ class FieldEncryption:
 
     _fernet_cache: dict[str, Fernet] = {}
 
-    def __init__(self, key_setting: str = "FIELD_ENCRYPTION_KEY"):
+    def __init__(self, key_setting: str = 'FIELD_ENCRYPTION_KEY'):
         self.key_setting = key_setting
-        self._current_key_version = getattr(settings, "FIELD_ENCRYPTION_CURRENT_VERSION", 1)
+        self._current_key_version = getattr(settings, 'FIELD_ENCRYPTION_CURRENT_VERSION', 1)
 
-    def _get_key(self, version: Optional[int] = None) -> bytes:
+    def _get_key(self, version: int | None = None) -> bytes:
         """Get encryption key for a specific version."""
         version = version or self._current_key_version
-        setting_name = f"{self.key_setting}_V{version}" if version > 1 else self.key_setting
+        setting_name = f'{self.key_setting}_V{version}' if version > 1 else self.key_setting
         key = getattr(settings, setting_name, None)
         if not key:
             raise ImproperlyConfigured(f"Encryption key setting '{setting_name}' not configured")
         return key.encode() if isinstance(key, str) else key
 
-    def _get_fernet(self, version: Optional[int] = None) -> Fernet:
+    def _get_fernet(self, version: int | None = None) -> Fernet:
         """Get cached Fernet instance for a key version."""
         version = version or self._current_key_version
         if version not in self._fernet_cache:
@@ -39,39 +39,40 @@ class FieldEncryption:
             if len(key) != 32:
                 # Derive 32-byte key from provided key
                 import hashlib
+
                 key = base64.urlsafe_b64encode(hashlib.sha256(key).digest())
             self._fernet_cache[version] = Fernet(key)
         return self._fernet_cache[version]
 
-    def encrypt(self, value: str, version: Optional[int] = None) -> str:
+    def encrypt(self, value: str, version: int | None = None) -> str:
         """Encrypt a string value. Returns version-prefixed ciphertext."""
         if not value:
-            return ""
+            return ''
         version = version or self._current_key_version
         fernet = self._get_fernet(version)
         ciphertext = fernet.encrypt(value.encode())
         # Prefix with version: v1:ciphertext
-        return f"v{version}:{ciphertext.decode()}"
+        return f'v{version}:{ciphertext.decode()}'
 
     def decrypt(self, value: str) -> str:
         """Decrypt a version-prefixed ciphertext."""
         if not value:
-            return ""
-        if not value.startswith("v"):
+            return ''
+        if not value.startswith('v'):
             # Legacy unversioned ciphertext - try current key
             try:
                 return self._get_fernet().decrypt(value.encode()).decode()
-            except InvalidToken:
-                raise ValueError("Unable to decrypt: invalid token or key mismatch")
+            except InvalidToken as cause:
+                raise ValueError('Unable to decrypt: invalid token or key mismatch') from cause
         try:
-            version_str, ciphertext = value.split(":", 1)
+            version_str, ciphertext = value.split(':', 1)
             version = int(version_str[1:])
-        except (ValueError, IndexError):
-            raise ValueError(f"Invalid encrypted value format: {value[:20]}...")
+        except (ValueError, IndexError) as cause:
+            raise ValueError(f'Invalid encrypted value format: {value[:20]}...') from cause
         fernet = self._get_fernet(version)
         return fernet.decrypt(ciphertext.encode()).decode()
 
-    def reencrypt(self, value: str, target_version: Optional[int] = None) -> str:
+    def reencrypt(self, value: str, target_version: int | None = None) -> str:
         """Re-encrypt value to target version (for key rotation)."""
         plaintext = self.decrypt(value)
         return self.encrypt(plaintext, target_version)
@@ -120,7 +121,7 @@ class EncryptedFieldMixin:
 
     def _is_encrypted(self, value: str) -> bool:
         """Check if value appears to be encrypted."""
-        return value.startswith("v") and ":" in value
+        return value.startswith('v') and ':' in value
 
 
 def generate_field_encryption_key() -> str:
@@ -133,9 +134,8 @@ def rotate_field_encryption(model_class, field_name: str, batch_size: int = 100)
     Re-encrypt all values of a field to the current key version.
     Use during key rotation.
     """
-    from django.db import transaction
 
-    qs = model_class.objects.exclude(**{f"{field_name}__exact": ""}).exclude(**{f"{field_name}__isnull": True})
+    qs = model_class.objects.exclude(**{f'{field_name}__exact': ''}).exclude(**{f'{field_name}__isnull': True})
     total = qs.count()
     updated = 0
 
@@ -152,8 +152,9 @@ def rotate_field_encryption(model_class, field_name: str, batch_size: int = 100)
             except Exception as e:
                 # Log but continue
                 import logging
+
                 logging.getLogger(__name__).warning(
-                    f"Failed to re-encrypt {model_class.__name__}.{field_name} for pk={obj.pk}: {e}"
+                    f'Failed to re-encrypt {model_class.__name__}.{field_name} for pk={obj.pk}: {e}'
                 )
 
-    return {"total": total, "updated": updated}
+    return {'total': total, 'updated': updated}

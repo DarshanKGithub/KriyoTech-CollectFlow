@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0001_initial'),
     ]
@@ -19,7 +18,19 @@ class Migration(migrations.Migration):
                 ('event_id', models.CharField(max_length=160, unique=True)),
                 ('event_type', models.CharField(max_length=80)),
                 ('payload', models.JSONField(default=dict)),
-                ('status', models.CharField(choices=[('RECEIVED', 'Received'), ('PROCESSING', 'Processing'), ('PROCESSED', 'Processed'), ('FAILED', 'Failed')], default='RECEIVED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('RECEIVED', 'Received'),
+                            ('PROCESSING', 'Processing'),
+                            ('PROCESSED', 'Processed'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        default='RECEIVED',
+                        max_length=12,
+                    ),
+                ),
                 ('attempt_count', models.PositiveSmallIntegerField(default=0)),
                 ('error_message', models.CharField(blank=True, max_length=500)),
                 ('received_at', models.DateTimeField(auto_now_add=True)),
@@ -37,7 +48,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='payment',
             name='billing_cycle',
-            field=models.CharField(choices=[('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('ANNUAL', 'Annual')], default='MONTHLY', max_length=12),
+            field=models.CharField(
+                choices=[('MONTHLY', 'Monthly'), ('QUARTERLY', 'Quarterly'), ('ANNUAL', 'Annual')],
+                default='MONTHLY',
+                max_length=12,
+            ),
         ),
         migrations.AddField(
             model_name='payment',
@@ -52,6 +67,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='payment',
             name='requested_plan',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='payments', to='admin_console.plan'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='payments',
+                to='admin_console.plan',
+            ),
         ),
     ]

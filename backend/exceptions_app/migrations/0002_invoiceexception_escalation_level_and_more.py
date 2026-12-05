@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('exceptions_app', '0001_initial'),
         ('tenants', '0002_tenant_invoice_intake_token'),
@@ -23,7 +22,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='invoiceexception',
             name='priority',
-            field=models.CharField(choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')], default='HIGH', max_length=12),
+            field=models.CharField(
+                choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')],
+                default='HIGH',
+                max_length=12,
+            ),
         ),
         migrations.AddField(
             model_name='invoiceexception',
@@ -37,12 +40,28 @@ class Migration(migrations.Migration):
                 ('level', models.PositiveSmallIntegerField()),
                 ('reason', models.CharField(max_length=255)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('escalated_to', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('exception', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='escalations', to='exceptions_app.invoiceexception')),
+                (
+                    'escalated_to',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'exception',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='escalations',
+                        to='exceptions_app.invoiceexception',
+                    ),
+                ),
                 ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenants.tenant')),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'exception', 'level'), name='uniq_exception_escalation_level')],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('tenant', 'exception', 'level'), name='uniq_exception_escalation_level'
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
@@ -51,13 +70,27 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('exception_code', models.CharField(max_length=40)),
                 ('due_after_hours', models.PositiveIntegerField(default=48)),
-                ('priority', models.CharField(choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')], default='MEDIUM', max_length=12)),
+                (
+                    'priority',
+                    models.CharField(
+                        choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')],
+                        default='MEDIUM',
+                        max_length=12,
+                    ),
+                ),
                 ('escalation_roles', models.JSONField(default=list)),
                 ('active', models.BooleanField(default=True)),
-                ('tenant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='exception_slas', to='tenants.tenant')),
+                (
+                    'tenant',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name='exception_slas', to='tenants.tenant'
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'exception_code'), name='uniq_exception_sla_code')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'exception_code'), name='uniq_exception_sla_code')
+                ],
             },
         ),
     ]

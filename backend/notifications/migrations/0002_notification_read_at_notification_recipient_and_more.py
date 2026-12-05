@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('notifications', '0001_initial'),
         ('tenants', '0003_alter_tenant_invoice_intake_token'),
@@ -23,7 +22,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='notification',
             name='recipient',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.CASCADE, related_name='kriyopay_notifications', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='kriyopay_notifications',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.CreateModel(
             name='NotificationPreference',
@@ -35,7 +39,9 @@ class Migration(migrations.Migration):
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('tenant', 'user'), name='uniq_notification_preference_user')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('tenant', 'user'), name='uniq_notification_preference_user')
+                ],
             },
         ),
     ]

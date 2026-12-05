@@ -2,5 +2,5 @@
 import BankingDashboard from "./dashboard";
 
 export default function BankingPage() {
-    return <BankingDashboard />;
+  return <BankingDashboard />;
 }

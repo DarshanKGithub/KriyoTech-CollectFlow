@@ -1,3 +1,13 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
-export default defineConfig({ resolve:{alias:{"@":fileURLToPath(new URL("./src",import.meta.url))}}, esbuild:{jsx:"automatic"}, test: { environment: "jsdom", include: ["src/**/*.test.tsx"] } });
+export default defineConfig({
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  oxc: { jsx: { runtime: "automatic" } },
+  test: {
+    environment: "jsdom",
+    include: ["src/**/*.test.tsx"],
+    maxWorkers: 2,
+    testTimeout: 15000,
+    coverage: { reporter: ["text-summary", "lcov"] },
+  },
+});

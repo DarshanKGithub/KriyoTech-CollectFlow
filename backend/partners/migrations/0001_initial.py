@@ -6,11 +6,9 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
@@ -21,9 +19,28 @@ class Migration(migrations.Migration):
                 ('slug', models.SlugField(max_length=63, unique=True)),
                 ('schema_name', models.CharField(editable=False, max_length=63, unique=True)),
                 ('product_name', models.CharField(max_length=100)),
-                ('primary_color', models.CharField(default='#16734A', max_length=7, validators=[django.core.validators.RegexValidator('^#[0-9A-Fa-f]{6}$')])),
+                (
+                    'primary_color',
+                    models.CharField(
+                        default='#16734A',
+                        max_length=7,
+                        validators=[django.core.validators.RegexValidator('^#[0-9A-Fa-f]{6}$')],
+                    ),
+                ),
                 ('support_email', models.EmailField(blank=True, max_length=254)),
-                ('status', models.CharField(choices=[('PROVISIONING', 'Provisioning'), ('ACTIVE', 'Active'), ('SUSPENDED', 'Suspended'), ('FAILED', 'Failed')], default='PROVISIONING', max_length=20)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('PROVISIONING', 'Provisioning'),
+                            ('ACTIVE', 'Active'),
+                            ('SUSPENDED', 'Suspended'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        default='PROVISIONING',
+                        max_length=20,
+                    ),
+                ),
                 ('domain', models.CharField(blank=True, max_length=253, null=True, unique=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('provisioned_at', models.DateTimeField(blank=True, null=True)),

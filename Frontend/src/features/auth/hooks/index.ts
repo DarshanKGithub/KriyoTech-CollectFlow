@@ -1,2 +1,2 @@
 // Auth Hooks Barrel Exports
-export * from './useAuth'
+export * from "./useAuth";

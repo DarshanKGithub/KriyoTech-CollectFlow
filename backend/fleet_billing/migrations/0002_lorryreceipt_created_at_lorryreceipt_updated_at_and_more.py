@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('documents', '0002_document_reseller_file_path'),
         ('fleet_billing', '0001_initial'),
@@ -58,7 +57,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='tripdeliveryproof',
             name='document',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='delivery_proofs', to='documents.document'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='delivery_proofs',
+                to='documents.document',
+            ),
         ),
         migrations.AddField(
             model_name='tripdeliveryproof',

@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('admin_console', '0004_fleet_management_feature'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -32,16 +31,53 @@ class Migration(migrations.Migration):
                 ('requested_amount', models.PositiveBigIntegerField(null=True)),
                 ('amount', models.PositiveBigIntegerField()),
                 ('reason', models.CharField(max_length=500)),
-                ('status', models.CharField(choices=[('RESERVED', 'Reserved'), ('SUBMITTING', 'Submitting'), ('UNKNOWN', 'Provider outcome unknown'), ('PENDING', 'Pending'), ('PROCESSED', 'Processed'), ('FAILED', 'Failed')], default='RESERVED', max_length=12)),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('RESERVED', 'Reserved'),
+                            ('SUBMITTING', 'Submitting'),
+                            ('UNKNOWN', 'Provider outcome unknown'),
+                            ('PENDING', 'Pending'),
+                            ('PROCESSED', 'Processed'),
+                            ('FAILED', 'Failed'),
+                        ],
+                        default='RESERVED',
+                        max_length=12,
+                    ),
+                ),
                 ('attempted_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('payment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='refund_intents', to='admin_console.payment')),
-                ('refund', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='admin_console.paymentrefund')),
+                (
+                    'created_by',
+                    models.ForeignKey(
+                        null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    'payment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='refund_intents',
+                        to='admin_console.payment',
+                    ),
+                ),
+                (
+                    'refund',
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to='admin_console.paymentrefund',
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('payment', 'request_key'), name='uniq_billing_refund_intent'), models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='refund_intent_positive')],
+                'constraints': [
+                    models.UniqueConstraint(fields=('payment', 'request_key'), name='uniq_billing_refund_intent'),
+                    models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='refund_intent_positive'),
+                ],
             },
         ),
     ]

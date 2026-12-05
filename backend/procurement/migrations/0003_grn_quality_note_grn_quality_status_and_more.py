@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('procurement', '0002_grn_service_acceptance_reference_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -21,7 +20,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='grn',
             name='quality_status',
-            field=models.CharField(choices=[('PENDING', 'Pending'), ('ACCEPTED', 'Accepted'), ('PARTIAL', 'Partial'), ('REJECTED', 'Rejected')], default='PENDING', max_length=12),
+            field=models.CharField(
+                choices=[
+                    ('PENDING', 'Pending'),
+                    ('ACCEPTED', 'Accepted'),
+                    ('PARTIAL', 'Partial'),
+                    ('REJECTED', 'Rejected'),
+                ],
+                default='PENDING',
+                max_length=12,
+            ),
         ),
         migrations.AddField(
             model_name='purchaseorder',
@@ -31,7 +39,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='purchaseorder',
             name='approved_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='approved_purchase_orders', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='approved_purchase_orders',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='purchaseorder',
@@ -41,6 +55,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='purchaseorder',
             name='status',
-            field=models.CharField(choices=[('DRAFT', 'Draft'), ('PENDING_APPROVAL', 'Pending Approval'), ('APPROVED', 'Approved'), ('CANCELLED', 'Cancelled')], db_index=True, default='DRAFT', max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('DRAFT', 'Draft'),
+                    ('PENDING_APPROVAL', 'Pending Approval'),
+                    ('APPROVED', 'Approved'),
+                    ('CANCELLED', 'Cancelled'),
+                ],
+                db_index=True,
+                default='DRAFT',
+                max_length=20,
+            ),
         ),
     ]
