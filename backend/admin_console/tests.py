@@ -808,7 +808,7 @@ class AdminConsoleTests(APITestCase):
         self.assertEqual(enqueue.call_count, 1)
 
     def test_captured_webhook_task_activates_only_once(self):
-        user = get_user_model().objects.create_user(
+        get_user_model().objects.create_user(
             username='hook@acme.test', email='hook@acme.test', password='correct-horse-battery'
         )
         tenant = Tenant.objects.create(name='Acme', workspace_key='acme-hook')

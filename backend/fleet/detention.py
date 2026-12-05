@@ -433,7 +433,7 @@ class DetentionClaimDetail(APIView):
             claim.save(update_fields=['status', 'settled_at', 'settled_amount', 'settlement_reference', 'updated_at'])
 
             # Create debit note
-            debit_note = self._create_debit_note(claim, settled_amount, request.user)
+            self._create_debit_note(claim, settled_amount, request.user)
 
         elif action == 'reject':
             if claim.status not in [DetentionClaim.Status.SUBMITTED, DetentionClaim.Status.ACKNOWLEDGED]:

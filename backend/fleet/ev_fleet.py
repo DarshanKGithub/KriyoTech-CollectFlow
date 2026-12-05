@@ -1235,8 +1235,8 @@ class EVFleetDashboard(APIView):
         hybrid_vehicles = vehicles.filter(powertrain_type=FleetVehicle.PowertrainType.HYBRID).count()
 
         # Battery health
-        evs = vehicles.filter(powertrain_type=FleetVehicle.PowertrainType.ELECTRIC)
-        avg_health = FleetVehicle.objects.filter(
+        vehicles.filter(powertrain_type=FleetVehicle.PowertrainType.ELECTRIC)
+        FleetVehicle.objects.filter(
             tenant=request.tenant, powertrain_type=FleetVehicle.PowertrainType.ELECTRIC
         ).aggregate(avg=Avg('battery_health_pct'))['avg'] or Decimal('0.00')
 
@@ -1266,10 +1266,10 @@ class EVFleetDashboard(APIView):
 
         # Charging stations
         stations = EVChargingStation.objects.filter(tenant=request.tenant)
-        active_stations = stations.filter(status=EVChargingStation.Status.ACTIVE).count()
+        stations.filter(status=EVChargingStation.Status.ACTIVE).count()
 
         # Charging costs
-        monthly_costs = EVChargingCost.objects.filter(
+        EVChargingCost.objects.filter(
             tenant=request.tenant, cost_date__gte=month_start, cost_date__lte=today
         ).aggregate(total=Sum('total_cost'))['total'] or Decimal('0.00')
 

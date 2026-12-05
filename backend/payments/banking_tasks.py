@@ -240,7 +240,6 @@ def expire_old_upi_accounts(self) -> dict[str, Any]:
     from payments.upi_virtual_accounts import UPIProvider
 
     expired = 0
-    provider = UPIProvider.RAZORPAY
     adapter = None
 
     try:

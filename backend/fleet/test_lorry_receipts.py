@@ -152,7 +152,7 @@ def test_lorry_receipt_pdf_download():
     vehicle = FleetVehicle.objects.create(
         tenant=tenant, registration_number='MH04XY9999', normalized_registration='MH04XY9999'
     )
-    trip = FleetTrip.objects.create(
+    FleetTrip.objects.create(
         tenant=tenant, trip_number='TRIP-PDF-1', transport_order=order, driver=driver, vehicle=vehicle
     )
 

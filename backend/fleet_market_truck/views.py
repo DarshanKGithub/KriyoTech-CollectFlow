@@ -698,7 +698,7 @@ class MarketTruckAnalyticsView(APIView):
         ).count()
 
         # Settlements
-        pending_settlements = MarketTruckTripSettlement.objects.filter(
+        MarketTruckTripSettlement.objects.filter(
             tenant=request.tenant, status=MarketTruckTripSettlement.Status.DRAFT
         ).count()
         pending_payments = MarketTruckTripSettlement.objects.filter(
@@ -709,7 +709,7 @@ class MarketTruckAnalyticsView(APIView):
                 MarketTruckTripSettlement.Status.ACKNOWLEDGED,
             ],
         ).count()
-        overdue_settlements = MarketTruckTripSettlement.objects.filter(
+        MarketTruckTripSettlement.objects.filter(
             tenant=request.tenant, status=MarketTruckTripSettlement.Status.ACKNOWLEDGED
         ).count()
 

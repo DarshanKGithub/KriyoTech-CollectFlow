@@ -261,7 +261,6 @@ class DynamicPricingView(APIView):
 
     def get(self, request):
         """Get pricing templates/rules"""
-        tenant = request.tenant
 
         # Return default pricing configuration
         config = {

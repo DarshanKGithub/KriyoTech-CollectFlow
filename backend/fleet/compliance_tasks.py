@@ -31,7 +31,7 @@ def check_eway_bill_expiry_alerts(self) -> dict[str, Any]:
     from fleet.models import LorryReceipt
 
     alert_hours = getattr(settings, 'COMPLIANCE_EWAY_EXPIRY_ALERT_HOURS', 4)
-    threshold = datetime.now(UTC) + timedelta(hours=alert_hours)
+    datetime.now(UTC) + timedelta(hours=alert_hours)
 
     # Find LR with E-Way Bills that haven't been alerted recently
     receipts = (

@@ -80,7 +80,7 @@ class CarbonAnalyticsView(APIView):
         total_co2_kg = Decimal('0.00')
         total_distance_km = Decimal('0.00')
         total_fuel_liters = Decimal('0.00')
-        total_idle_hours = Decimal('0.00')
+        Decimal('0.00')
 
         for trip in trips:
             vehicle = trip.vehicle
@@ -151,8 +151,8 @@ class CarbonAnalyticsView(APIView):
             )
 
         # Fleet summary
-        total_vehicles = FleetVehicle.objects.filter(tenant=request.tenant, status='ACTIVE').count()
-        electric_vehicles = FleetVehicle.objects.filter(tenant=request.tenant, powertrain_type='ELECTRIC').count()
+        FleetVehicle.objects.filter(tenant=request.tenant, status='ACTIVE').count()
+        FleetVehicle.objects.filter(tenant=request.tenant, powertrain_type='ELECTRIC').count()
 
         # Idle time analysis
         idle_analysis = self._analyze_idle_time(request.tenant, date_from, date_to)
@@ -206,7 +206,7 @@ class CarbonAnalyticsView(APIView):
 
         # Estimate idle percentage (typically 15-25% for commercial vehicles)
         # In real implementation, this would come from GPS data
-        estimated_idle_pct = Decimal('0.20')  # 20% idle time
+        Decimal('0.20')  # 20% idle time
         idle_hours = Decimal(str(total_hours)) * Decimal('0.20')
 
         powertrain = vehicle.powertrain_type if vehicle else 'DIESEL'
@@ -239,11 +239,11 @@ class CarbonAnalyticsView(APIView):
         # Calculate idle hours (assuming 5 min per sample)
         results = []
         for vid, data in idle_by_vehicle.items():
-            idle_minutes = data['count'] * 5  # 5 min per sample
+            data['count'] * 5  # 5 min per sample
             idle_hours = Decimal(str(data['count'] * 5 / 60)).quantize(Decimal('0.01'))
 
             # Estimate emissions
-            co2_kg = (idle_hours * Decimal('2.5')).quantize(Decimal('0.01'))  # ~2.5 kg CO2/hr for diesel
+            (idle_hours * Decimal('2.5')).quantize(Decimal('0.01'))  # ~2.5 kg CO2/hr for diesel
 
             results.append(
                 {
@@ -298,7 +298,7 @@ class CarbonAnalyticsView(APIView):
                 continue
 
             # Fuel/energy expenses
-            fuel_expenses = TripExpenseLine.objects.filter(
+            TripExpenseLine.objects.filter(
                 trip__in=trips, category='FUEL', status__in=['APPROVED', 'SUBMITTED']
             ).aggregate(
                 total_liters=Sum('quantity_litres'),
@@ -451,16 +451,15 @@ class GreenRoutingView(APIView):
         if not origin or not destination:
             return Response({'error': 'origin and destination required'}, status=400)
 
-        vehicle = None
         if vehicle_id:
             from .models import FleetVehicle
 
-            vehicle = get_object_or_404(FleetVehicle.objects.filter(tenant=request.tenant), id=vehicle_id)
+            get_object_or_404(FleetVehicle.objects.filter(tenant=request.tenant), id=vehicle_id)
 
         # Get default route
         from .ai_services import RouteCostEstimateView
 
-        route_estimator = RouteCostEstimateView()
+        RouteCostEstimateView()
         # This would call the route estimation service
 
         # For now, return a template response

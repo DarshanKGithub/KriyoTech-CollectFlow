@@ -115,7 +115,7 @@ def test_trip_edit_cannot_reassign_a_resource_used_by_an_active_trip(workspace):
         tenant=tenant, registration_number='TEST456', normalized_registration='TEST456', capacity=10
     )
     other_driver = FleetDriver.objects.create(tenant=tenant, name='Second Driver')
-    active = FleetTrip.objects.create(
+    FleetTrip.objects.create(
         tenant=tenant, trip_number='T-2', vehicle=other_vehicle, driver=other_driver, status=FleetTrip.Status.DRAFT
     )
     response = client.patch(

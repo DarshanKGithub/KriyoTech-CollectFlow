@@ -127,9 +127,7 @@ class TripProfitabilityDetail(APIView):
 
     def _calculate_trip_profitability(self, summary, trip):
         # Revenue from TransportInvoice
-        invoice_revenue = TransportInvoice.objects.filter(trip=trip).aggregate(
-            total=Coalesce(Sum('amount'), Decimal('0.00'))
-        )['total']
+        TransportInvoice.objects.filter(trip=trip).aggregate(total=Coalesce(Sum('amount'), Decimal('0.00')))['total']
 
         # Revenue lines
         revenue_lines = TripRevenueLine.objects.filter(trip=trip, status__in=['SUBMITTED', 'APPROVED'])

@@ -105,7 +105,7 @@ class Command(BaseCommand):
                         raise subprocess.CalledProcessError(gzip_proc.returncode, 'gzip', stderr=stderr)
             else:
                 with open(filepath, 'w') as f:
-                    result = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.PIPE, text=True, check=True)
+                    subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.PIPE, text=True, check=True)
 
             self.stdout.write(self.style.SUCCESS(f'Backup created: {filepath} ({os.path.getsize(filepath)} bytes)'))
 

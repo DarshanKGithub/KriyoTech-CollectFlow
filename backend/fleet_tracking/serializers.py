@@ -20,9 +20,6 @@ User = apps.get_model('accounts', 'User')
 Tenant = apps.get_model('tenants', 'Tenant')
 FleetVehicle = apps.get_model('fleet_vehicles', 'FleetVehicle')
 FleetTrip = apps.get_model('fleet_trips', 'FleetTrip')
-FleetTripLocationSample = apps.get_model('fleet_tracking', 'FleetTripLocationSample')
-FleetGeofence = apps.get_model('fleet_tracking', 'FleetGeofence')
-FleetRouteSnapshot = apps.get_model('fleet_tracking', 'FleetRouteSnapshot')
 
 
 class FleetTripLocationSerializer(serializers.ModelSerializer):

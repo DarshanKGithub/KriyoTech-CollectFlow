@@ -112,7 +112,7 @@ class CreateWorkspaceView(APIView):
                 plan = Plan.objects.filter(is_active=True, is_public=True).order_by('sort_order').first()
                 if plan:
                     trial_days = plan.trial_days or 14
-                    subscription = Subscription.objects.create(
+                    Subscription.objects.create(
                         tenant=tenant,
                         plan=plan,
                         status=Subscription.Status.TRIAL,

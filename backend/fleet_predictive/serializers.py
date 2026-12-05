@@ -15,9 +15,6 @@ Tenant = apps.get_model('tenants', 'Tenant')
 FleetVehicle = apps.get_model('fleet_vehicles', 'FleetVehicle')
 FleetTrip = apps.get_model('fleet_trips', 'FleetTrip')
 FleetMaintenanceWorkOrder = apps.get_model('fleet_vehicles', 'FleetMaintenanceWorkOrder')
-MaintenancePrediction = apps.get_model('fleet_predictive', 'MaintenancePrediction')
-MaintenanceRule = apps.get_model('fleet_predictive', 'MaintenanceRule')
-MaintenanceSensorReading = apps.get_model('fleet_predictive', 'MaintenanceSensorReading')
 
 
 class MaintenancePredictionSerializer(serializers.ModelSerializer):

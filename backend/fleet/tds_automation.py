@@ -404,7 +404,7 @@ class TDSDeductionListCreate(APIView):
         )
 
         # Auto-calculate TDS if config enabled
-        config = TDSConfig.objects.filter(tenant=request.tenant).first()
+        TDSConfig.objects.filter(tenant=request.tenant).first()
 
         payment_amount = Decimal(str(request.data.get('payment_amount', '0')))
         payment_date = request.data.get('payment_date', timezone.localdate())
@@ -454,7 +454,7 @@ class TDSDeductionListCreate(APIView):
 
         # Surcharge and cess (simplified)
         surcharge = Decimal('0')
-        cess = Decimal('0')
+        Decimal('0')
         if tds_amount > Decimal('1000000'):
             surcharge = (tds_amount * Decimal('0.10')).quantize(Decimal('0.01'))  # 10% surcharge
         if tds_amount > Decimal('5000000'):
@@ -1100,8 +1100,8 @@ class TDSDashboard(APIView):
 
         # Upcoming deposit due dates (next 7 days)
 
-        next_week = timezone.localdate() + timedelta(days=7)
-        upcoming_deposits = TDSDeduction.objects.filter(
+        timezone.localdate() + timedelta(days=7)
+        TDSDeduction.objects.filter(
             tenant=request.tenant,
             status='DEDUCTED',
             payment_date__gte=fy_start,

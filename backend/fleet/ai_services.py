@@ -983,7 +983,7 @@ Return JSON with: type, parameters, confidence, sql (if applicable)."""
         vehicle_id = params.get('vehicle_id')
         days = params.get('period_days', 30)
 
-        start_date = timezone.now() - timedelta(days=days)
+        timezone.now() - timedelta(days=days)
 
         trips = FleetTrip.objects.filter(
             tenant=self.tenant,
@@ -1017,7 +1017,7 @@ Return JSON with: type, parameters, confidence, sql (if applicable)."""
         results = []
         for v_id, stats in vehicle_stats.items():
             if stats['litres'] > 0:
-                kmpl = stats['km'] / stats['litres']
+                stats['km'] / stats['litres']
                 results.append(
                     {
                         'vehicle_id': str(v_id),
@@ -1736,7 +1736,7 @@ class DispatchCopilotView(APIView):
     """AI Dispatch Copilot - Recommends best driver/vehicle/load combinations."""
 
     def post(self, request):
-        tenant = getattr(request, 'tenant', None)
+        getattr(request, 'tenant', None)
 
         order_ids = request.data.get('order_ids')
         vehicle_ids = request.data.get('vehicle_ids')
@@ -2053,7 +2053,7 @@ class CollectionsAgentView(APIView):
     """AI Collections Agent API - Analyzes overdue invoices and generates collection actions."""
 
     def post(self, request):
-        tenant = getattr(request, 'tenant', None)
+        getattr(request, 'tenant', None)
 
         days_overdue_min = int(request.data.get('days_overdue_min', 1))
         risk_threshold = float(request.data.get('risk_threshold', 0.3))
@@ -2459,7 +2459,7 @@ class DocumentExtractorView(APIView):
     """AI Document Extractor API - Extract structured data from logistics documents."""
 
     def post(self, request):
-        tenant = getattr(request, 'tenant', None)
+        getattr(request, 'tenant', None)
 
         documents = request.data.get('documents', [])
         if not documents:
@@ -2545,7 +2545,7 @@ class ExceptionResolver:
     def resolve_exception(self, exception_data: dict) -> ExceptionResolution:
         """Resolve an exception by analyzing root causes."""
         exception_type = exception_data.get('exception_type')
-        exception_id = exception_data.get('exception_id')
+        exception_data.get('exception_id')
 
         if exception_type not in self.EXCEPTION_TYPES:
             raise ValueError(f'Unknown exception type: {exception_type}')
@@ -2595,7 +2595,6 @@ class ExceptionResolver:
             ).order_by('-incurred_at')[:10]
 
             if recent_fuel.count() >= 3:
-                kmpl_values = []
                 for exp in recent_fuel:
                     if exp.quantity_litres and exp.odometer_km:
                         # Would need previous odometer to calculate
@@ -2940,7 +2939,7 @@ class ExceptionResolverView(APIView):
     """AI Exception Resolver API - Analyzes and explains fleet/finance exceptions."""
 
     def post(self, request):
-        tenant = getattr(request, 'tenant', None)
+        getattr(request, 'tenant', None)
         exception_data = request.data.get('exception', {})
 
         if not exception_data:
@@ -3274,7 +3273,7 @@ class MaintenanceAdvisorView(APIView):
     """AI Maintenance Advisor API - Ranks vehicles by failure risk and recommends service actions."""
 
     def get(self, request):
-        tenant = getattr(request, 'tenant', None)
+        getattr(request, 'tenant', None)
 
         vehicle_ids = request.query_params.get('vehicle_ids')
         if vehicle_ids:
@@ -3465,7 +3464,7 @@ class FreightNegotiationAssistant:
 
         result = {}
         for cust, rates in cust_rates.items():
-            avg = sum(rates) / len(rates)
+            sum(rates) / len(rates)
             result[cust] = {
                 'count': len(rates),
                 'avg_rate': (sum(rates) / len(rates)).quantize(Decimal('0.01')),
@@ -3511,14 +3510,14 @@ class FreightNegotiationAssistant:
             )
 
         # Calculate based on market data
-        avg_market = lane_analysis['avg_rate_per_km']
+        lane_analysis['avg_rate_per_km']
         p25 = lane_analysis['percentiles']['p25']
         p50 = lane_analysis['percentiles']['p50']
         p75 = lane_analysis['percentiles']['p75']
 
         # Our cost per km
         cost_per_km = (our_cost / distance_km).quantize(Decimal('0.01')) if distance_km > 0 else Decimal('0')
-        min_acceptable_per_km = cost_per_km * (Decimal('1') + min_margin_pct / Decimal('100'))
+        cost_per_km * (Decimal('1') + min_margin_pct / Decimal('100'))
 
         # Determine recommended rate based on strategy
         # If customer rate is above market, we can accept
@@ -3598,7 +3597,7 @@ class FreightNegotiationAssistantView(APIView):
     """AI Freight Negotiation Assistant API - Rate analysis and counter-rate recommendations."""
 
     def post(self, request):
-        tenant = getattr(request, 'tenant', None)
+        getattr(request, 'tenant', None)
 
         action = request.data.get('action', 'recommend')
 

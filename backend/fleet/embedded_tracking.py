@@ -69,20 +69,20 @@ class EmbeddedTrackingView(APIView):
         )
 
         # Get route events
-        route_events = self._get_route_events(trip)
+        self._get_route_events(trip)
 
         # Get stops timeline
-        stops_timeline = self._get_stops_timeline(trip)
+        self._get_stops_timeline(trip)
 
         # Calculate live ETA
-        live_eta = self._calculate_live_eta(trip)
+        self._calculate_live_eta(trip)
 
         # Get e-POD if delivered
         epod = TripDeliveryProof.objects.filter(trip_id=link.trip_id, trip__tenant_id=link.tenant_id).first()
         delivered = trip.delivery_at is not None
 
         # Get stops with actual/estimated times
-        stops = FleetTripStop.objects.filter(tenant=trip.tenant, trip=trip).order_by('sequence')
+        FleetTripStop.objects.filter(tenant=trip.tenant, trip=trip).order_by('sequence')
 
         # Build response for embedded iframe
         return Response(

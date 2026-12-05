@@ -123,7 +123,7 @@ class Command(BaseCommand):
             ]
 
             try:
-                result = subprocess.run(cmd, env=env, check=True, capture_output=True, text=True)
+                subprocess.run(cmd, env=env, check=True, capture_output=True, text=True)
                 self.stdout.write(self.style.SUCCESS(f"  pg_dump completed for '{db_name}'"))
             except subprocess.CalledProcessError as e:
                 self.stderr.write(f"  pg_dump failed for '{db_name}': {e.stderr}")

@@ -207,7 +207,6 @@ def fix_foreign_keys():
 
     content = open('fleet/models.py').read()
 
-    changes = 0
     for model_name in moved_models_sorted:
         # Skip if model is kept in fleet
         if model_name in MODELS_KEEP_IN_FLEET:

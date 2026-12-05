@@ -132,7 +132,7 @@ class BranchScopedViewSetMixin:
 
     def get_object(self):
         """Apply branch filtering when retrieving a single object."""
-        queryset = self.get_queryset()
+        self.get_queryset()
         return super().get_object()
 
     def perform_create(self, serializer):

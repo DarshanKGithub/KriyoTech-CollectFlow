@@ -539,7 +539,7 @@ def _process_razorpayx_payout(
 
         # Create Payment record
         with transaction.atomic():
-            payment = Payment.objects.create(
+            Payment.objects.create(
                 tenant=instruction.tenant,
                 vendor=instruction.vendor,
                 amount=instruction.amount,
@@ -651,7 +651,7 @@ def _process_icici_cib_payout(
 
         # Create Payment record
         with transaction.atomic():
-            payment = Payment.objects.create(
+            Payment.objects.create(
                 tenant=instruction.tenant,
                 vendor=instruction.vendor,
                 amount=instruction.amount,

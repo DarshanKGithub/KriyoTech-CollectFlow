@@ -78,7 +78,7 @@ def backup_database(
         ]
 
         try:
-            result = subprocess.run(cmd, env=env, check=True, capture_output=True, text=True)
+            subprocess.run(cmd, env=env, check=True, capture_output=True, text=True)
         except subprocess.CalledProcessError as e:
             return {'status': 'error', 'database': db_name, 'message': f'pg_dump failed: {e.stderr}'}
 

@@ -45,7 +45,7 @@ class EWayBillMonitorView(APIView):
         ).select_related('order', 'trip', 'trip__vehicle')[:100]
 
         results = []
-        adapter = EWayBillAdapter.for_tenant(tenant)
+        EWayBillAdapter.for_tenant(tenant)
 
         for receipt in receipts:
             if not receipt.eway_bill_number:

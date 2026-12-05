@@ -685,7 +685,7 @@ class FreightLoadDetail(APIView):
             bid.save(update_fields=['status', 'responded_at', 'responded_by', 'updated_at'])
 
             # Create contract
-            contract = self._create_contract(load, bid, request.user)
+            self._create_contract(load, bid, request.user)
 
         elif action == 'confirm':
             if load.status != FreightLoad.Status.AWARDED:

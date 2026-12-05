@@ -700,7 +700,7 @@ class LorryReceiptAmend(APIView):
         serializer = LorryReceiptAmendmentSerializer(data=request.data, context={'tenant': request.tenant})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        original_lr = data.pop('original_lr')
+        data.pop('original_lr')
 
         # Create amendment
         amendment = LorryReceipt.objects.create(
@@ -1144,7 +1144,6 @@ class LorryReceiptCreateFromTemplate(APIView):
         order = get_object_or_404(TransportOrder.objects.filter(tenant=request.tenant), id=order_id)
 
         tenant = Tenant.objects.select_for_update().get(pk=request.tenant.pk)
-        year = timezone.now().year
         sequence, _ = LorryReceiptSequence.objects.get_or_create(tenant=tenant, year=timezone.now().year)
         sequence = LorryReceiptSequence.objects.select_for_update().get(pk=sequence.pk)
         number = sequence.next_number

@@ -343,7 +343,7 @@ def test_daily_digest_is_deduplicated_and_role_scoped(finance_client):
     result = send_daily_operations_digest.run()
     assert result['digests_created'] == 3
     owner_digest = Notification.objects.get(tenant=tenant, recipient=owner, payload__category='daily_digest')
-    finance_digest = Notification.objects.get(tenant=tenant, recipient=finance_user, payload__category='daily_digest')
+    Notification.objects.get(tenant=tenant, recipient=finance_user, payload__category='daily_digest')
     fleet_digest = Notification.objects.get(tenant=tenant, recipient=fleet, payload__category='daily_digest')
     assert owner_digest.payload['counts']['approvals'] == 1
     assert 'approvals' not in fleet_digest.payload['counts']
@@ -706,7 +706,7 @@ def test_purchase_order_draft_edits_are_versioned_and_tenant_scoped(finance_clie
 @pytest.mark.django_db
 def test_purchase_order_csv_import_creates_revision_history(finance_client):
     tenant, _, client = finance_client
-    vendor = Vendor.objects.create(tenant=tenant, name='CSV PO supplier', external_code='CSV-SUP-1')
+    Vendor.objects.create(tenant=tenant, name='CSV PO supplier', external_code='CSV-SUP-1')
     first = SimpleUploadedFile(
         'purchase-orders.csv',
         b'po_number,vendor_code,order_date,line_no,item_code,description,quantity,uom,rate,gst_rate\nPO-CSV-V1,CSV-SUP-1,2026-10-18,1,ITEM-1,Imported part,4,EA,12.50,18\n',
@@ -737,7 +737,7 @@ def test_purchase_order_import_preview_rolls_back_and_reimport_is_idempotent(fin
     from procurement.models import PurchaseOrderRevision
 
     tenant, user, client = finance_client
-    vendor = Vendor.objects.create(tenant=tenant, name='Preview supplier', external_code='PREVIEW-1')
+    Vendor.objects.create(tenant=tenant, name='Preview supplier', external_code='PREVIEW-1')
     content = b'po_number,vendor_code,order_date,line_no,item_code,description,quantity,uom,rate,gst_rate\nPO-PREVIEW,PREVIEW-1,2026-10-18,1,ITEM-1,Preview part,4,EA,12.50,18\n'
     preview = client.post(
         '/api/v1/purchase-orders/import',
@@ -918,7 +918,7 @@ def test_vendor_portal_rejects_expired_or_revoked_tokens(finance_client):
 
     tenant, _, _ = finance_client
     vendor = Vendor.objects.create(tenant=tenant, name='Expired portal vendor')
-    invite = VendorPortalInvite.objects.create(
+    VendorPortalInvite.objects.create(
         tenant=tenant,
         vendor=vendor,
         token_hash=hashlib.sha256(b'expired-token').hexdigest(),
@@ -1104,7 +1104,7 @@ def test_existing_api_keys_and_vendor_links_follow_workspace_lifecycle_and_branc
         HTTP_X_WORKSPACE=tenant.workspace_key,
     )
     assert key_response.status_code == HTTPStatus.CREATED
-    key = TenantAPIKey.objects.get(id=key_response.data['id'])
+    TenantAPIKey.objects.get(id=key_response.data['id'])
     invoice = Invoice.objects.create(tenant=tenant, invoice_number='LIFECYCLE-1', invoice_total='15')
     plan = Plan.objects.create(name='Lifecycle plan', slug='lifecycle-plan')
     api_feature, _ = Feature.objects.get_or_create(key='api_access', defaults={'name': 'Public API'})
@@ -1552,36 +1552,40 @@ def test_month_end_review_requires_finance_role(finance_client):
     assert response.status_code == HTTPStatus.FORBIDDEN
 
 
-@pytest.mark.django_db
-def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatch, finance_client, tmp_path):
-
-    from cryptography.fernet import Fernet
-    from django.conf import settings
-
-    from audit.models import AuditLog
-
-    tenant, _, client = finance_client
-    redirect_uri = 'http://localhost:3000/integrations/gmail/callback'
-    oauth_client_file = tmp_path / 'gmail-oauth-client.json'
+@pytest.fixture
+def google_oauth_clients(settings, tmp_path):
+    settings.GOOGLE_GMAIL_REDIRECT_URI = 'http://localhost:3000/integrations/gmail/callback'
+    settings.GOOGLE_SIGNIN_REDIRECT_URI = 'http://localhost:8000/api/v1/auth/oauth/google/callback/'
+    oauth_client_file = tmp_path / 'google-oauth-client.json'
     oauth_client_file.write_text(
         json.dumps(
             {
                 'web': {
-                    'client_id': 'gmail-test-client',
-                    'client_secret': 'gmail-test-placeholder',
-                    'redirect_uris': [redirect_uri],
+                    'client_id': 'google-test-client',
+                    'client_secret': 'google-test-placeholder',
+                    'redirect_uris': [settings.GOOGLE_GMAIL_REDIRECT_URI, settings.GOOGLE_SIGNIN_REDIRECT_URI],
                 }
             }
         ),
         encoding='utf-8',
     )
-    monkeypatch.setattr(settings, 'GOOGLE_GMAIL_CLIENT_FILE', str(oauth_client_file))
-    monkeypatch.setattr(settings, 'GOOGLE_GMAIL_REDIRECT_URI', redirect_uri)
-    monkeypatch.setattr(settings, 'WEBHOOK_FERNET_KEY', Fernet.generate_key().decode())
+    settings.GOOGLE_GMAIL_CLIENT_FILE = str(oauth_client_file)
+    settings.GOOGLE_SIGNIN_CLIENT_FILE = str(oauth_client_file)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures('google_oauth_clients')
+def test_gmail_oauth_uses_read_only_scope_and_encrypted_refresh_token(monkeypatch, finance_client, settings):
+    from cryptography.fernet import Fernet
+
+    from audit.models import AuditLog
+
+    tenant, _, client = finance_client
+    settings.WEBHOOK_FERNET_KEY = Fernet.generate_key().decode()
     started = client.post('/api/v1/google/gmail', {}, format='json', HTTP_X_WORKSPACE=tenant.workspace_key)
     assert started.status_code == HTTPStatus.OK, started.data
     query = parse_qs(urlparse(started.data['authorization_url']).query)
-    assert query['redirect_uri'][0] == redirect_uri
+    assert query['redirect_uri'][0] == 'http://localhost:3000/integrations/gmail/callback'
     assert 'https://www.googleapis.com/auth/gmail.readonly' in query['scope'][0].split()
     assert query['access_type'] == ['offline'] and query['prompt'] == ['consent']
     state = query['state'][0]
@@ -1635,7 +1639,7 @@ def test_gmail_sync_imports_supported_attachment_once_without_mailbox_mutations(
 
     tenant, user, client = finance_client
     monkeypatch.setattr(settings, 'WEBHOOK_FERNET_KEY', Fernet.generate_key().decode())
-    connection = GmailConnection.objects.create(
+    GmailConnection.objects.create(
         tenant=tenant,
         google_subject='g-sub',
         email='ap@example.test',
@@ -1803,6 +1807,7 @@ def test_tally_export_applies_workspace_ledgers_and_balances_tds(finance_client)
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures('google_oauth_clients')
 def test_google_signin_state_is_single_use_and_workspace_scoped(monkeypatch, finance_client):
     from urllib.parse import parse_qs, urlparse, urlsplit
 

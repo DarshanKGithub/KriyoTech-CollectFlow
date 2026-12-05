@@ -39,9 +39,9 @@ class MoneySavedDashboard(APIView):
         fy_start = timezone.datetime(
             timezone.now().year - 1 if timezone.now().month < 4 else timezone.now().year, 4, 1
         ).date()
-        fy_end = fy_start + timedelta(days=365)
-        last_30_days = today - timedelta(days=30)
-        last_90_days = today - timedelta(days=90)
+        fy_start + timedelta(days=365)
+        today - timedelta(days=30)
+        today - timedelta(days=90)
         last_365_days = today - timedelta(days=365)
 
         # =====================================================================
@@ -88,17 +88,17 @@ class MoneySavedDashboard(APIView):
         # =====================================================================
         # 9. VEHICLE UTILIZATION IMPROVEMENTS
         # =====================================================================
-        utilization_improvements = self._calculate_utilization_improvements(tenant, last_365_days)
+        self._calculate_utilization_improvements(tenant, last_365_days)
 
         # =====================================================================
         # 10. DRIVER PRODUCTIVITY IMPROVEMENTS
         # =====================================================================
-        driver_productivity = self._calculate_driver_productivity(tenant, last_365_days)
+        self._calculate_driver_productivity(tenant, last_365_days)
 
         # =====================================================================
         # 11. VEHICLE LIFECYCLE EXTENSION
         # =====================================================================
-        lifecycle_extension = self._calculate_lifecycle_extension(tenant, last_365_days)
+        self._calculate_lifecycle_extension(tenant, last_365_days)
 
         # =====================================================================
         # TOTAL MONEY SAVED
@@ -214,7 +214,7 @@ class MoneySavedDashboard(APIView):
 
             # Calculate actual vs expected efficiency
             total_litres = fuel_transactions.aggregate(Sum('quantity_litres'))['quantity_litres__sum'] or Decimal('0')
-            total_km = TripExpenseLine.objects.filter(
+            TripExpenseLine.objects.filter(
                 tenant=tenant,
                 vehicle=vehicle,
                 category='FUEL',
@@ -223,10 +223,10 @@ class MoneySavedDashboard(APIView):
             ).aggregate(Sum('amount'))['amount__sum'] or Decimal('0')
 
             # Simplified: assume avg fuel price 95/L
-            avg_price = Decimal('95.00')
+            Decimal('95.00')
             if total_litres > 0:
                 # This is simplified - in production, use actual odometer readings
-                expected_efficiency = float(budget.expected_efficiency_km_per_litre)
+                float(budget.expected_efficiency_km_per_litre)
                 # Estimated savings: if anomaly detection caught 15% variance on 10% of fleet
                 variance_savings = float(budget.monthly_budget or 0) * 0.15 * 0.1 * 12  # 15% variance on 10% of fleet
                 total_saved += Decimal(str(variance_savings))
@@ -419,7 +419,7 @@ class MoneySavedDashboard(APIView):
         inactive = FleetVehicle.objects.filter(tenant=tenant, status='INACTIVE').count()
 
         # Active work orders
-        active_wo = FleetMaintenanceWorkOrder.objects.filter(tenant=tenant, status__in=['DRAFT', 'APPROVED']).count()
+        FleetMaintenanceWorkOrder.objects.filter(tenant=tenant, status__in=['DRAFT', 'APPROVED']).count()
 
         # Availability percentage
         availability_pct = Decimal(str(active / total * 100)) if total > 0 else Decimal('0')
@@ -462,13 +462,13 @@ class MoneySavedDashboard(APIView):
         active_vehicles = len(vehicle_trips)
 
         if active_vehicles > 0:
-            avg_km_per_vehicle = total_km / active_vehicles
-            avg_days_per_vehicle = total_days / active_vehicles
+            total_km / active_vehicles
+            total_days / active_vehicles
         else:
-            avg_km_per_vehicle = avg_days_per_vehicle = 0
+            pass
 
         # Value: each 100km extra per month = ₹5,000 value
-        if total_vehicles := FleetVehicle.objects.filter(tenant=tenant, status='ACTIVE').count():
+        if FleetVehicle.objects.filter(tenant=tenant, status='ACTIVE').exists():
             utilization_value = (Decimal(str(total_km / 1000)) * Decimal('5000')).quantize(Decimal('0.01'))
         else:
             utilization_value = Decimal('0.00')
@@ -536,7 +536,7 @@ class MoneySavedDashboard(APIView):
             collections = self._calculate_collections_accelerated(tenant, month_start)
             penalties = self._calculate_penalties_avoided(tenant, month_start)
 
-            monthly_total = fuel_saved + detention + collections + penalties
+            fuel_saved + detention + collections + penalties
 
             monthly_data.append(
                 {

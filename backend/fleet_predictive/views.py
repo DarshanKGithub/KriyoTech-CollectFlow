@@ -321,7 +321,7 @@ class VehicleHealthScoreBulkComputeView(APIView):
                     )
 
             # Adjust for overdue maintenance
-            overdue = FleetMaintenanceRecord.objects.filter(
+            FleetMaintenanceRecord.objects.filter(
                 tenant=request.tenant, vehicle=vehicle, next_due_date__lt=timezone.now().date()
             ).count()
 

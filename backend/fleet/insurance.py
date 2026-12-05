@@ -672,7 +672,7 @@ class InsuranceClaimDetail(APIView):
             if claim.status != InsuranceClaim.Status.APPROVED:
                 raise ValidationError({'error': 'Claim must be approved to settle.'})
             settled_amount = Decimal(str(request.data['settled_amount']))
-            settlement = ClaimSettlement.objects.create(
+            ClaimSettlement.objects.create(
                 tenant=claim.tenant,
                 claim=claim,
                 settlement_number=f'STL-{timezone.now().strftime("%Y%m%d")}-{ClaimSettlement.objects.filter(tenant=claim.tenant).count() + 1:04d}',

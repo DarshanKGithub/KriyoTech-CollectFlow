@@ -115,7 +115,7 @@ class ConfigurationHelpers:
     def create_feature_override(tenant, feature_key, enabled, **kwargs):
         """Create a feature override with full validation."""
         # Validate feature
-        feature = ConfigurationHelpers.validate_feature_key(feature_key)
+        ConfigurationHelpers.validate_feature_key(feature_key)
 
         # Validate override compatibility
         ConfigurationHelpers.validate_feature_override_compatibility(tenant, feature_key, enabled)

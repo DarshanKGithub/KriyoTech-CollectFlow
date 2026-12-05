@@ -984,7 +984,7 @@ class IncidentTimelineView(APIView):
             raise NotFound('Incident not found') from cause
 
         timeline = IncidentTimeline.objects.filter(incident=incident).select_related('created_by')
-        serializer = IncidentAttachmentSerializer(timeline, many=True)  # Reuse or create separate
+        IncidentAttachmentSerializer(timeline, many=True)  # Reuse or create separate
         return Response(
             timeline.values(
                 'id', 'event_type', 'description', 'latitude', 'longitude', 'created_by__name', 'created_at'
@@ -1182,7 +1182,7 @@ class DriverScoreCardCalculateView(APIView):
         safety_score = max(safety_score, Decimal('0.00'))
 
         # On-time delivery
-        on_time_trips = trips.filter(status='COMPLETED').count()  # Simplified
+        trips.filter(status='COMPLETED').count()  # Simplified
         on_time_rate = Decimal('100.00') if total_trips > 0 else Decimal('0.00')
 
         # Fuel efficiency

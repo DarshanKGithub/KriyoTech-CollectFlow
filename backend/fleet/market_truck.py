@@ -1341,7 +1341,7 @@ class MarketTruckDashboard(APIView):
 
         # Advance summary
         advances = MarketTruckAdvance.objects.filter(tenant=request.tenant)
-        pending_advances = advances.filter(
+        advances.filter(
             status__in=[
                 MarketTruckAdvance.Status.PENDING,
                 MarketTruckAdvance.Status.APPROVED,

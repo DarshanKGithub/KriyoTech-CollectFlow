@@ -147,7 +147,7 @@ class EWayBillAdapter:
         order = getattr(receipt, 'order', None)
         goods = receipt.goods_description or 'General Goods'
         value = float(receipt.freight_amount or 0)
-        weight = float(receipt.weight_kg or 0)
+        float(receipt.weight_kg or 0)
 
         from_gstin = ''
         to_gstin = ''

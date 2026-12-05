@@ -800,7 +800,7 @@ class WhatsAppWebhookHandler:
         """Process individual message."""
         from_number = message.get('from')
         message_type = message.get('type')
-        timestamp = message.get('timestamp')
+        message.get('timestamp')
 
         # Find tenant from phone number (would need mapping in production)
         # For now, assume single tenant or extract from context

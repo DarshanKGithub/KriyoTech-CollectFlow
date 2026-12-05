@@ -35,9 +35,6 @@ Branch = apps.get_model('tenants', 'Branch')
 FleetVehicle = apps.get_model('fleet_vehicles', 'FleetVehicle')
 FleetTrip = apps.get_model('fleet_trips', 'FleetTrip')
 TripExpenseLine = apps.get_model('fleet_billing', 'TripExpenseLine')
-DriverPayPolicy = apps.get_model('fleet_drivers', 'DriverPayPolicy')
-DriverSalaryRecord = apps.get_model('fleet_drivers', 'DriverSalaryRecord')
-DriverAdvance = apps.get_model('fleet_drivers', 'DriverAdvance')
 
 
 class FleetDriverSerializer(serializers.ModelSerializer):

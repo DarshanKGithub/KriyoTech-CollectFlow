@@ -174,7 +174,6 @@ class GSTInvoiceGenerator:
     def generate_invoice_data(billing_invoice: BillingInvoice) -> dict:
         """Prepare invoice data for PDF generation."""
         tenant = billing_invoice.tenant
-        subscription = billing_invoice.subscription
 
         return {
             'invoice_number': billing_invoice.invoice_number,
@@ -204,7 +203,7 @@ class GSTInvoiceGenerator:
             from io import BytesIO
 
             from reportlab.lib import colors
-            from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+            from reportlab.lib.enums import TA_CENTER
             from reportlab.lib.pagesizes import A4
             from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
             from reportlab.lib.units import mm

@@ -175,7 +175,7 @@ class ConfigurationManager:
         for override_data in overrides:
             try:
                 # Create a minimal override to validate
-                temp_override = self.repository.create_feature_override(
+                self.repository.create_feature_override(
                     tenant=tenant,
                     feature_key=override_data['feature_key'],
                     enabled=override_data['enabled'],
@@ -372,7 +372,7 @@ class ConfigurationManager:
         # Get feature count
         features = self.get_tenant_features(tenant_id)
         total_features = len(features)
-        enabled_features = sum(1 for f in features.values() if f.get('enabled', False))
+        sum(1 for f in features.values() if f.get('enabled', False))
 
         if total_features == 0:
             warnings.append(

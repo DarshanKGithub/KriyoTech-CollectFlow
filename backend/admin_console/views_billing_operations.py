@@ -97,7 +97,7 @@ class ChangePlanView(APIView):
 
                 if apply_proration and proration.get('net_amount', 0) > 0:
                     # Create payment for proration charge
-                    payment = Payment.objects.create(
+                    Payment.objects.create(
                         tenant=tenant,
                         subscription=current_subscription,
                         requested_plan=new_plan,

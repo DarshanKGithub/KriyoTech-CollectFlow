@@ -131,10 +131,6 @@ class CustomerScoreCardListCreate(APIView):
     def _calculate_scorecard(self, scorecard):
         """Calculate all metrics for the scorecard."""
 
-        customer = scorecard.customer
-        period_start = scorecard.period_start
-        period_end = scorecard.period_end
-
         # Get orders in period
         orders = TransportOrder.objects.filter(
             tenant=scorecard.tenant,
@@ -324,7 +320,7 @@ class CustomerScoreCardListCreate(APIView):
 
         # Detention score (0-100)
         if scorecard.total_detention_incidents > 0:
-            recovery_rate = (
+            (
                 (scorecard.detention_recovered / scorecard.detention_charges * 100)
                 if scorecard.detention_charges > 0
                 else Decimal('0')

@@ -776,9 +776,9 @@ class GSTReconciliationAutoMatch(APIView):
             raise PermissionDenied('Only finance or owners can run auto-match.')
 
         recon_type = request.data.get('reconciliation_type', 'INVOICE_EWAYBILL')
-        financial_year = request.data.get('financial_year', f'{timezone.now().year}-{timezone.now().year + 1}'[2:])
-        month = int(request.data.get('month', timezone.now().month))
-        tolerance = Decimal(str(request.data.get('tolerance', '1.00')))
+        request.data.get('financial_year', f'{timezone.now().year}-{timezone.now().year + 1}'[2:])
+        int(request.data.get('month', timezone.now().month))
+        Decimal(str(request.data.get('tolerance', '1.00')))
 
         matched = 0
         mismatched = 0
@@ -1022,7 +1022,7 @@ class GSTComplianceReportGenerate(APIView):
             raise ValidationError({'error': 'Only draft reports can be generated.'})
 
         # Generate report data
-        data = self._generate_report_data(report)
+        self._generate_report_data(report)
 
         # In production, generate PDF/Excel/JSON file
         # For now, update report with summary data

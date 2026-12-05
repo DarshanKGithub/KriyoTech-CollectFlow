@@ -19,9 +19,6 @@ FleetVehicle = apps.get_model('fleet_vehicles', 'FleetVehicle')
 FleetDriver = apps.get_model('fleet_drivers', 'FleetDriver')
 FleetTrip = apps.get_model('fleet_trips', 'FleetTrip')
 TripExpenseLine = apps.get_model('fleet_billing', 'TripExpenseLine')
-FuelIndentRequest = apps.get_model('fleet_fuel', 'FuelIndentRequest')
-FuelWallet = apps.get_model('fleet_fuel', 'FuelWallet')
-FleetFuelCardTransaction = apps.get_model('fleet_fuel', 'FleetFuelCardTransaction')
 
 
 class FleetTollTransactionSerializer(serializers.ModelSerializer):

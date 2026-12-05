@@ -448,7 +448,7 @@ class CapacityPlanningView(APIView):
         result = engine.predict_fleet_demand(periods_ahead=periods)
 
         # Add vehicle utilization details
-        vehicles = FleetVehicle.objects.filter(tenant=tenant, status__in=['active', 'available']).values(
+        FleetVehicle.objects.filter(tenant=tenant, status__in=['active', 'available']).values(
             'id', 'registration_number', 'vehicle_type', 'status'
         )
 

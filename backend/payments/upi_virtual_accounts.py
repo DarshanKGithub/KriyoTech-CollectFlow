@@ -350,7 +350,7 @@ class RazorpayUPIAdapter(BaseUPIAdapter):
         except urllib.error.HTTPError:
             link_resp = {'error': 'Payment link creation failed'}
 
-        payment_link = link_resp.get('short_url') if 'error' not in link_resp else ''
+        link_resp.get('short_url') if 'error' not in link_resp else ''
 
         return UPIVirtualAccount(
             id=fund_account_id,
@@ -408,7 +408,7 @@ class RazorpayUPIAdapter(BaseUPIAdapter):
             method='DELETE',
         )
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=15):
                 return True
         except Exception:
             return False
@@ -431,7 +431,7 @@ class RazorpayUPIAdapter(BaseUPIAdapter):
 
         payment = payload.get('payload', {}).get('payment', {}).get('entity', {})
         fund_account = payment.get('fund_account', {})
-        vpa = fund_account.get('vpa', {}).get('address', '')
+        fund_account.get('vpa', {}).get('address', '')
 
         return UPIPaymentNotification(
             virtual_account_id=fund_account.get('id', ''),

@@ -181,7 +181,7 @@ def clean_models_file():
         content = f.read()
 
     lines = content.splitlines(keepends=True)
-    total_lines = len(lines)
+    len(lines)
 
     # Find all class definitions
     class_pattern = re.compile(r'^class\s+(\w+)\s*\(.*models\.Model')

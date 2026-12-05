@@ -885,7 +885,7 @@ class FuelCardTransactionImport(APIView):
                 # Parse datetime
                 tx_datetime = datetime.fromisoformat(row.get('transaction_datetime', '').replace('Z', '+00:00'))
 
-                tx = FleetFuelCardTransaction.objects.create(
+                FleetFuelCardTransaction.objects.create(
                     tenant=request.tenant,
                     vehicle=vehicle,
                     card_number=row.get('card_number', '')[-4:].rjust(4, '*'),  # Masked

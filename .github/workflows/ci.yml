@@ -113,7 +113,7 @@ jobs:
           DJANGO_SECRET_KEY: test-secret-key
           EXTRACTION_PROVIDER: manual
         run: |
-          pytest -x -v --tb=short \
+          pytest -v --tb=short \
             --cov=. --cov-report=xml --cov-report=term-missing \
             --cov-fail-under=60 \
             -k "not e2e"

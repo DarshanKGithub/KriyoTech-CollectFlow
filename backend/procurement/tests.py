@@ -59,7 +59,7 @@ def test_purchase_order_branch_scoping_and_isolation():
     }
     resp = client_north.post('/api/v1/purchase-orders', payload_north, format='json')
     assert resp.status_code == HTTPStatus.CREATED, resp.data
-    po_north_id = resp.data['id']
+    resp.data['id']
     assert resp.data['branch_id'] == str(branch_north.id)
     assert resp.data['branch_code'] == 'north-depot'
 

@@ -269,7 +269,7 @@ def store_route_snapshot(*, trip, encoded_polyline, distance_m, duration_seconds
     ):
         raise ValueError('The route provider returned invalid route geometry.')
     route_fingerprint = hashlib.sha256(f'{destination}\n{encoded_polyline}'.encode()).hexdigest()
-    locked_trip = FleetTrip.objects.select_for_update().get(tenant_id=trip.tenant_id, id=trip.id)
+    FleetTrip.objects.select_for_update().get(tenant_id=trip.tenant_id, id=trip.id)
     existing = FleetRouteSnapshot.objects.filter(
         tenant_id=trip.tenant_id, trip=trip, route_fingerprint=route_fingerprint
     ).first()
